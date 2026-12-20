@@ -6,9 +6,9 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 2, Punkt 2d
-- Nächster Schritt: Reisen und Personen anlegen
-- Letzter grüner Stand: 20.12.2026, 44 Tests
+- Aktuell: Stufe 2, Punkt 2e
+- Nächster Schritt: Ausgaben erfassen, bearbeiten und löschen
+- Letzter grüner Stand: 20.12.2026, 64 Tests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -30,6 +30,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Der Service Worker hält alte Dateien fest; in den Entwicklertools unter „Anwendung“ „Beim Neuladen aktualisieren“ einschalten
 - Nach jeder Änderung an einer Datei in `app`: `VERSION` im Service Worker erhöhen und neue Dateien in seine Liste eintragen
 - Symbole neu erzeugen: `node werkzeuge/symbole.js` (aus `app/bilder/symbol.svg`)
+- Bildschirmfotos aller Ansichten mit Beispieldaten: `node werkzeuge/bildschirmfotos.js [hell|dunkel]`, Bilder in `.testlauf/bilder`
 - Umgebungsvariablen: `REISEKASSE_EDGE` (Pfad zu Edge) und `REISEKASSE_TYPESCRIPT` (Pfad zu typescript.js), nur nötig, wenn sie nicht gefunden werden
 - Marktanalyse und Bildschirmentwurf: `INSPIRATION.md`
 - Anleitungen: entstehen in Stufe 4 (Deployment) und Stufe 6 (Token und Passphrase)
@@ -127,7 +128,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Personen, Reisen, Ausgaben und Zahlungen in IndexedDB ablegen
   - Gerätekennung beim ersten Start erzeugen
   - Dauerhaften Speicher beim Browser anfordern
-- ⬜ 2d Reisen und Personen
+- ✅ 2d Reisen und Personen
   - Reise anlegen, umbenennen und wechseln
   - Basiswährung je Reise wählen
   - Personen anlegen oder aus früheren Reisen übernehmen

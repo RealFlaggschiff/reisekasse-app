@@ -3,7 +3,7 @@
  * Zustand der App und alle Änderungen daran. Jede Änderung wird sofort gespeichert.
  * Kennt weder Oberfläche noch IndexedDB direkt, damit Tests sie mit einem Speicher im Arbeitsspeicher prüfen können.
  */
-import { istBuchung, istPerson, istReise } from './eintraege.js';
+import { geaendert, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
 
 /** @typedef {import('./eintraege.js').Person} Person */
 /** @typedef {import('./eintraege.js').Reise} Reise */
@@ -127,5 +127,294 @@ export class Kasse {
   aktiveReise() {
     const gewaehlt = this.einstellungen.aktiveReiseId ? this.alleReisen.get(this.einstellungen.aktiveReiseId) : undefined;
     return gewaehlt && !gewaehlt.deleted ? gewaehlt : this.reisen()[0];
+  }
+
+  /**
+   * @param {string} reiseId
+   * @returns {Reise}
+   */
+  reise(reiseId) {
+    const reise = this.alleReisen.get(reiseId);
+    if (!reise || reise.deleted) throw new KassenFehler('Die Reise gibt es nicht mehr.');
+    return reise;
+  }
+
+  /**
+   * Personen der Reise in ihrer festen Reihenfolge.
+   * @param {Reise} reise
+   * @returns {Person[]}
+   */
+  personenDerReise(reise) {
+    return reise.personenIds.map((id) => this.personen.get(id)).filter((p) => p !== undefined);
+  }
+
+  /**
+   * Personen aus anderen Reisen, die noch nicht in dieser Reise sind, nach Namen sortiert.
+   * @param {Reise} reise
+   * @returns {Person[]}
+   */
+  personenAusFrueherenReisen(reise) {
+    const ids = new Set(this.reisen().flatMap((r) => r.personenIds));
+    return [...ids]
+      .filter((id) => !reise.personenIds.includes(id))
+      .map((id) => this.personen.get(id))
+      .filter(istVorhanden)
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  }
+
+  /**
+   * Die Person, die dieses Gerät in der Reise benutzt, falls festgelegt.
+   * @param {string} reiseId
+   * @returns {Person | undefined}
+   */
+  ichBin(reiseId) {
+    const id = this.einstellungen.ichBin[reiseId];
+    const reise = this.alleReisen.get(reiseId);
+    return id && reise?.personenIds.includes(id) ? this.personen.get(id) : undefined;
+  }
+
+  /**
+   * Legt eine Reise an. Personen werden neu angelegt (`name`) oder aus früheren Reisen übernommen (`id`).
+   * @param {{ name: string, basiswaehrung: string, personen: ({ name: string } | { id: string })[] }} eingabe
+   * @returns {Promise<Reise>}
+   */
+  async reiseAnlegen(eingabe) {
+    const name = pruefeName(eingabe.name, 'Die Reise', 60);
+    pruefeWaehrung(eingabe.basiswaehrung);
+    if (eingabe.personen.length === 0) throw new KassenFehler('Die Reise braucht mindestens eine Person.');
+
+    /** @type {Person[]} */
+    const neuePersonen = [];
+    /** @type {string[]} */
+    const personenIds = [];
+    /** @type {string[]} */
+    const namen = [];
+    for (const angabe of eingabe.personen) {
+      if ('id' in angabe) {
+        const vorhanden = this.personen.get(angabe.id);
+        if (!vorhanden || vorhanden.deleted) throw new KassenFehler('Eine ausgewählte Person gibt es nicht mehr.');
+        personenIds.push(vorhanden.id);
+        namen.push(vorhanden.name);
+      } else {
+        const person = neuerEintrag({ name: pruefeName(angabe.name, 'Jede Person', 40) }, this.umgebung, this.geraetId);
+        neuePersonen.push(person);
+        personenIds.push(person.id);
+        namen.push(person.name);
+      }
+    }
+    pruefeEindeutig(namen);
+
+    const reise = neuerEintrag({ name, basiswaehrung: eingabe.basiswaehrung, personenIds }, this.umgebung, this.geraetId);
+    for (const person of neuePersonen) await this.personSpeichern(person);
+    await this.reiseSpeichern(reise);
+    await this.einstellungenSpeichern({ aktiveReiseId: reise.id });
+    return reise;
+  }
+
+  /** @param {string} reiseId */
+  async reiseWaehlen(reiseId) {
+    this.reise(reiseId);
+    await this.einstellungenSpeichern({ aktiveReiseId: reiseId });
+  }
+
+  /**
+   * Ändert Name oder Basiswährung. Die Basiswährung nur, solange die Reise keine Buchungen hat.
+   * @param {string} reiseId
+   * @param {{ name?: string, basiswaehrung?: string }} aenderung
+   */
+  async reiseAendern(reiseId, aenderung) {
+    const reise = this.reise(reiseId);
+    /** @type {{ name?: string, basiswaehrung?: string }} */
+    const neu = {};
+    if (aenderung.name !== undefined) neu.name = pruefeName(aenderung.name, 'Die Reise', 60);
+    if (aenderung.basiswaehrung !== undefined && aenderung.basiswaehrung !== reise.basiswaehrung) {
+      pruefeWaehrung(aenderung.basiswaehrung);
+      if (this.buchungenDerReise(reiseId).length > 0) {
+        throw new KassenFehler('Die Basiswährung lässt sich nur ändern, solange die Reise keine Ausgaben hat.');
+      }
+      neu.basiswaehrung = aenderung.basiswaehrung;
+    }
+    await this.reiseSpeichern(geaendert(reise, neu, this.umgebung, this.geraetId));
+  }
+
+  /**
+   * @param {string} reiseId
+   * @param {string} name
+   */
+  async personHinzufuegen(reiseId, name) {
+    const reise = this.reise(reiseId);
+    const person = neuerEintrag({ name: pruefeName(name, 'Jede Person', 40) }, this.umgebung, this.geraetId);
+    pruefeEindeutig([...this.personenDerReise(reise).map((p) => p.name), person.name]);
+    await this.personSpeichern(person);
+    await this.reiseSpeichern(geaendert(reise, { personenIds: [...reise.personenIds, person.id] }, this.umgebung, this.geraetId));
+    return person;
+  }
+
+  /**
+   * @param {string} reiseId
+   * @param {string} personId
+   */
+  async personUebernehmen(reiseId, personId) {
+    const reise = this.reise(reiseId);
+    const person = this.personen.get(personId);
+    if (!person || person.deleted) throw new KassenFehler('Die Person gibt es nicht mehr.');
+    if (reise.personenIds.includes(personId)) return;
+    pruefeEindeutig([...this.personenDerReise(reise).map((p) => p.name), person.name]);
+    await this.reiseSpeichern(geaendert(reise, { personenIds: [...reise.personenIds, personId] }, this.umgebung, this.geraetId));
+  }
+
+  /**
+   * Benennt eine Person um; das gilt in allen Reisen, in denen sie dabei ist.
+   * @param {string} personId
+   * @param {string} name
+   */
+  async personUmbenennen(personId, name) {
+    const person = this.personen.get(personId);
+    if (!person || person.deleted) throw new KassenFehler('Die Person gibt es nicht mehr.');
+    const neuerName = pruefeName(name, 'Jede Person', 40);
+    for (const reise of this.reisen().filter((r) => r.personenIds.includes(personId))) {
+      pruefeEindeutig(this.personenDerReise(reise).map((p) => (p.id === personId ? neuerName : p.name)));
+    }
+    await this.personSpeichern(geaendert(person, { name: neuerName }, this.umgebung, this.geraetId));
+  }
+
+  /**
+   * Nimmt eine Person aus der Reise. Geht nur, wenn sie in keiner Buchung der Reise vorkommt.
+   * @param {string} reiseId
+   * @param {string} personId
+   */
+  async personEntfernen(reiseId, personId) {
+    const reise = this.reise(reiseId);
+    if (reise.personenIds.length <= 1) throw new KassenFehler('Die letzte Person einer Reise lässt sich nicht entfernen.');
+    const benutzt = this.buchungenDerReise(reiseId).some((b) => b.bezahltVon === personId || b.fuerPersonen.includes(personId));
+    if (benutzt) throw new KassenFehler('Die Person kommt in Ausgaben vor und lässt sich deshalb nicht entfernen.');
+    await this.reiseSpeichern(
+      geaendert(reise, { personenIds: reise.personenIds.filter((id) => id !== personId) }, this.umgebung, this.geraetId),
+    );
+    /** @type {Partial<Einstellungen>} */
+    const aenderung = {};
+    if (this.einstellungen.ichBin[reiseId] === personId) aenderung.ichBin = ohneSchluessel(this.einstellungen.ichBin, reiseId);
+    if (this.einstellungen.zuletztZahler[reiseId] === personId) {
+      aenderung.zuletztZahler = ohneSchluessel(this.einstellungen.zuletztZahler, reiseId);
+    }
+    if (Object.keys(aenderung).length > 0) await this.einstellungenSpeichern(aenderung);
+  }
+
+  /**
+   * @param {string} reiseId
+   * @param {string | null} personId `null` hebt die Festlegung auf.
+   */
+  async ichBinSetzen(reiseId, personId) {
+    const reise = this.reise(reiseId);
+    if (personId !== null && !reise.personenIds.includes(personId)) throw new KassenFehler('Die Person gehört nicht zur Reise.');
+    const ichBin = personId === null ? ohneSchluessel(this.einstellungen.ichBin, reiseId) : { ...this.einstellungen.ichBin, [reiseId]: personId };
+    await this.einstellungenSpeichern({ ichBin });
+  }
+
+  /**
+   * Nicht gelöschte Buchungen der Reise, neuester Tag zuerst, am selben Tag zuletzt erfasste zuerst.
+   * @param {string} reiseId
+   * @returns {Buchung[]}
+   */
+  buchungenDerReise(reiseId) {
+    return [...this.alleBuchungen.values()]
+      .filter((b) => b.reiseId === reiseId && !b.deleted)
+      .sort((a, b) => vergleiche(b.datum, a.datum) || vergleiche(b.createdAt, a.createdAt));
+  }
+
+  /** @private */
+  get geraetId() {
+    return this.einstellungen.geraetId;
+  }
+
+  /**
+   * @private
+   * @param {Person} person
+   */
+  async personSpeichern(person) {
+    await this.db.schreibe('personen', person);
+    this.personen.set(person.id, person);
+  }
+
+  /**
+   * @private
+   * @param {Reise} reise
+   */
+  async reiseSpeichern(reise) {
+    await this.db.schreibe('reisen', reise);
+    this.alleReisen.set(reise.id, reise);
+  }
+
+  /**
+   * @protected
+   * @param {Buchung} buchung
+   */
+  async buchungAblegen(buchung) {
+    await this.db.schreibe('buchungen', buchung);
+    this.alleBuchungen.set(buchung.id, buchung);
+  }
+
+  /**
+   * @protected
+   * @param {Partial<Omit<Einstellungen, 'schluessel' | 'geraetId'>>} aenderung
+   */
+  async einstellungenSpeichern(aenderung) {
+    const neu = { ...this.einstellungen, ...aenderung };
+    await this.db.schreibe('einstellungen', neu);
+    this.einstellungen = neu;
+  }
+}
+
+/**
+ * @param {Person | undefined} p
+ * @returns {p is Person}
+ */
+function istVorhanden(p) {
+  return p !== undefined && !p.deleted;
+}
+
+/**
+ * @param {string} a
+ * @param {string} b
+ */
+function vergleiche(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * @param {Record<string, string>} eintraege
+ * @param {string} schluessel
+ */
+function ohneSchluessel(eintraege, schluessel) {
+  return Object.fromEntries(Object.entries(eintraege).filter(([k]) => k !== schluessel));
+}
+
+/**
+ * Bereinigt einen Namen und prüft ihn.
+ * @param {string} name
+ * @param {string} wer Für die Meldung, z. B. „Die Reise“.
+ * @param {number} hoechstens
+ */
+function pruefeName(name, wer, hoechstens) {
+  const bereinigt = name.replace(/\s+/g, ' ').trim();
+  if (bereinigt === '') throw new KassenFehler(`${wer} braucht einen Namen.`);
+  if (bereinigt.length > hoechstens) throw new KassenFehler(`Der Name ist zu lang (höchstens ${hoechstens} Zeichen).`);
+  return bereinigt;
+}
+
+/** @param {string[]} namen */
+function pruefeEindeutig(namen) {
+  const gesehen = new Set();
+  for (const name of namen) {
+    const schluessel = name.toLocaleLowerCase('de');
+    if (gesehen.has(schluessel)) throw new KassenFehler(`Den Namen „${name}“ gibt es in der Reise doppelt.`);
+    gesehen.add(schluessel);
+  }
+}
+
+/** @param {string} code */
+function pruefeWaehrung(code) {
+  if (!/^[A-Z]{3}$/.test(code) || !Intl.supportedValuesOf('currency').includes(code)) {
+    throw new KassenFehler(`Die Währung „${code}“ ist unbekannt.`);
   }
 }

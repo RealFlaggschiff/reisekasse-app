@@ -4,6 +4,7 @@
  */
 import { datenbankOeffnen, dauerhaftenSpeicherAnfordern } from './datenbank.js';
 import { kasseLaden } from './kasse.js';
+import { oberflaecheStarten } from './ui/app.js';
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch((fehler) => {
@@ -17,12 +18,10 @@ const umgebung = { jetzt: () => new Date(), neueId: () => crypto.randomUUID() };
 const wurzel = document.getElementById('app');
 
 async function starten() {
+  if (!wurzel) return;
   const kasse = await kasseLaden(await datenbankOeffnen(), umgebung);
   dauerhaftenSpeicherAnfordern().catch((fehler) => console.warn('Dauerhafter Speicher nicht verfügbar:', fehler));
-  const titel = document.createElement('h1');
-  titel.textContent = 'Reisekasse';
-  wurzel?.replaceChildren(titel);
-  return kasse;
+  oberflaecheStarten(wurzel, kasse);
 }
 
 starten().catch((fehler) => {

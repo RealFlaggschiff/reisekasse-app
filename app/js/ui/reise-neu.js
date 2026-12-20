@@ -1,0 +1,134 @@
+// @ts-check
+/**
+ * Ansicht „Neue Reise“: Name, Basiswährung und Personen. Beim ersten Start die einzige Ansicht.
+ */
+import { waehrungen } from '../geld.js';
+import { ausfuehren, waehrungsAuswahl } from './bausteine.js';
+import { h } from './dom.js';
+
+/**
+ * @param {import('./app.js').Kontext} kontext
+ * @returns {HTMLElement}
+ */
+export function reiseNeuAnsicht(kontext) {
+  const { kasse } = kontext;
+  const ersteReise = kasse.reisen().length === 0;
+  const vorlage = kasse.aktiveReise();
+
+  /** Ausgewählte Personen: neue mit Namen oder vorhandene mit ID. @type {({ name: string } | { id: string })[]} */
+  const auswahl = [];
+  const fruehere = [...kasse.personen.values()]
+    .filter((p) => !p.deleted && kasse.reisen().some((r) => r.personenIds.includes(p.id)))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+
+  const name = h('input', { id: 'reise-name', type: 'text', autocomplete: 'off', enterKeyHint: 'next', placeholder: 'Thailand 2027' });
+  const waehrung = waehrungsAuswahl('reise-waehrung', vorlage?.basiswaehrung ?? 'EUR', waehrungen());
+  const neuePerson = h('input', { id: 'person-name', type: 'text', autocomplete: 'off', enterKeyHint: 'done', placeholder: 'Anna' });
+  const gewaehlteListe = h('div', { class: 'chips', id: 'personen-auswahl' });
+  const fruehereListe = h('div', { class: 'chips', id: 'fruehere-personen' });
+  const fehler = h('p', { class: 'fehler', role: 'alert' });
+
+  /** @param {{ name: string } | { id: string }} angabe */
+  function anzeigename(angabe) {
+    return 'id' in angabe ? (kasse.personen.get(angabe.id)?.name ?? '') : angabe.name;
+  }
+
+  function zeichnePersonen() {
+    gewaehlteListe.replaceChildren(
+      ...auswahl.map((angabe, i) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'chip',
+            'aria-pressed': 'true',
+            'aria-label': `${anzeigename(angabe)} entfernen`,
+            onclick: () => {
+              auswahl.splice(i, 1);
+              zeichnePersonen();
+            },
+          },
+          `${anzeigename(angabe)} ×`,
+        ),
+      ),
+    );
+    const offen = fruehere.filter((p) => !auswahl.some((a) => 'id' in a && a.id === p.id));
+    fruehereListe.replaceChildren(
+      ...offen.map((p) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'chip',
+            'aria-pressed': 'false',
+            onclick: () => {
+              auswahl.push({ id: p.id });
+              zeichnePersonen();
+            },
+          },
+          `+ ${p.name}`,
+        ),
+      ),
+    );
+    fruehereBereich.hidden = offen.length === 0;
+  }
+
+  function personAufnehmen() {
+    const text = neuePerson.value.trim();
+    if (text === '') return;
+    auswahl.push({ name: text });
+    neuePerson.value = '';
+    zeichnePersonen();
+    neuePerson.focus();
+  }
+
+  const fruehereBereich = h('div', {}, h('p', { class: 'leise' }, 'Aus früheren Reisen:'), fruehereListe);
+
+  const formular = h(
+    'form',
+    {
+      class: 'inhalt',
+      novalidate: true,
+      onsubmit: (/** @type {SubmitEvent} */ e) => {
+        e.preventDefault();
+        if (neuePerson.value.trim() !== '') personAufnehmen();
+        void ausfuehren(fehler, async () => {
+          await kasse.reiseAnlegen({ name: name.value, basiswaehrung: waehrung.value, personen: auswahl });
+          kontext.melde(`Reise „${name.value.trim()}“ angelegt.`);
+          kontext.gehe('ausgaben');
+        });
+      },
+    },
+    h('h1', {}, ersteReise ? 'Erste Reise anlegen' : 'Neue Reise'),
+    ersteReise ? h('p', { class: 'leise' }, 'Lege fest, wer mitreist. Ausgaben teilt die Reisekasse gleichmäßig auf.') : null,
+    h('label', { for: 'reise-name' }, 'Name der Reise'),
+    name,
+    h('label', { for: 'reise-waehrung' }, 'Basiswährung (darin wird abgerechnet)'),
+    waehrung,
+    h('label', { for: 'person-name' }, 'Wer reist mit?'),
+    h(
+      'div',
+      { class: 'zeile' },
+      neuePerson,
+      h('button', { type: 'button', class: 'fest', id: 'person-hinzufuegen', onclick: personAufnehmen }, 'Hinzufügen'),
+    ),
+    h('div', { class: 'abstand' }, gewaehlteListe),
+    fruehereBereich,
+    fehler,
+    h(
+      'div',
+      { class: 'unten-fest' },
+      h('button', { type: 'submit', class: 'haupt', id: 'reise-anlegen' }, 'Reise anlegen'),
+      ersteReise ? null : h('button', { type: 'button', class: 'link', onclick: () => history.back() }, 'Abbrechen'),
+    ),
+  );
+
+  neuePerson.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      personAufnehmen();
+    }
+  });
+  zeichnePersonen();
+  return formular;
+}

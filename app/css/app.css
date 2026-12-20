@@ -151,7 +151,7 @@ input.betrag { font-size: 2rem; font-weight: 600; min-height: 64px; }
   gap: 12px;
   border-bottom: 1px solid var(--linie);
 }
-.liste > li > button {
+.liste > li > button.zeilenknopf {
   all: unset;
   display: flex;
   justify-content: space-between;
@@ -202,3 +202,12 @@ nav.leiste button[aria-current="page"] { color: var(--akzent); font-weight: 600;
 }
 .kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .kopf select { width: auto; max-width: 70%; font-weight: 600; }
+
+.abstand { margin-top: 12px; }
+[hidden] { display: none !important; }
+.liste > li > input { flex: 1; border: none; background: none; padding: 0; min-height: 52px; }
+.liste > li > button.fest { flex: 0 0 auto; }
+.liste > li > button.zeilenknopf[aria-current="true"] { font-weight: 600; }
+.liste > li > button.zeilenknopf:focus-visible { outline: 3px solid var(--akzent); }
+.meldung { margin: 0 0 8px; }
+.leer { text-align: center; margin: 48px 0; }
