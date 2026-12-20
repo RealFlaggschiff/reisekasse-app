@@ -72,3 +72,29 @@ test('Zahlungen stehen in der Liste, zählen aber nicht zur Gesamtsumme', async 
   await seite.warteAufElement('#ausgaben');
   assert.deepEqual(seite.konsolenfehler, []);
 });
+
+test('Abrechnung teilen übergibt den Text an den Teilen-Dialog', async () => {
+  const { seite } = edge;
+  await seite.werte(`Object.defineProperty(navigator, 'share', { configurable: true, value: async (daten) => { window.geteilt = daten; } })`);
+  await seite.tippe('nav.leiste button:nth-child(2)');
+  await seite.tippe('#teilen');
+  await seite.warte('window.geteilt !== undefined');
+  const daten = await seite.werte('window.geteilt');
+  assert.equal(daten.title, 'Reisekasse: Rom');
+  assert.match(daten.text, /^Reisekasse: Rom\nGesamt: 30,00\s€ \(1 Ausgabe\)/);
+  assert.match(daten.text, /Alle sind quitt\./);
+  assert.match(daten.text, /Zahlungen\n/);
+});
+
+test('ohne Teilen-Dialog landet die Abrechnung in der Zwischenablage', async () => {
+  const { seite } = edge;
+  await seite.werte(`(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.kopiert = t; } } });
+  })()`);
+  await seite.tippe('#teilen');
+  await seite.warte('window.kopiert !== undefined');
+  assert.match(await seite.text('#teilen-status'), /kopiert/);
+  assert.match(await seite.werte('window.kopiert'), /^Reisekasse: Rom/);
+  assert.deepEqual(seite.konsolenfehler, []);
+});

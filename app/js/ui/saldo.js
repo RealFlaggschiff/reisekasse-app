@@ -2,9 +2,11 @@
 /**
  * Ansicht „Saldo“: wer vorne und wer hinten liegt, und wie mit möglichst wenigen Überweisungen ausgeglichen wird.
  */
+import { abrechnungsText } from '../abrechnung.js';
 import { betragAnzeigen } from '../geld.js';
 import { ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
+import { teilen } from './teilen.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
@@ -70,7 +72,24 @@ export function saldoAnsicht(kontext) {
           }),
         );
 
-  return h(
+  const status = h('p', { class: 'leise', role: 'status', id: 'teilen-status' });
+  const fuss = h(
+    'button',
+    {
+      type: 'button',
+      class: 'haupt',
+      id: 'teilen',
+      onclick: () =>
+        ausfuehren(fehler, async () => {
+          status.textContent = '';
+          const ergebnis = await teilen(`Reisekasse: ${reise.name}`, abrechnungsText(kasse, reise.id));
+          if (ergebnis === 'kopiert') status.textContent = 'Abrechnung kopiert. Jetzt in WhatsApp oder Mail einfügen.';
+        }),
+    },
+    'Abrechnung teilen',
+  );
+
+  const inhalt = h(
     'div',
     { class: 'inhalt' },
     h('h1', {}, 'Saldo'),
@@ -85,5 +104,8 @@ export function saldoAnsicht(kontext) {
     vorschlaege,
     fehler,
     h('p', { class: 'leise' }, `Alle Beträge in ${code}, der Basiswährung der Reise.`),
+    h('p', { class: 'leise' }, 'Beim Teilen verlässt die Abrechnung das Gerät unverschlüsselt, zum Beispiel über WhatsApp oder Mail.'),
+    status,
   );
+  return { inhalt, fuss };
 }

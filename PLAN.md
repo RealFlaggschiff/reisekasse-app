@@ -6,9 +6,9 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 2, Punkt 2g
-- Nächster Schritt: Abrechnung teilen
-- Letzter grüner Stand: 20.12.2026, 135 Tests
+- Aktuell: Stufe 3, Punkt 3a
+- Nächster Schritt: Währungen und Umrechnung ohne Fließkomma
+- Letzter grüner Stand: 20.12.2026, 140 Tests samt Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -107,7 +107,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (20.12.2026):* Commits unter dem Namen RealFlaggschiff mit der anonymen GitHub-Adresse.
     Grund: Das Code-Repository ist öffentlich.
 
-### Stufe 2 – Grundfunktionen in der Basiswährung 🔄
+### Stufe 2 – Grundfunktionen in der Basiswährung ✅ 20.12.2026
 **Ziel:** Eine Reise vollständig führen, abrechnen und die Abrechnung teilen, noch ohne Fremdwährung und Abgleich.
 
 - ✅ 2a Projekt anlegen → R13
@@ -146,11 +146,13 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Überweisungsvorschläge anzeigen
   - „Als bezahlt erfassen“ legt eine Zahlung an
   - *Entschieden (20.12.2026):* „Als bezahlt erfassen“ fragt mit einem zweiten Tippen nach; die Zahlung trägt das heutige Datum.
-- ⬜ 2g Abrechnung teilen
+- ✅ 2g Abrechnung teilen
   - Abrechnung als Text erzeugen
   - Über den Teilen-Dialog des Handys an WhatsApp oder Mail geben
   - Hinweis zeigen, dass der Text unverschlüsselt das Gerät verlässt
+  - Ohne Teilen-Dialog (z. B. am Rechner) kommt der Text in die Zwischenablage
   - *Zu entscheiden:* Nur Salden und Überweisungen oder zusätzlich alle Ausgaben?
+    Vorläufig umgesetzt: Salden, Überweisungen, alle Ausgaben und Zahlungen. Bitte bestätigen.
 
 ### Stufe 3 – Mehrere Währungen ⬜
 **Ziel:** Ausgaben in jeder Währung erfassen, umgerechnet mit dem Kurs zum Ausgabedatum.

@@ -57,3 +57,12 @@ export function tagAnzeigen(tag, heuteTag) {
     timeZone: 'UTC',
   }).format(zeit);
 }
+
+/**
+ * Tag als „20.12.2026“, z. B. für geteilte Texte.
+ * @param {string} tag
+ */
+export function tagKurz(tag) {
+  const t = zerlegen(tag);
+  return t ? `${zweistellig(t.tagImMonat)}.${zweistellig(t.monat)}.${t.jahr}` : tag;
+}

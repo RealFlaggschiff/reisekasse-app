@@ -26,17 +26,19 @@ export async function reiseAnlegen(seite, name, personen) {
  * @param {string} text
  */
 export async function chipTippen(seite, bereich, text) {
-  const index = await seite.werte(`[...document.querySelectorAll('${bereich} .chip')].findIndex((e) => e.textContent === ${JSON.stringify(text)})`);
-  if (index < 0) throw new Error(`Kein Knopf „${text}“ in ${bereich}`);
+  const suche = `[...document.querySelectorAll('${bereich} .chip')].findIndex((e) => e.textContent === ${JSON.stringify(text)})`;
+  await seite.warte(`${suche} >= 0`);
+  const index = await seite.werte(suche);
   await seite.tippe(`${bereich} .chip:nth-child(${index + 1})`);
 }
 
 /**
- * Namen der gedrückten Auswahlknöpfe in einem Bereich.
+ * Namen der gedrückten Auswahlknöpfe in einem Bereich; wartet, bis der Bereich gezeichnet ist.
  * @param {import('./edge.js').Seite} seite
  * @param {string} bereich
  * @returns {Promise<string[]>}
  */
-export function gewaehlt(seite, bereich) {
+export async function gewaehlt(seite, bereich) {
+  await seite.warteAufElement(`${bereich} .chip`);
   return seite.werte(`[...document.querySelectorAll('${bereich} .chip[aria-pressed="true"]')].map((e) => e.textContent)`);
 }
