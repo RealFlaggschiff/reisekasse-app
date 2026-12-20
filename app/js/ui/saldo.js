@@ -73,6 +73,33 @@ export function saldoAnsicht(kontext) {
         );
 
   const status = h('p', { class: 'leise', role: 'status', id: 'teilen-status' });
+  /** @type {import('../abrechnung.js').Umfang} */
+  let umfang = 'kurz';
+  /** @type {[import('../abrechnung.js').Umfang, string][]} */
+  const umfaenge = [
+    ['kurz', 'Kurz'],
+    ['ausfuehrlich', 'Mit allen Ausgaben'],
+  ];
+  const umfangWahl = h(
+    'div',
+    { class: 'chips', id: 'teilen-umfang', role: 'group', 'aria-label': 'Was teilen?' },
+    umfaenge.map(([wert, text]) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'chip',
+          'aria-pressed': String(wert === umfang),
+          onclick: (/** @type {MouseEvent} */ e) => {
+            umfang = wert;
+            const gewaehlt = /** @type {HTMLButtonElement} */ (e.currentTarget);
+            for (const knopf of umfangWahl.children) knopf.setAttribute('aria-pressed', String(knopf === gewaehlt));
+          },
+        },
+        text,
+      ),
+    ),
+  );
   const fuss = h(
     'button',
     {
@@ -82,7 +109,7 @@ export function saldoAnsicht(kontext) {
       onclick: () =>
         ausfuehren(fehler, async () => {
           status.textContent = '';
-          const ergebnis = await teilen(`Reisekasse: ${reise.name}`, abrechnungsText(kasse, reise.id));
+          const ergebnis = await teilen(`Reisekasse: ${reise.name}`, abrechnungsText(kasse, reise.id, umfang));
           if (ergebnis === 'kopiert') status.textContent = 'Abrechnung kopiert. Jetzt in WhatsApp oder Mail einfügen.';
         }),
     },
@@ -104,6 +131,9 @@ export function saldoAnsicht(kontext) {
     vorschlaege,
     fehler,
     h('p', { class: 'leise' }, `Alle Beträge in ${code}, der Basiswährung der Reise.`),
+    h('h2', {}, 'Abrechnung teilen'),
+    h('p', { class: 'leise' }, 'Kurz: Salden und Überweisungen. Mit allen Ausgaben: zusätzlich jede Ausgabe und Zahlung.'),
+    umfangWahl,
     h('p', { class: 'leise' }, 'Beim Teilen verlässt die Abrechnung das Gerät unverschlüsselt, zum Beispiel über WhatsApp oder Mail.'),
     status,
   );

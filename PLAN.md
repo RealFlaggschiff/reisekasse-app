@@ -8,7 +8,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ## Stand
 - Aktuell: Stufe 3, Punkt 3a
 - Nächster Schritt: Währungen und Umrechnung ohne Fließkomma
-- Letzter grüner Stand: 20.12.2026, 140 Tests samt Oberflächentests
+- Letzter grüner Stand: 20.12.2026, 141 Tests samt Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -151,8 +151,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Über den Teilen-Dialog des Handys an WhatsApp oder Mail geben
   - Hinweis zeigen, dass der Text unverschlüsselt das Gerät verlässt
   - Ohne Teilen-Dialog (z. B. am Rechner) kommt der Text in die Zwischenablage
-  - *Zu entscheiden:* Nur Salden und Überweisungen oder zusätzlich alle Ausgaben?
-    Vorläufig umgesetzt: Salden, Überweisungen, alle Ausgaben und Zahlungen. Bitte bestätigen.
+  - *Entschieden (20.12.2026):* Beide Fassungen zur Wahl: „Kurz“ (Salden und Überweisungen, vorgewählt)
+    und „Mit allen Ausgaben“ (zusätzlich jede Ausgabe und Zahlung).
 
 ### Stufe 3 – Mehrere Währungen ⬜
 **Ziel:** Ausgaben in jeder Währung erfassen, umgerechnet mit dem Kurs zum Ausgabedatum.

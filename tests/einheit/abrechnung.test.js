@@ -23,7 +23,7 @@ test('Abrechnung als Text: Summe, Salden, Überweisungen und alle Buchungen in z
   await kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 1000, bezahltVon: carla, fuerPersonen: [anna] });
 
   assert.equal(
-    normal(abrechnungsText(kasse, reise.id)),
+    normal(abrechnungsText(kasse, reise.id, 'ausfuehrlich')),
     [
       'Reisekasse: Thailand 2027',
       'Gesamt: 193,90 € (2 Ausgaben)',
@@ -50,7 +50,7 @@ test('Abrechnung als Text: Summe, Salden, Überweisungen und alle Buchungen in z
 test('ohne Buchungen: alle sind quitt, keine leeren Abschnitte', async () => {
   const { kasse, reise } = await beispiel();
   assert.equal(
-    normal(abrechnungsText(kasse, reise.id)),
+    normal(abrechnungsText(kasse, reise.id, 'ausfuehrlich')),
     ['Reisekasse: Thailand 2027', 'Gesamt: 0,00 € (0 Ausgaben)', '', 'Saldo', 'Anna: 0,00 €', 'Ben: 0,00 €', 'Carla: 0,00 €', '', 'Alle sind quitt.'].join('\n'),
   );
 });
@@ -59,7 +59,29 @@ test('eine Ausgabe ohne Beschreibung und Sonderzeichen bleiben lesbar', async ()
   const { kasse, reise, anna } = await beispiel();
   await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 300, bezahltVon: anna, fuerPersonen: [anna] });
   await kasse.personUmbenennen(anna, 'Zoë *fett*');
-  const text = normal(abrechnungsText(kasse, reise.id));
+  const text = normal(abrechnungsText(kasse, reise.id, 'ausfuehrlich'));
   assert.match(text, /Gesamt: 3,00 € \(1 Ausgabe\)/);
   assert.match(text, /20\.12\.2026 Ohne Beschreibung: 3,00 € \(Zoë \*fett\* für Zoë \*fett\*\)/);
+});
+
+test('kurze Abrechnung: nur Summe, Salden und Überweisungen, keine einzelnen Buchungen', async () => {
+  const { kasse, reise, anna, ben, carla } = await beispiel();
+  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-19', beschreibung: 'Hotel', betrag: 18600, bezahltVon: anna, fuerPersonen: [anna, ben, carla] });
+  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 6200, bezahltVon: ben, fuerPersonen: [anna] });
+
+  assert.equal(
+    normal(abrechnungsText(kasse, reise.id, 'kurz')),
+    [
+      'Reisekasse: Thailand 2027',
+      'Gesamt: 186,00 € (1 Ausgabe)',
+      '',
+      'Saldo',
+      'Anna: +62,00 €',
+      'Ben: 0,00 €',
+      'Carla: -62,00 €',
+      '',
+      'So wird ausgeglichen',
+      'Carla → Anna: 62,00 €',
+    ].join('\n'),
+  );
 });

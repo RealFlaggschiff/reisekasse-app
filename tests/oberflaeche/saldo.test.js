@@ -2,7 +2,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { starteEdge } from './edge.js';
-import { chipTippen, reiseAnlegen } from './hilfen.js';
+import { chipTippen, gewaehlt, reiseAnlegen } from './hilfen.js';
 import { starteServer } from '../../werkzeuge/server.js';
 
 /** @type {Awaited<ReturnType<typeof starteEdge>>} */
@@ -73,17 +73,26 @@ test('Zahlungen stehen in der Liste, zählen aber nicht zur Gesamtsumme', async 
   assert.deepEqual(seite.konsolenfehler, []);
 });
 
-test('Abrechnung teilen übergibt den Text an den Teilen-Dialog', async () => {
+test('Abrechnung teilen: kurz ist vorgewählt, mit allen Ausgaben auf Wunsch', async () => {
   const { seite } = edge;
   await seite.werte(`Object.defineProperty(navigator, 'share', { configurable: true, value: async (daten) => { window.geteilt = daten; } })`);
   await seite.tippe('nav.leiste button:nth-child(2)');
+  assert.deepEqual(await gewaehlt(seite, '#teilen-umfang'), ['Kurz']);
   await seite.tippe('#teilen');
   await seite.warte('window.geteilt !== undefined');
-  const daten = await seite.werte('window.geteilt');
-  assert.equal(daten.title, 'Reisekasse: Rom');
-  assert.match(daten.text, /^Reisekasse: Rom\nGesamt: 30,00\s€ \(1 Ausgabe\)/);
-  assert.match(daten.text, /Alle sind quitt\./);
-  assert.match(daten.text, /Zahlungen\n/);
+  const kurz = await seite.werte('window.geteilt');
+  assert.equal(kurz.title, 'Reisekasse: Rom');
+  assert.match(kurz.text, /^Reisekasse: Rom\nGesamt: 30,00\s€ \(1 Ausgabe\)/);
+  assert.match(kurz.text, /Alle sind quitt\.$/);
+
+  await seite.werte('window.geteilt = undefined');
+  await chipTippen(seite, '#teilen-umfang', 'Mit allen Ausgaben');
+  assert.deepEqual(await gewaehlt(seite, '#teilen-umfang'), ['Mit allen Ausgaben']);
+  await seite.tippe('#teilen');
+  await seite.warte('window.geteilt !== undefined');
+  const ausfuehrlich = await seite.werte('window.geteilt');
+  assert.match(ausfuehrlich.text, /\nAusgaben\n.*Hotel/);
+  assert.match(ausfuehrlich.text, /\nZahlungen\n/);
 });
 
 test('ohne Teilen-Dialog landet die Abrechnung in der Zwischenablage', async () => {

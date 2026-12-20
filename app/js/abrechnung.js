@@ -7,11 +7,17 @@ import { tagKurz } from './datum.js';
 import { betragAnzeigen } from './geld.js';
 
 /**
+ * Kurz: Summe, Salden und Überweisungen. Ausführlich: zusätzlich jede Ausgabe und Zahlung.
+ * @typedef {'kurz' | 'ausfuehrlich'} Umfang
+ */
+
+/**
  * @param {import('./kasse.js').Kasse} kasse
  * @param {string} reiseId
+ * @param {Umfang} umfang
  * @returns {string}
  */
-export function abrechnungsText(kasse, reiseId) {
+export function abrechnungsText(kasse, reiseId, umfang) {
   const reise = kasse.reise(reiseId);
   const code = reise.basiswaehrung;
   const geld = (/** @type {number} */ betrag) => betragAnzeigen(betrag, code);
@@ -34,6 +40,7 @@ export function abrechnungsText(kasse, reiseId) {
   } else {
     zeilen.push('So wird ausgeglichen', ...ueberweisungen.map((u) => `${name(u.von)} → ${name(u.an)}: ${geld(u.betrag)}`));
   }
+  if (umfang === 'kurz') return zeilen.join('\n');
   if (ausgaben.length > 0) {
     zeilen.push(
       '',
