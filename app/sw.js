@@ -1,0 +1,62 @@
+// @ts-check
+/**
+ * Service Worker: hält alle Dateien der App im Zwischenspeicher, damit sie offline startet.
+ * Eigene Dateien kommen immer aus dem Zwischenspeicher; Anfragen an fremde Adressen gehen unverändert ins Netz.
+ * Bei jeder Änderung an einer Datei der App VERSION erhöhen, sonst sehen installierte Apps sie nicht.
+ */
+
+const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
+
+const VERSION = 'reisekasse-1';
+
+/** Alle Dateien der App. Ein Test prüft, dass die Liste zum Ordner passt. */
+const DATEIEN = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css',
+  'bilder/symbol.svg',
+  'bilder/symbol-192.png',
+  'bilder/symbol-512.png',
+  'bilder/apple-touch-icon.png',
+  'js/main.js',
+];
+
+sw.addEventListener('install', (ereignis) => {
+  ereignis.waitUntil(
+    (async () => {
+      const cache = await caches.open(VERSION);
+      await cache.addAll(DATEIEN.map((datei) => new Request(datei, { cache: 'reload' })));
+      await sw.skipWaiting();
+    })(),
+  );
+});
+
+sw.addEventListener('activate', (ereignis) => {
+  ereignis.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) {
+        if (name !== VERSION) await caches.delete(name);
+      }
+      await sw.clients.claim();
+    })(),
+  );
+});
+
+sw.addEventListener('fetch', (ereignis) => {
+  const anfrage = ereignis.request;
+  if (anfrage.method !== 'GET' || new URL(anfrage.url).origin !== sw.location.origin) return;
+  ereignis.respondWith(ausDemZwischenspeicher(anfrage));
+});
+
+/**
+ * @param {Request} anfrage
+ * @returns {Promise<Response>}
+ */
+async function ausDemZwischenspeicher(anfrage) {
+  const cache = await caches.open(VERSION);
+  const treffer =
+    (await cache.match(anfrage, { ignoreSearch: true })) ??
+    (anfrage.mode === 'navigate' ? await cache.match('index.html') : undefined);
+  return treffer ?? fetch(anfrage);
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0f6e56">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Reisekasse">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Reisekasse</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="bilder/symbol.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="bilder/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div id="app" aria-live="polite"><p class="laden">Reisekasse lädt …</p></div>
+  <noscript><p class="laden">Die Reisekasse braucht JavaScript.</p></noscript>
+</body>
+</html>

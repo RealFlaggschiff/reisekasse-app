@@ -1,0 +1,11 @@
+{
+  "name": "reisekasse",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/einheit/*.test.js\"",
+    "test:oberflaeche": "node --test --test-concurrency=1 \"tests/oberflaeche/*.test.js\"",
+    "typen": "node werkzeuge/typpruefung.js",
+    "start": "node werkzeuge/server.js"
+  }
+}
