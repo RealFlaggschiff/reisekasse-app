@@ -4,9 +4,11 @@
  * Ziel: Betrag, Beschreibung, Speichern – alles andere ist sinnvoll vorbelegt (R9).
  */
 import { anteileBerechnen } from '../berechnung.js';
-import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler } from '../geld.js';
+import { tagKurz } from '../datum.js';
+import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, kursAnzeigen, kursLesen, umrechnen, waehrungen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
-import { ausfuehren } from './bausteine.js';
+import { KursFehler } from '../kurse.js';
+import { ausfuehren, waehrungsAuswahl } from './bausteine.js';
 import { h } from './dom.js';
 
 /**
@@ -37,6 +39,7 @@ export function erfassenAnsicht(kontext, parameter) {
   let bezahltVon = vorhanden?.bezahltVon ?? vorbelegung.bezahltVon;
   /** @type {Set<string>} */
   const fuer = new Set(vorhanden?.fuerPersonen ?? vorbelegung.fuerPersonen);
+  let waehrung = vorhanden?.waehrung ?? vorbelegung.waehrung;
 
   const betrag = h('input', {
     id: 'betrag',
@@ -44,11 +47,104 @@ export function erfassenAnsicht(kontext, parameter) {
     type: 'text',
     inputMode: 'decimal',
     autocomplete: 'off',
-    placeholder: betragAlsEingabe(0, code),
-    value: vorhanden ? betragAlsEingabe(vorhanden.betrag, code) : '',
-    'aria-label': `Betrag in ${code}`,
+    placeholder: betragAlsEingabe(0, waehrung),
+    value: vorhanden ? betragAlsEingabe(vorhanden.betrag, vorhanden.waehrung) : '',
+    'aria-label': 'Betrag',
     oninput: () => vorschauZeichnen(),
   });
+  const waehrungWahl = waehrungsAuswahl('waehrung', waehrung, [
+    ...waehrungen().filter((w) => w.code === code),
+    ...waehrungen().filter((w) => w.code !== code),
+  ]);
+  waehrungWahl.setAttribute('aria-label', 'Währung');
+  // Sichtbar ist nur der Code; die unsichtbare Auswahl darüber öffnet die Liste mit den Namen.
+  const waehrungCode = h('span', { 'aria-hidden': 'true' }, waehrung);
+  const waehrungFeld = h('span', { class: 'fest waehrung-feld' }, waehrungCode, waehrungWahl);
+  waehrungWahl.addEventListener('change', () => {
+    waehrung = waehrungWahl.value;
+    waehrungCode.textContent = waehrung;
+    betrag.placeholder = betragAlsEingabe(0, waehrung);
+    kursLaden();
+  });
+
+  // Kurs (R3): geholt, gespeichert mit der Ausgabe oder von Hand eingegeben.
+  /** @type {string | null} Geholter oder gespeicherter Kurs, solange nicht von Hand eingegeben wird. */
+  let kurs = vorhanden && vorhanden.waehrung !== code ? vorhanden.kurs : null;
+  let vonHand = false;
+  /** @type {Promise<void>} */
+  let kursAbruf = Promise.resolve();
+  let abrufNummer = 0;
+  const kursInfo = h('p', { class: 'leise', id: 'kurs-info', 'aria-live': 'polite' });
+  const kursEingabe = h('input', {
+    id: 'kurs',
+    type: 'text',
+    inputMode: 'decimal',
+    autocomplete: 'off',
+    oninput: () => vorschauZeichnen(),
+  });
+  const kursEingabeZeile = h('label', { class: 'kurs-eingabe', hidden: true }, h('span', { id: 'kurs-vorn' }), kursEingabe, h('span', { id: 'kurs-hinten' }));
+  const kursAendern = h('button', { type: 'button', class: 'link', id: 'kurs-aendern', onclick: () => vonHandEingeben(kurs) }, 'Kurs ändern');
+  const kursZeile = h('div', { class: 'kurszeile', id: 'kurszeile' }, kursInfo, kursEingabeZeile, kursAendern);
+  const umgerechnet = h('p', { class: 'umgerechnet', id: 'umgerechnet' });
+
+  /** @param {string | null} vorschlag */
+  function vonHandEingeben(vorschlag) {
+    vonHand = true;
+    kursEingabe.value = vorschlag ? vorschlag.replace('.', ',') : '';
+    kursEingabeZeile.hidden = false;
+    kursAendern.hidden = true;
+    const vorn = kursEingabeZeile.querySelector('#kurs-vorn');
+    const hinten = kursEingabeZeile.querySelector('#kurs-hinten');
+    if (vorn) vorn.textContent = `1 ${code} =`;
+    if (hinten) hinten.textContent = waehrung;
+    vorschauZeichnen();
+  }
+
+  /** Zeigt oder versteckt die Kurszeile und holt bei Bedarf den Kurs zum Datum. */
+  function kursLaden() {
+    const nummer = ++abrufNummer;
+    vonHand = false;
+    kurs = null;
+    kursEingabeZeile.hidden = true;
+    kursAendern.hidden = true;
+    kursZeile.hidden = waehrung === code;
+    vorschauZeichnen();
+    if (waehrung === code) return;
+    kursInfo.textContent = 'Kurs wird geholt …';
+    const fuerWaehrung = waehrung;
+    kursAbruf = kontext.kurse.kurs(code, fuerWaehrung, datum.value || vorbelegung.datum).then(
+      (a) => {
+        if (nummer !== abrufNummer) return;
+        kurs = a.kurs;
+        const herkunft = `${a.quelle}, ${tagKurz(a.kursDatum)}`;
+        kursInfo.textContent = a.alt
+          ? `1 ${code} = ${kursAnzeigen(a.kurs)} ${fuerWaehrung} · kein Netz, letzter bekannter Kurs (${herkunft})`
+          : `1 ${code} = ${kursAnzeigen(a.kurs)} ${fuerWaehrung} · ${herkunft}`;
+        kursAendern.hidden = false;
+        vorschauZeichnen();
+      },
+      (/** @type {unknown} */ f) => {
+        if (nummer !== abrufNummer) return;
+        if (f instanceof KursFehler) {
+          kursInfo.textContent = f.message;
+        } else {
+          kursInfo.textContent = 'Der Kurs ließ sich nicht holen. Bitte den Kurs eingeben.';
+          console.error(f);
+        }
+        vonHandEingeben(null);
+      },
+    );
+  }
+
+  /**
+   * Kurs, mit dem gespeichert würde: 1 in der Basiswährung, sonst eingegeben oder geholt.
+   * @returns {string | null} null, solange keiner da ist
+   */
+  function aktuellerKurs() {
+    if (waehrung === code) return '1';
+    if (vonHand) return kursEingabe.value.trim() === '' ? null : kursLesen(kursEingabe.value);
+    return kurs;
+  }
   const beschreibung = h('input', {
     id: 'beschreibung',
     type: 'text',
@@ -58,7 +154,15 @@ export function erfassenAnsicht(kontext, parameter) {
     placeholder: art === 'zahlung' ? 'Ausgleich' : 'Abendessen',
     value: vorhanden?.beschreibung ?? '',
   });
-  const datum = h('input', { id: 'datum', type: 'date', value: vorhanden?.datum ?? vorbelegung.datum, required: true });
+  const datum = h('input', {
+    id: 'datum',
+    type: 'date',
+    value: vorhanden?.datum ?? vorbelegung.datum,
+    required: true,
+    onchange: () => {
+      if (!vonHand && waehrung !== code) kursLaden();
+    },
+  });
   const zahlerChips = h('div', { class: 'chips', id: 'bezahlt-von', role: 'group', 'aria-label': art === 'zahlung' ? 'Von' : 'Bezahlt von' });
   const fuerChips = h('div', { class: 'chips', id: 'fuer', role: 'group', 'aria-label': art === 'zahlung' ? 'An' : 'Für wen' });
   const vorschau = h('p', { class: 'leise', id: 'vorschau', 'aria-live': 'polite' });
@@ -106,15 +210,19 @@ export function erfassenAnsicht(kontext, parameter) {
   /** Zeigt, wie viel jede ausgewählte Person trägt (Live-Vorschau). */
   function vorschauZeichnen() {
     vorschau.textContent = '';
-    if (art === 'zahlung' || fuer.size === 0) return;
+    umgerechnet.textContent = '';
     let cent;
     try {
-      cent = betragLesen(betrag.value, code);
+      const k = aktuellerKurs();
+      if (k === null) return;
+      cent = umrechnen(betragLesen(betrag.value, waehrung), waehrung, k, code);
     } catch (f) {
       if (f instanceof GeldFehler) return;
       throw f;
     }
     if (cent <= 0) return;
+    if (waehrung !== code) umgerechnet.textContent = `= ${betragAnzeigen(cent, code)}`;
+    if (art === 'zahlung' || fuer.size === 0) return;
     const anteile = anteileBerechnen(cent, [...fuer], reise?.personenIds ?? []);
     const werte = [...anteile.values()];
     const kleinster = Math.min(...werte);
@@ -171,9 +279,11 @@ export function erfassenAnsicht(kontext, parameter) {
       onsubmit: (/** @type {SubmitEvent} */ e) => {
         e.preventDefault();
         void ausfuehren(fehler, async () => {
+          await kursAbruf;
           let cent;
+          let k;
           try {
-            cent = betragLesen(betrag.value, code);
+            cent = betragLesen(betrag.value, waehrung);
           } catch (f) {
             if (f instanceof GeldFehler) {
               fehler.textContent = f.message;
@@ -182,8 +292,18 @@ export function erfassenAnsicht(kontext, parameter) {
             }
             throw f;
           }
+          try {
+            k = aktuellerKurs() ?? undefined;
+          } catch (f) {
+            if (f instanceof GeldFehler) {
+              fehler.textContent = f.message;
+              kursEingabe.focus();
+              return;
+            }
+            throw f;
+          }
           await kasse.buchungSpeichern(
-            { reiseId: reise.id, art, datum: datum.value, beschreibung: beschreibung.value, betrag: cent, bezahltVon, fuerPersonen: [...fuer] },
+            { reiseId: reise.id, art, datum: datum.value, beschreibung: beschreibung.value, betrag: cent, waehrung, kurs: k, bezahltVon, fuerPersonen: [...fuer] },
             vorhanden?.id,
           );
           kontext.melde('Gespeichert.');
@@ -192,7 +312,9 @@ export function erfassenAnsicht(kontext, parameter) {
       },
     },
     h('div', { class: 'kopf' }, h('h1', {}, titel), h('button', { type: 'button', class: 'link', onclick: () => history.back() }, 'Abbrechen')),
-    h('div', { class: 'zeile' }, betrag, h('span', { class: 'fest waehrung' }, code)),
+    h('div', { class: 'zeile' }, betrag, waehrungFeld),
+    kursZeile,
+    umgerechnet,
     vorschau,
     h('label', { for: 'beschreibung' }, art === 'zahlung' ? 'Notiz (optional)' : 'Wofür?'),
     beschreibung,
@@ -224,6 +346,14 @@ export function erfassenAnsicht(kontext, parameter) {
   );
 
   chipsZeichnen();
+  if (kurs !== null) {
+    kursZeile.hidden = false;
+    kursInfo.textContent = `1 ${code} = ${kursAnzeigen(kurs)} ${waehrung} · mit der Ausgabe gespeichert`;
+    kursAendern.hidden = false;
+    vorschauZeichnen();
+  } else {
+    kursLaden();
+  }
   if (!vorhanden) queueMicrotask(() => betrag.focus());
   return formular;
 }

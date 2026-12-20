@@ -227,3 +227,25 @@ nav.leiste button[aria-current="page"] { color: var(--akzent); font-weight: 600;
 .zeile-saldo .betrag-spalte { font-weight: 600; }
 .ueberweisung .kopf { font-size: 1.05rem; }
 .ueberweisung .bezahlt { padding-left: 0; }
+.betrag-spalte { text-align: right; }
+.waehrung-feld { position: relative; }
+.waehrung-feld > span {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid var(--linie);
+  border-radius: 12px;
+  background: var(--flaeche);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.waehrung-feld > span::after { content: " ▾"; color: var(--text-leise); }
+.waehrung-feld > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.waehrung-feld:focus-within > span { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.kurszeile { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin: 6px 0 0; }
+.kurszeile p { margin: 0; flex: 1 1 14rem; }
+.kurszeile .link { padding: 0; }
+.kurs-eingabe { flex-basis: 100%; }
+.kurs-eingabe { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.kurs-eingabe input { width: 9rem; flex: none; }
+.umgerechnet { margin: 6px 0 0; font-weight: 600; }
+.umgerechnet:empty { display: none; }

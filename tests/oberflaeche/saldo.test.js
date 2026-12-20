@@ -32,7 +32,7 @@ const SALDEN = '[...document.querySelectorAll("#salden li")].map((e) => e.innerT
 test('Saldo zeigt Plus und Minus und schlägt Überweisungen vor', async () => {
   const { seite } = edge;
   await seite.tippe('nav.leiste button:nth-child(2)');
-  assert.equal(await seite.text('h1'), 'Saldo');
+  await seite.warteAufText('h1', 'Saldo');
   assert.deepEqual(await seite.werte(SALDEN), ['Anna +20,00 €', 'Ben -10,00 €', 'Carla -10,00 €']);
   assert.deepEqual(
     await seite.werte('[...document.querySelectorAll(".ueberweisung .kopf")].map((e) => e.innerText.replace(/\\s+/g, " ").trim())'),
@@ -65,7 +65,7 @@ test('Zahlungen stehen in der Liste, zählen aber nicht zur Gesamtsumme', async 
   assert.deepEqual(zeilen.slice(0, 2).sort(), ['Zahlung Ben → Anna 10,00 €', 'Zahlung Carla → Anna 10,00 €']);
 
   await seite.tippe('#ausgaben .buchung.zahlung');
-  assert.equal(await seite.text('h1'), 'Zahlung bearbeiten');
+  await seite.warteAufText('h1', 'Zahlung bearbeiten');
   await chipTippen(seite, '#fuer', 'Carla');
   await seite.warte('[...document.querySelectorAll("#fuer .chip[aria-pressed=true]")].length === 1');
   await seite.tippe('.kopf .link');

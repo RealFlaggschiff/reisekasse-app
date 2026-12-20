@@ -46,7 +46,7 @@ test('erster Start: Reise anlegen, Fehler bei fehlenden Personen', async () => {
 test('Einstellungen: Person hinzufügen, umbenennen, „ich bin“ und entfernen', async () => {
   const { seite } = edge;
   await seite.tippe('nav.leiste button:last-child');
-  assert.equal(await seite.text('h1'), 'Einstellungen');
+  await seite.warteAufText('h1', 'Einstellungen');
 
   await seite.fuelle('#person-name', 'Carla');
   await seite.tippe('#person-hinzufuegen');
@@ -66,7 +66,7 @@ test('Einstellungen: Person hinzufügen, umbenennen, „ich bin“ und entfernen
 test('zweite Reise mit Person aus früherer Reise; Auswahl bleibt nach dem Neuladen', async () => {
   const { seite } = edge;
   await seite.tippe('#neue-reise');
-  assert.equal(await seite.text('h1'), 'Neue Reise');
+  await seite.warteAufText('h1', 'Neue Reise');
   await seite.fuelle('#reise-name', 'Wien <img src=x onerror=alert(1)>');
   await seite.tippe('#fruehere-personen .chip');
   await seite.fuelle('#person-name', 'Dora');

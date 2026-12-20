@@ -4,6 +4,7 @@
  */
 import { datenbankOeffnen, dauerhaftenSpeicherAnfordern } from './datenbank.js';
 import { kasseLaden } from './kasse.js';
+import { kursdienstLaden } from './kurse.js';
 import { oberflaecheStarten } from './ui/app.js';
 
 if ('serviceWorker' in navigator) {
@@ -19,9 +20,11 @@ const wurzel = document.getElementById('app');
 
 async function starten() {
   if (!wurzel) return;
-  const kasse = await kasseLaden(await datenbankOeffnen(), umgebung);
+  const db = await datenbankOeffnen();
+  const kasse = await kasseLaden(db, umgebung);
+  const kurse = await kursdienstLaden(db, umgebung.jetzt, (url, optionen) => fetch(url, optionen));
   dauerhaftenSpeicherAnfordern().catch((fehler) => console.warn('Dauerhafter Speicher nicht verfügbar:', fehler));
-  oberflaecheStarten(wurzel, kasse);
+  oberflaecheStarten(wurzel, kasse, kurse, umgebung.jetzt);
 }
 
 starten().catch((fehler) => {

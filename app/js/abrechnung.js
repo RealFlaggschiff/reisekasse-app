@@ -47,7 +47,8 @@ export function abrechnungsText(kasse, reiseId, umfang) {
       'Ausgaben',
       ...ausgaben.map((b) => {
         const fuer = b.fuerPersonen.length === reise.personenIds.length ? 'alle' : b.fuerPersonen.map(name).join(', ');
-        return `${tagKurz(b.datum)} ${b.beschreibung || 'Ohne Beschreibung'}: ${geld(b.betragBasis)} (${name(b.bezahltVon)} für ${fuer})`;
+        const zusatz = [...original(b), `${name(b.bezahltVon)} für ${fuer}`].join(', ');
+        return `${tagKurz(b.datum)} ${b.beschreibung || 'Ohne Beschreibung'}: ${geld(b.betragBasis)} (${zusatz})`;
       }),
     );
   }
@@ -55,10 +56,20 @@ export function abrechnungsText(kasse, reiseId, umfang) {
     zeilen.push(
       '',
       'Zahlungen',
-      ...zahlungen.map(
-        (b) => `${tagKurz(b.datum)} ${name(b.bezahltVon)} → ${b.fuerPersonen.map(name).join(', ')}: ${geld(b.betragBasis)}${b.beschreibung ? ` (${b.beschreibung})` : ''}`,
-      ),
+      ...zahlungen.map((b) => {
+        const zusatz = [...original(b), ...(b.beschreibung ? [b.beschreibung] : [])].join(', ');
+        return `${tagKurz(b.datum)} ${name(b.bezahltVon)} → ${b.fuerPersonen.map(name).join(', ')}: ${geld(b.betragBasis)}${zusatz ? ` (${zusatz})` : ''}`;
+      }),
     );
   }
   return zeilen.join('\n');
+
+  /**
+   * Originalbetrag, wenn die Buchung in einer anderen Währung war.
+   * @param {import('./eintraege.js').Buchung} b
+   * @returns {string[]}
+   */
+  function original(b) {
+    return b.waehrung === code ? [] : [betragAnzeigen(b.betrag, b.waehrung)];
+  }
 }

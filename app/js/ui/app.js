@@ -13,6 +13,7 @@ import { reiseNeuAnsicht } from './reise-neu.js';
  * Was jede Ansicht zum Arbeiten bekommt.
  * @typedef {object} Kontext
  * @property {import('../kasse.js').Kasse} kasse
+ * @property {import('../kurse.js').Kursdienst} kurse
  * @property {() => Date} jetzt Uhr; Tests können sie ersetzen.
  * @property {(ziel: string, optionen?: { ersetzen?: boolean }) => void} gehe Wechselt zur Ansicht, z. B. `ausgaben`.
  *   Mit `ersetzen` ersetzt sie den Eintrag im Verlauf, damit „Zurück“ nicht in ein gespeichertes Formular führt.
@@ -45,15 +46,17 @@ const LEISTE = [
  * Startet die Oberfläche im übergebenen Element.
  * @param {HTMLElement} wurzel
  * @param {import('../kasse.js').Kasse} kasse
- * @param {() => Date} [jetzt]
+ * @param {import('../kurse.js').Kursdienst} kurse
+ * @param {() => Date} jetzt
  */
-export function oberflaecheStarten(wurzel, kasse, jetzt = () => new Date()) {
+export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
   /** @type {string | null} */
   let meldung = kasse.hinweise.length > 0 ? kasse.hinweise.join(' ') : null;
 
   /** @type {Kontext} */
   const kontext = {
     kasse,
+    kurse,
     jetzt,
     gehe: (ziel, optionen) => {
       if (location.hash === `#${ziel}`) zeichnen();

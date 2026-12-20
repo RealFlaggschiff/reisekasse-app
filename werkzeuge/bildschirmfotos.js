@@ -26,7 +26,7 @@ const BEISPIELDATEN = `(async () => {
     const buchungen = [
       { beschreibung: 'Hotel Chiang Mai', betrag: 18600, bezahltVon: anna.id, fuerPersonen: [anna.id, ben.id, carla.id], datum: tag(1) },
       { beschreibung: 'Abendessen am Nachtmarkt', betrag: 6320, bezahltVon: anna.id, fuerPersonen: [anna.id, ben.id, carla.id], datum: tag(0) },
-      { beschreibung: 'Tuk-Tuk', betrag: 790, bezahltVon: ben.id, fuerPersonen: [ben.id, carla.id], datum: tag(0) },
+      { beschreibung: 'Tuk-Tuk', betrag: 29000, waehrung: 'THB', kurs: '36.608', bezahltVon: ben.id, fuerPersonen: [ben.id, carla.id], datum: tag(0) },
     ];
     for (const b of buchungen) await kasse.buchungSpeichern({ art: 'ausgabe', reiseId: reise.id, ...b });
   }
@@ -38,6 +38,11 @@ const server = await starteServer();
 const { seite, beenden } = await starteEdge();
 try {
   await seite.sende('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: modus }] });
+  // Erfundener Kurs statt Internet.
+  await seite.kurseErsetzen((url) => ({
+    status: 200,
+    json: { date: /date=([\d-]+)/.exec(url)?.[1] ?? '', base: 'EUR', quote: 'THB', rate: 36.608 },
+  }));
   await seite.oeffne(server.url);
   await seite.warteAufElement('h1');
   await seite.werte(BEISPIELDATEN);

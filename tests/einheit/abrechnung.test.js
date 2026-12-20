@@ -85,3 +85,12 @@ test('kurze Abrechnung: nur Summe, Salden und Überweisungen, keine einzelnen Bu
     ].join('\n'),
   );
 });
+
+test('ausführliche Abrechnung nennt bei Fremdwährung auch den Originalbetrag', async () => {
+  const { kasse, reise, anna, ben, carla } = await beispiel();
+  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-19', beschreibung: 'Tuk-Tuk', betrag: 120000, waehrung: 'THB', kurs: '36.608', bezahltVon: anna, fuerPersonen: [anna, ben, carla] });
+  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 40000, waehrung: 'THB', kurs: '40', bezahltVon: ben, fuerPersonen: [anna] });
+  const text = normal(abrechnungsText(kasse, reise.id, 'ausfuehrlich'));
+  assert.match(text, /\n19\.12\.2026 Tuk-Tuk: 32,78 € \(1\.200,00 ฿, Anna für alle\)\n/);
+  assert.match(text, /\n20\.12\.2026 Ben → Anna: 10,00 € \(400,00 ฿\)$/);
+});

@@ -52,7 +52,12 @@ export function ausgabenAnsicht(kontext) {
             'button',
             { type: 'button', class: `zeilenknopf buchung ${b.art}`, onclick: () => kontext.gehe(`bearbeiten/${b.id}`) },
             h('span', {}, h('span', { class: 'titel' }, titel), h('span', { class: 'unterzeile' }, unterzeile)),
-            h('span', { class: 'betrag-spalte' }, betragAnzeigen(b.betragBasis, code)),
+            h(
+              'span',
+              { class: 'betrag-spalte' },
+              h('span', { class: 'titel' }, betragAnzeigen(b.betragBasis, code)),
+              b.waehrung === code ? null : h('span', { class: 'unterzeile original' }, betragAnzeigen(b.betrag, b.waehrung)),
+            ),
           ),
         );
       }),

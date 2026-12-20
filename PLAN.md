@@ -6,9 +6,9 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 3, Punkt 3a
-- Nächster Schritt: Währungen und Umrechnung ohne Fließkomma
-- Letzter grüner Stand: 20.12.2026, 141 Tests samt Oberflächentests
+- Aktuell: Stufe 4, Punkt 4a
+- Nächster Schritt: Anleitung fürs Deployment vom Privatrechner auf GitHub Pages
+- Letzter grüner Stand: 20.12.2026, 238 Tests samt Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -31,6 +31,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Nach jeder Änderung an einer Datei in `app`: `VERSION` im Service Worker erhöhen und neue Dateien in seine Liste eintragen
 - Symbole neu erzeugen: `node werkzeuge/symbole.js` (aus `app/bilder/symbol.svg`)
 - Bildschirmfotos aller Ansichten mit Beispieldaten: `node werkzeuge/bildschirmfotos.js [hell|dunkel]`, Bilder in `.testlauf/bilder`
+- Tests und Bildschirmfotos gehen nie ins Internet: Anfragen an die Kurs-API beantwortet `seite.kurseErsetzen` im Edge
 - Umgebungsvariablen: `REISEKASSE_EDGE` (Pfad zu Edge) und `REISEKASSE_TYPESCRIPT` (Pfad zu typescript.js), nur nötig, wenn sie nicht gefunden werden
 - Marktanalyse und Bildschirmentwurf: `INSPIRATION.md`
 - Anleitungen: entstehen in Stufe 4 (Deployment) und Stufe 6 (Token und Passphrase)
@@ -154,25 +155,32 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (20.12.2026):* Beide Fassungen zur Wahl: „Kurz“ (Salden und Überweisungen, vorgewählt)
     und „Mit allen Ausgaben“ (zusätzlich jede Ausgabe und Zahlung).
 
-### Stufe 3 – Mehrere Währungen ⬜
+### Stufe 3 – Mehrere Währungen ✅ 20.12.2026
 **Ziel:** Ausgaben in jeder Währung erfassen, umgerechnet mit dem Kurs zum Ausgabedatum.
 
-- ⬜ 3a Währungen und Umrechnung → R1, R2
+- ✅ 3a Währungen und Umrechnung → R1, R2
   - Nachkommastellen je Währung berücksichtigen
   - Umrechnung ohne Fließkomma umsetzen
   - Fremdwährung, Währung ohne Nachkommastellen und sehr große Beträge testen
-- ⬜ 3b Kursabruf → R3
+  - *Festgelegt (20.12.2026):* Der Kurs sagt, was 1 Einheit der Basiswährung kostet („1 EUR = 36,608 THB“), wie bei der EZB.
+  - *Festgelegt (20.12.2026):* Beim Eintippen eines Kurses ist ein einzelner Punkt ein Dezimalpunkt („36.608“), wie Banken ihn schreiben.
+- ✅ 3b Kursabruf → R3
   - Kurs zum Ausgabedatum abrufen, EZB bevorzugt
   - Kurse lokal zwischenspeichern
   - Offline den letzten bekannten Kurs vorschlagen
   - Ohne bekannten Kurs nach dem Kurs fragen
   - Netzfehler, Zeitüberschreitung und kaputte Antworten verständlich melden
   - CSP um die Kurs-API erweitern
-- ⬜ 3c Kurs in der Erfassung
+  - *Festgelegt (20.12.2026):* Kennt die EZB die Währung nicht, kommt der Mittelwert anderer Zentralbanken (Quelle „Frankfurter“).
+  - *Festgelegt (20.12.2026):* Für ein Datum in der Zukunft gilt der Kurs von heute; ein Kurs von heute ohne Tageskurs der Quelle wird später neu geholt.
+  - *Festgelegt (20.12.2026):* Kurse liegen im Zwischenspeicher der Geräte-Einstellungen; kaputte Einträge werden still verworfen und neu geholt.
+- ✅ 3c Kurs in der Erfassung
   - Kurszeile mit Quelle und Datum anzeigen
   - Kurs von Hand überschreiben
   - Zuletzt genutzte Währung vorbelegen
   - Saldo und Abrechnung in der Basiswährung, Original bei der Ausgabe anzeigen
+  - *Festgelegt (20.12.2026):* Quelle und Datum des Kurses werden nicht mit der Ausgabe gespeichert; beim Bearbeiten steht „mit der Ausgabe gespeichert“.
+  - *Festgelegt (20.12.2026):* Zahlungen dürfen auch in Fremdwährung sein; die zuletzt genutzte Währung merken sich nur Ausgaben.
 
 ### Stufe 4 – Auf das Handy ⬜
 **Ziel:** Die Grundfunktionen zum ersten Mal auf echten Handys prüfen.

@@ -81,7 +81,7 @@ test('falsche Eingaben werden verständlich gemeldet und nichts wird gespeichert
 test('bearbeiten und löschen mit Rückfrage', async () => {
   const { seite } = edge;
   await seite.tippe('#ausgaben .buchung');
-  assert.equal(await seite.text('h1'), 'Ausgabe bearbeiten');
+  await seite.warteAufText('h1', 'Ausgabe bearbeiten');
   assert.equal(await seite.werte('document.querySelector("#betrag").value'), '7,90');
   await seite.fuelle('#betrag', '8,10');
   await seite.tippe('#speichern');

@@ -82,6 +82,8 @@ export class Seite {
     this.sitzung = sitzung;
     /** Fehler aus der Browser-Konsole und nicht abgefangene Ausnahmen. @type {string[]} */
     this.konsolenfehler = [];
+    /** Adressen der Anfragen an die Kurs-API, wenn `kurseErsetzen` läuft. @type {string[]} */
+    this.kursAnfragen = [];
     protokoll.zuhoerer.add((n) => {
       if (n.sessionId !== sitzung) return;
       if (n.method === 'Runtime.exceptionThrown') {
@@ -205,6 +207,44 @@ export class Seite {
   }
 
   /**
+   * Ersetzt das Internet für die Kurs-API: Jede Anfrage an api.frankfurter.dev beantwortet `antwort`,
+   * nichts geht wirklich hinaus. Die CSP der Seite prüft der Browser vorher trotzdem.
+   * @param {(url: string) => { status: number, json: unknown }} antwort
+   */
+  async kurseErsetzen(antwort) {
+    this.protokoll.zuhoerer.add((n) => {
+      if (n.sessionId !== this.sitzung || n.method !== 'Fetch.requestPaused') return;
+      const { requestId, request } = n.params;
+      this.kursAnfragen.push(request.url);
+      const a = antwort(request.url);
+      this.sende('Fetch.fulfillRequest', {
+        requestId,
+        responseCode: a.status,
+        responseHeaders: [
+          { name: 'Content-Type', value: 'application/json' },
+          { name: 'Access-Control-Allow-Origin', value: '*' },
+        ],
+        body: Buffer.from(JSON.stringify(a.json)).toString('base64'),
+      }).catch((/** @type {Error} */ fehler) => this.konsolenfehler.push(`Kursantwort nicht gesendet: ${fehler.message}`));
+    });
+    await this.sende('Fetch.enable', { patterns: [{ urlPattern: 'https://api.frankfurter.dev/*' }] });
+  }
+
+  /**
+   * Wählt in einer Auswahlliste einen Wert, als hätte man ihn ausgesucht.
+   * @param {string} selektor
+   * @param {string} wert
+   */
+  async waehle(selektor, wert) {
+    await this.warteAufElement(selektor);
+    await this.werte(`(() => {
+      const e = document.querySelector(${JSON.stringify(selektor)});
+      e.value = ${JSON.stringify(wert)};
+      e.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+  }
+
+  /**
    * Füllt ein Eingabefeld mit Text, als hätte man ihn getippt.
    * @param {string} selektor
    * @param {string} text
@@ -228,6 +268,15 @@ export class Seite {
   async text(selektor) {
     await this.warteAufElement(selektor);
     return this.werte(`document.querySelector(${JSON.stringify(selektor)}).innerText.replace(/[\\u00a0\\u202f]/g, ' ')`);
+  }
+
+  /**
+   * Wartet, bis ein Element genau diesen sichtbaren Text hat, z. B. nach dem Wechsel der Ansicht.
+   * @param {string} selektor
+   * @param {string} text
+   */
+  warteAufText(selektor, text) {
+    return this.warte(`document.querySelector(${JSON.stringify(selektor)})?.innerText.replace(/[\\u00a0\\u202f]/g, ' ') === ${JSON.stringify(text)}`);
   }
 
   /**

@@ -1,0 +1,100 @@
+// @ts-check
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { starteEdge } from './edge.js';
+import { reiseAnlegen } from './hilfen.js';
+import { starteServer } from '../../werkzeuge/server.js';
+
+/** @type {Awaited<ReturnType<typeof starteEdge>>} */
+let edge;
+/** @type {Awaited<ReturnType<typeof starteServer>>} */
+let server;
+
+before(async () => {
+  server = await starteServer();
+  edge = await starteEdge();
+  const { seite } = edge;
+  await seite.kurseErsetzen((url) => {
+    const datum = /date=(\d{4}-\d{2}-\d{2})/.exec(url)?.[1] ?? '';
+    if (url.includes('/EUR/THB')) return { status: 200, json: { date: datum, base: 'EUR', quote: 'THB', rate: 36.608 } };
+    return { status: 503, json: { status: 503, message: 'down' } };
+  });
+  await seite.oeffne(server.url);
+  await reiseAnlegen(seite, 'Bangkok', ['Anna', 'Ben']);
+});
+after(async () => {
+  await edge?.beenden();
+  await server?.schliessen();
+});
+
+const ZEILEN = '[...document.querySelectorAll("#ausgaben .buchung")].map((e) => e.innerText.replace(/\\s+/g, " ").trim())';
+
+test('Fremdwährung: Kurs wird geholt, angezeigt und umgerechnet gespeichert', async () => {
+  const { seite } = edge;
+  await seite.tippe('#neue-ausgabe');
+  await seite.warteAufElement('#waehrung');
+  assert.equal(await seite.werte('document.querySelector("#waehrung").value'), 'EUR');
+  assert.equal(await seite.werte('document.querySelector("#kurszeile").hidden'), true, 'in der Basiswährung keine Kurszeile');
+  await seite.waehle('#waehrung', 'THB');
+  await seite.warte('document.querySelector("#kurs-info")?.innerText.includes("36,608")');
+  assert.match(await seite.text('#kurs-info'), /^1 EUR = 36,608 THB · EZB, \d{2}\.\d{2}\.\d{4}$/);
+  assert.match(seite.kursAnfragen[0] ?? '', /^https:\/\/api\.frankfurter\.dev\/v2\/rate\/EUR\/THB\?date=\d{4}-\d{2}-\d{2}&providers=ecb$/);
+
+  await seite.fuelle('#betrag', '1200');
+  assert.equal(await seite.text('#umgerechnet'), '= 32,78 €');
+  assert.equal(await seite.text('#vorschau'), 'Je Person 16,39 €');
+  await seite.fuelle('#beschreibung', 'Tuk-Tuk');
+  await seite.tippe('#speichern');
+  await seite.warteAufElement('#ausgaben');
+  assert.deepEqual(await seite.werte(ZEILEN), ['Tuk-Tuk Anna · für alle 32,78 € 1.200,00 ฿']);
+  assert.equal(await seite.text('#gesamt'), '32,78 €');
+});
+
+test('die Währung bleibt vorbelegt, der Kurs lässt sich von Hand ändern', async () => {
+  const { seite } = edge;
+  await seite.tippe('#neue-ausgabe');
+  await seite.warteAufElement('#waehrung');
+  assert.equal(await seite.werte('document.querySelector("#waehrung").value'), 'THB');
+  await seite.warte('document.querySelector("#kurs-info")?.innerText.includes("36,608")');
+  await seite.tippe('#kurs-aendern');
+  assert.equal(await seite.werte('document.querySelector("#kurs").value'), '36,608');
+  await seite.fuelle('#kurs', '40');
+  await seite.fuelle('#betrag', '400');
+  assert.equal(await seite.text('#umgerechnet'), '= 10,00 €');
+  await seite.fuelle('#beschreibung', 'Massage');
+  await seite.tippe('#speichern');
+  await seite.warte(`${ZEILEN}.length === 2`);
+  assert.equal((await seite.werte(ZEILEN))[0], 'Massage Anna · für alle 10,00 € 400,00 ฿');
+});
+
+test('Kursdienst gestört: verständliche Meldung, ohne Kurs kein Speichern', async () => {
+  const { seite } = edge;
+  await seite.tippe('#neue-ausgabe');
+  await seite.warteAufElement('#waehrung');
+  await seite.waehle('#waehrung', 'USD');
+  await seite.warteAufElement('#kurs');
+  assert.match(await seite.text('#kurs-info'), /Störung/);
+  await seite.fuelle('#betrag', '10');
+  await seite.tippe('#speichern');
+  assert.match(await seite.text('#fehler'), /Kurs fehlt/);
+  await seite.fuelle('#kurs', '1,25');
+  assert.equal(await seite.text('#umgerechnet'), '= 8,00 €');
+  await seite.tippe('#speichern');
+  await seite.warte(`${ZEILEN}.length === 3`);
+  assert.match((await seite.werte(ZEILEN))[0], /8,00 € 10,00 \$/);
+});
+
+test('bearbeiten zeigt den gespeicherten Kurs und fragt nicht neu', async () => {
+  const { seite } = edge;
+  const anfragen = seite.kursAnfragen.length;
+  await seite.tippe('#ausgaben li:last-child .buchung');
+  await seite.warteAufText('h1', 'Ausgabe bearbeiten');
+  assert.equal(await seite.werte('document.querySelector("#betrag").value'), '1200,00');
+  assert.match(await seite.text('#kurs-info'), /^1 EUR = 36,608 THB · mit der Ausgabe gespeichert$/);
+  assert.equal(seite.kursAnfragen.length, anfragen);
+  await seite.tippe('.kopf .link');
+  await seite.warteAufElement('#ausgaben');
+  // Die nachgestellte Störung (503) protokolliert der Browser selbst; jeder andere Fehler zählt.
+  assert.deepEqual(seite.konsolenfehler.filter((f) => !/status of 503/.test(f)), []);
+  assert.equal(seite.konsolenfehler.length, 1);
+});
