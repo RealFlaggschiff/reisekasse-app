@@ -209,23 +209,27 @@ export class Seite {
   /**
    * Ersetzt das Internet für die Kurs-API: Jede Anfrage an api.frankfurter.dev beantwortet `antwort`,
    * nichts geht wirklich hinaus. Die CSP der Seite prüft der Browser vorher trotzdem.
-   * @param {(url: string) => { status: number, json: unknown }} antwort
+   * @param {(url: string) => { status: number, json: unknown } | Promise<{ status: number, json: unknown }>} antwort
+   *   Darf ein Promise liefern, um einen langsamen Dienst nachzustellen.
    */
   async kurseErsetzen(antwort) {
     this.protokoll.zuhoerer.add((n) => {
       if (n.sessionId !== this.sitzung || n.method !== 'Fetch.requestPaused') return;
       const { requestId, request } = n.params;
       this.kursAnfragen.push(request.url);
-      const a = antwort(request.url);
-      this.sende('Fetch.fulfillRequest', {
-        requestId,
-        responseCode: a.status,
-        responseHeaders: [
-          { name: 'Content-Type', value: 'application/json' },
-          { name: 'Access-Control-Allow-Origin', value: '*' },
-        ],
-        body: Buffer.from(JSON.stringify(a.json)).toString('base64'),
-      }).catch((/** @type {Error} */ fehler) => this.konsolenfehler.push(`Kursantwort nicht gesendet: ${fehler.message}`));
+      Promise.resolve(antwort(request.url))
+        .then((a) =>
+          this.sende('Fetch.fulfillRequest', {
+            requestId,
+            responseCode: a.status,
+            responseHeaders: [
+              { name: 'Content-Type', value: 'application/json' },
+              { name: 'Access-Control-Allow-Origin', value: '*' },
+            ],
+            body: Buffer.from(JSON.stringify(a.json)).toString('base64'),
+          }),
+        )
+        .catch((/** @type {Error} */ fehler) => this.konsolenfehler.push(`Kursantwort nicht gesendet: ${fehler.message}`));
     });
     await this.sende('Fetch.enable', { patterns: [{ urlPattern: 'https://api.frankfurter.dev/*' }] });
   }

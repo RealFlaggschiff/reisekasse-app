@@ -69,8 +69,10 @@ export function erfassenAnsicht(kontext, parameter) {
 
   // Kurs (R3): geholt, gespeichert mit der Ausgabe oder von Hand eingegeben.
   /** @type {string | null} Geholter oder gespeicherter Kurs, solange nicht von Hand eingegeben wird. */
-  let kurs = vorhanden && vorhanden.waehrung !== code ? vorhanden.kurs : null;
+  let kurs = null;
   let vonHand = false;
+  /** Der Kurs gehört zur Ausgabe (R3): Beim Bearbeiten gilt er weiter, bis der Nutzer ausdrücklich einen neuen holt. */
+  let gespeicherterKursGilt = Boolean(vorhanden && vorhanden.waehrung !== code);
   /** @type {Promise<void>} */
   let kursAbruf = Promise.resolve();
   let abrufNummer = 0;
@@ -84,7 +86,21 @@ export function erfassenAnsicht(kontext, parameter) {
   });
   const kursEingabeZeile = h('label', { class: 'kurs-eingabe', hidden: true }, h('span', { id: 'kurs-vorn' }), kursEingabe, h('span', { id: 'kurs-hinten' }));
   const kursAendern = h('button', { type: 'button', class: 'link', id: 'kurs-aendern', onclick: () => vonHandEingeben(kurs) }, 'Kurs ändern');
-  const kursZeile = h('div', { class: 'kurszeile', id: 'kurszeile' }, kursInfo, kursEingabeZeile, kursAendern);
+  const kursHolen = h(
+    'button',
+    {
+      type: 'button',
+      class: 'link',
+      id: 'kurs-holen',
+      hidden: true,
+      onclick: () => {
+        gespeicherterKursGilt = false;
+        kursLaden();
+      },
+    },
+    'Kurs zum Datum holen',
+  );
+  const kursZeile = h('div', { class: 'kurszeile', id: 'kurszeile' }, kursInfo, kursEingabeZeile, kursAendern, kursHolen);
   const umgerechnet = h('p', { class: 'umgerechnet', id: 'umgerechnet' });
 
   /** @param {string | null} vorschlag */
@@ -93,6 +109,7 @@ export function erfassenAnsicht(kontext, parameter) {
     kursEingabe.value = vorschlag ? vorschlag.replace('.', ',') : '';
     kursEingabeZeile.hidden = false;
     kursAendern.hidden = true;
+    kursHolen.hidden = true;
     const vorn = kursEingabeZeile.querySelector('#kurs-vorn');
     const hinten = kursEingabeZeile.querySelector('#kurs-hinten');
     if (vorn) vorn.textContent = `1 ${code} =`;
@@ -107,9 +124,16 @@ export function erfassenAnsicht(kontext, parameter) {
     kurs = null;
     kursEingabeZeile.hidden = true;
     kursAendern.hidden = true;
+    kursHolen.hidden = true;
     kursZeile.hidden = waehrung === code;
+    if (gespeicherterKursGilt && vorhanden && waehrung === vorhanden.waehrung) {
+      kurs = vorhanden.kurs;
+      kursInfo.textContent = `1 ${code} = ${kursAnzeigen(kurs)} ${waehrung} · mit der Ausgabe gespeichert`;
+      kursAendern.hidden = false;
+      kursHolen.hidden = false;
+    }
     vorschauZeichnen();
-    if (waehrung === code) return;
+    if (waehrung === code || kurs !== null) return;
     kursInfo.textContent = 'Kurs wird geholt …';
     const fuerWaehrung = waehrung;
     kursAbruf = kontext.kurse.kurs(code, fuerWaehrung, datum.value || vorbelegung.datum).then(
@@ -270,6 +294,7 @@ export function erfassenAnsicht(kontext, parameter) {
       )
     : null;
 
+  const speichernKnopf = h('button', { type: 'submit', class: 'haupt', id: 'speichern' }, 'Speichern');
   const titel = vorhanden ? (art === 'zahlung' ? 'Zahlung bearbeiten' : 'Ausgabe bearbeiten') : 'Neue Ausgabe';
   const formular = h(
     'form',
@@ -278,8 +303,12 @@ export function erfassenAnsicht(kontext, parameter) {
       novalidate: true,
       onsubmit: (/** @type {SubmitEvent} */ e) => {
         e.preventDefault();
+        if (speichernKnopf.disabled) return;
+        speichernKnopf.disabled = true;
         void ausfuehren(fehler, async () => {
+          if (waehrung !== code && !vonHand && kurs === null) speichernKnopf.textContent = 'Kurs wird geholt …';
           await kursAbruf;
+          speichernKnopf.textContent = 'Speichern';
           let cent;
           let k;
           try {
@@ -308,6 +337,9 @@ export function erfassenAnsicht(kontext, parameter) {
           );
           kontext.melde('Gespeichert.');
           kontext.gehe('ausgaben', { ersetzen: true });
+        }).finally(() => {
+          speichernKnopf.disabled = false;
+          speichernKnopf.textContent = 'Speichern';
         });
       },
     },
@@ -340,20 +372,13 @@ export function erfassenAnsicht(kontext, parameter) {
     h(
       'div',
       { class: 'unten-fest' },
-      h('button', { type: 'submit', class: 'haupt', id: 'speichern' }, 'Speichern'),
+      speichernKnopf,
       loeschen ? h('div', { class: 'abstand' }, loeschen) : null,
     ),
   );
 
   chipsZeichnen();
-  if (kurs !== null) {
-    kursZeile.hidden = false;
-    kursInfo.textContent = `1 ${code} = ${kursAnzeigen(kurs)} ${waehrung} · mit der Ausgabe gespeichert`;
-    kursAendern.hidden = false;
-    vorschauZeichnen();
-  } else {
-    kursLaden();
-  }
+  kursLaden();
   if (!vorhanden) queueMicrotask(() => betrag.focus());
   return formular;
 }

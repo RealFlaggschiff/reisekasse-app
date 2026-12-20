@@ -8,7 +8,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ## Stand
 - Aktuell: Stufe 4, Punkt 4a
 - Nächster Schritt: Anleitung fürs Deployment vom Privatrechner auf GitHub Pages
-- Letzter grüner Stand: 20.12.2026, 238 Tests samt Oberflächentests
+- Letzter grüner Stand: 20.12.2026, 240 Tests samt Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar

@@ -2,6 +2,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { starteEdge } from './edge.js';
+import { setTimeout as pause } from 'node:timers/promises';
 import { reiseAnlegen } from './hilfen.js';
 import { starteServer } from '../../werkzeuge/server.js';
 
@@ -17,6 +18,8 @@ before(async () => {
   await seite.kurseErsetzen((url) => {
     const datum = /date=(\d{4}-\d{2}-\d{2})/.exec(url)?.[1] ?? '';
     if (url.includes('/EUR/THB')) return { status: 200, json: { date: datum, base: 'EUR', quote: 'THB', rate: 36.608 } };
+    // Ein langsamer Dienst, um Tippen während des Abrufs zu prüfen.
+    if (url.includes('/EUR/CHF')) return pause(1500).then(() => ({ status: 200, json: { date: datum, base: 'EUR', quote: 'CHF', rate: 0.9 } }));
     return { status: 503, json: { status: 503, message: 'down' } };
   });
   await seite.oeffne(server.url);
@@ -97,4 +100,42 @@ test('bearbeiten zeigt den gespeicherten Kurs und fragt nicht neu', async () => 
   // Die nachgestellte Störung (503) protokolliert der Browser selbst; jeder andere Fehler zählt.
   assert.deepEqual(seite.konsolenfehler.filter((f) => !/status of 503/.test(f)), []);
   assert.equal(seite.konsolenfehler.length, 1);
+});
+
+test('bearbeiten: neues Datum oder kurzer Währungswechsel behalten den gespeicherten Kurs', async () => {
+  const { seite } = edge;
+  const anfragen = seite.kursAnfragen.length;
+  await seite.tippe('#ausgaben li:nth-child(2) .buchung');
+  await seite.warteAufText('h1', 'Ausgabe bearbeiten');
+  assert.equal(await seite.text('#kurs-info'), '1 EUR = 40 THB · mit der Ausgabe gespeichert');
+  await seite.werte('(() => { const d = document.querySelector("#datum"); d.value = "2026-11-02"; d.dispatchEvent(new Event("change", { bubbles: true })); })()');
+  await seite.waehle('#waehrung', 'USD');
+  await seite.waehle('#waehrung', 'THB');
+  assert.equal(await seite.text('#kurs-info'), '1 EUR = 40 THB · mit der Ausgabe gespeichert');
+  assert.equal(await seite.text('#umgerechnet'), '= 10,00 €');
+  assert.equal(seite.kursAnfragen.filter((u) => u.includes('/EUR/THB')).length, seite.kursAnfragen.slice(0, anfragen).filter((u) => u.includes('/EUR/THB')).length, 'kein neuer THB-Abruf');
+
+  await seite.tippe('#kurs-holen');
+  await seite.warte('document.querySelector("#kurs-info")?.innerText.includes("36,608")');
+  assert.match(seite.kursAnfragen.at(-1) ?? '', /EUR\/THB\?date=2026-11-02&providers=ecb$/);
+  await seite.tippe('.kopf .link');
+  await seite.warteAufElement('#ausgaben');
+});
+
+test('Speichern während der Kurs noch geholt wird: gesperrt, und mehrfaches Tippen bucht nur einmal', async () => {
+  const { seite } = edge;
+  const vorher = (await seite.werte(ZEILEN)).length;
+  await seite.tippe('#neue-ausgabe');
+  await seite.warteAufElement('#waehrung');
+  await seite.waehle('#waehrung', 'CHF');
+  await seite.fuelle('#betrag', '9');
+  await seite.fuelle('#beschreibung', 'Fondue');
+  await seite.werte('(() => { const k = document.querySelector("#speichern"); k.click(); k.click(); k.click(); })()');
+  assert.equal(await seite.werte('document.querySelector("#speichern").disabled'), true);
+  assert.equal(await seite.text('#speichern'), 'Kurs wird geholt …');
+  await seite.warteAufElement('#ausgaben');
+  await pause(300);
+  const zeilen = await seite.werte(ZEILEN);
+  assert.equal(zeilen.length, vorher + 1);
+  assert.equal(zeilen[0], 'Fondue Anna · für alle 10,00 € 9,00 CHF');
 });
