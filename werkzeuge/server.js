@@ -36,12 +36,19 @@ export function nurFehlendeDatei(fehler) {
 /**
  * Startet den Server.
  * @param {number} port 0 heißt: freien Port wählen.
+ * @param {string} unterpfad Pfad, unter dem die App liegt, z. B. `/reisekasse-app/` wie bei GitHub Pages.
  * @returns {Promise<{ url: string, schliessen: () => Promise<void> }>}
  */
-export async function starteServer(port = 0) {
+export async function starteServer(port = 0, unterpfad = '/') {
+  if (!/^\/([\w-]+\/)*$/.test(unterpfad)) throw new Error(`Ungültiger Unterpfad: ${unterpfad}`);
   const server = createServer(async (anfrage, antwort) => {
     try {
-      const pfad = decodeURIComponent(new URL(anfrage.url ?? '/', 'http://localhost').pathname);
+      const ganzerPfad = decodeURIComponent(new URL(anfrage.url ?? '/', 'http://localhost').pathname);
+      if (!ganzerPfad.startsWith(unterpfad)) {
+        antwort.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
+        return;
+      }
+      const pfad = ganzerPfad.slice(unterpfad.length - 1);
       let datei = normalize(join(APP_ORDNER, pfad));
       if (datei !== APP_ORDNER && !datei.startsWith(APP_ORDNER + sep)) {
         antwort.writeHead(403).end();
@@ -77,7 +84,7 @@ export async function starteServer(port = 0) {
   const adresse = server.address();
   if (adresse === null || typeof adresse === 'string') throw new Error('Server hat keine Adresse.');
   return {
-    url: `http://127.0.0.1:${adresse.port}/`,
+    url: `http://127.0.0.1:${adresse.port}${unterpfad}`,
     schliessen: () =>
       new Promise((fertig) => {
         for (const s of verbindungen) s.destroy();

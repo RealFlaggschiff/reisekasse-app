@@ -7,8 +7,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 
 ## Stand
 - Aktuell: Stufe 4, Punkt 4a
-- Nächster Schritt: Anleitung fürs Deployment vom Privatrechner auf GitHub Pages
-- Letzter grüner Stand: 20.12.2026, 240 Tests samt Oberflächentests
+- Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch, dann Handytest nach `ANLEITUNG-Handytest.md`
+- Letzter grüner Stand: 20.12.2026, 242 Tests samt Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -34,7 +34,11 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Tests und Bildschirmfotos gehen nie ins Internet: Anfragen an die Kurs-API beantwortet `seite.kurseErsetzen` im Edge
 - Umgebungsvariablen: `REISEKASSE_EDGE` (Pfad zu Edge) und `REISEKASSE_TYPESCRIPT` (Pfad zu typescript.js), nur nötig, wenn sie nicht gefunden werden
 - Marktanalyse und Bildschirmentwurf: `INSPIRATION.md`
-- Anleitungen: entstehen in Stufe 4 (Deployment) und Stufe 6 (Token und Passphrase)
+- Bundle für den Privatrechner: `npm run bundle` (legt `reisekasse.bundle` und `reisekasse-hochladen.bat` neben den Projektordner)
+- Stand von zu Hause zurückholen: `reisekasse-zurueck.bundle` neben den Projektordner legen, dann `npm run zurueck`
+- Anleitungen: `ANLEITUNG-Hochladen.md` (Bundle, Batch-Datei, GitHub Pages), `ANLEITUNG-Handytest.md` (Installieren, Prüfliste);
+  in Stufe 6 kommt eine für Token und Passphrase
+- Die App liegt nach dem Hochladen unter https://realflaggschiff.github.io/reisekasse-app/
 
 ## Projektregeln
 - **R1** Geldbeträge sind ganze Zahlen in der kleinsten Einheit ihrer Währung (20.12.2026, aus 1a)
@@ -182,12 +186,16 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (20.12.2026):* Quelle und Datum des Kurses werden nicht mit der Ausgabe gespeichert; beim Bearbeiten steht „mit der Ausgabe gespeichert“.
   - *Festgelegt (20.12.2026):* Zahlungen dürfen auch in Fremdwährung sein; die zuletzt genutzte Währung merken sich nur Ausgaben.
 
-### Stufe 4 – Auf das Handy ⬜
+### Stufe 4 – Auf das Handy 🔄
 **Ziel:** Die Grundfunktionen zum ersten Mal auf echten Handys prüfen.
 
-- ⬜ 4a Deployment auf GitHub Pages
+- 🔄 4a Deployment auf GitHub Pages
   - Anleitung für den Privatrechner schreiben: Bundle übertragen, hochladen, Pages einrichten
   - Pfade und Service Worker auf die Pages-Adresse einstellen
+  - Hochladen und Pages einschalten durch den Nutzer nach `ANLEITUNG-Hochladen.md`
+  - *Entschieden (20.12.2026):* Ein Workflow mit den offiziellen Aktionen von GitHub liefert nur den Ordner `app` aus,
+    nach grünen Tests ohne Oberfläche. Grund: `app` behält seinen Namen, nichts anderes wird ausgeliefert.
+  - *Entschieden (20.12.2026):* Auf dem Privatrechner erledigt eine Batch-Datei das Hochladen, auch beim ersten Mal.
 - ⬜ 4b Installation und Test auf den Handys
   - iPhone über Safari „Zum Home-Bildschirm“ installieren
   - Android über Chrome „App installieren“

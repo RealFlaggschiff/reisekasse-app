@@ -6,6 +6,8 @@
     "test": "node --test \"tests/einheit/*.test.js\"",
     "test:oberflaeche": "node --test --test-concurrency=1 \"tests/oberflaeche/*.test.js\"",
     "typen": "node werkzeuge/typpruefung.js",
-    "start": "node werkzeuge/server.js"
+    "start": "node werkzeuge/server.js",
+    "bundle": "node werkzeuge/bundle.js",
+    "zurueck": "git fetch ../reisekasse-zurueck.bundle main && git rebase FETCH_HEAD"
   }
 }
