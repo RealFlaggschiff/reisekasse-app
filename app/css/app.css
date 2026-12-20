@@ -223,3 +223,7 @@ nav.leiste button[aria-current="page"] { color: var(--akzent); font-weight: 600;
 .buchung .unterzeile { display: block; color: var(--text-leise); font-size: 0.85rem; }
 .buchung.zahlung .titel { font-style: italic; }
 .kennzahl.rechts { text-align: right; }
+.zeile-saldo { min-height: 52px; }
+.zeile-saldo .betrag-spalte { font-weight: 600; }
+.ueberweisung .kopf { font-size: 1.05rem; }
+.ueberweisung .bezahlt { padding-left: 0; }

@@ -6,9 +6,9 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 2, Punkt 2f
-- Nächster Schritt: Saldo-Bildschirm mit Ausgleich und Zahlungen
-- Letzter grüner Stand: 20.12.2026, 131 Tests
+- Aktuell: Stufe 2, Punkt 2g
+- Nächster Schritt: Abrechnung teilen
+- Letzter grüner Stand: 20.12.2026, 135 Tests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -141,10 +141,11 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     Grund: Erfassen in unter 10 Sekunden.
   - *Entschieden (20.12.2026):* Zahler-Vorbelegung: zuletzt Zahlender, sonst „ich bin“, sonst die erste Person.
   - *Entschieden (20.12.2026):* Löschen ohne Dialog, aber mit zweitem Tippen auf „Wirklich löschen?“.
-- ⬜ 2f Saldo und Ausgleich
+- ✅ 2f Saldo und Ausgleich
   - Saldo je Person anzeigen
   - Überweisungsvorschläge anzeigen
   - „Als bezahlt erfassen“ legt eine Zahlung an
+  - *Entschieden (20.12.2026):* „Als bezahlt erfassen“ fragt mit einem zweiten Tippen nach; die Zahlung trägt das heutige Datum.
 - ⬜ 2g Abrechnung teilen
   - Abrechnung als Text erzeugen
   - Über den Teilen-Dialog des Handys an WhatsApp oder Mail geben

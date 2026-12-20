@@ -6,6 +6,7 @@ import { h } from './dom.js';
 import { ausgabenAnsicht } from './ausgaben.js';
 import { einstellungenAnsicht } from './einstellungen.js';
 import { erfassenAnsicht } from './erfassen.js';
+import { saldoAnsicht } from './saldo.js';
 import { reiseNeuAnsicht } from './reise-neu.js';
 
 /**
@@ -29,12 +30,14 @@ const ANSICHTEN = {
   ausgaben: { ansicht: ausgabenAnsicht, leiste: 'ausgaben' },
   neu: { ansicht: erfassenAnsicht, leiste: null },
   bearbeiten: { ansicht: erfassenAnsicht, leiste: null },
+  saldo: { ansicht: saldoAnsicht, leiste: 'saldo' },
   einstellungen: { ansicht: einstellungenAnsicht, leiste: 'einstellungen' },
   'reise-neu': { ansicht: reiseNeuAnsicht, leiste: null },
 };
 
 const LEISTE = [
   { ziel: 'ausgaben', text: 'Ausgaben' },
+  { ziel: 'saldo', text: 'Saldo' },
   { ziel: 'einstellungen', text: 'Einstellungen' },
 ];
 

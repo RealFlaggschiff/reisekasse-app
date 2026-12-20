@@ -3,6 +3,7 @@
  * Zustand der App und alle Änderungen daran. Jede Änderung wird sofort gespeichert.
  * Kennt weder Oberfläche noch IndexedDB direkt, damit Tests sie mit einem Speicher im Arbeitsspeicher prüfen können.
  */
+import { ausgabenSumme, ausgleichBerechnen, saldenBerechnen } from './berechnung.js';
 import { heute, istKalendertag } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
 
@@ -375,6 +376,35 @@ export class Kasse {
     const bezahltVon =
       (zuletzt && reise.personenIds.includes(zuletzt) ? zuletzt : undefined) ?? this.ichBin(reiseId)?.id ?? reise.personenIds[0] ?? '';
     return { bezahltVon, fuerPersonen: [...reise.personenIds], datum: heute(jetzt) };
+  }
+
+  /**
+   * Stand der Abrechnung: Summe der Ausgaben, Saldo je Person und Überweisungsvorschläge.
+   * @param {string} reiseId
+   */
+  abrechnung(reiseId) {
+    const reise = this.reise(reiseId);
+    const buchungen = this.buchungenDerReise(reiseId);
+    const salden = saldenBerechnen(reise, buchungen);
+    return { summe: ausgabenSumme(reise, buchungen), salden, ueberweisungen: ausgleichBerechnen(salden, reise.personenIds) };
+  }
+
+  /**
+   * Hält eine vorgeschlagene Überweisung als Zahlung von heute fest (R7).
+   * @param {string} reiseId
+   * @param {import('./berechnung.js').Ueberweisung} ueberweisung
+   * @param {Date} jetzt
+   */
+  ausgleichErfassen(reiseId, ueberweisung, jetzt) {
+    return this.buchungSpeichern({
+      reiseId,
+      art: 'zahlung',
+      datum: heute(jetzt),
+      beschreibung: '',
+      betrag: ueberweisung.betrag,
+      bezahltVon: ueberweisung.von,
+      fuerPersonen: [ueberweisung.an],
+    });
   }
 
   /** @private */

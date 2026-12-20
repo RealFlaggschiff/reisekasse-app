@@ -2,7 +2,6 @@
 /**
  * Ansicht „Ausgaben“ (Startbildschirm): Reise, Kennzahlen und Liste der Ausgaben nach Tagen.
  */
-import { ausgabenSumme, saldenBerechnen } from '../berechnung.js';
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { ausfuehren } from './bausteine.js';
@@ -22,11 +21,12 @@ export function ausgabenAnsicht(kontext) {
   const name = (/** @type {string} */ id) => kasse.personen.get(id)?.name ?? '?';
   const heuteTag = heute(kontext.jetzt());
 
+  const { summe, salden } = kasse.abrechnung(reise.id);
   const kennzahlen = h(
     'div',
     { class: 'karte kennzahlen' },
-    h('div', { class: 'kennzahl' }, h('div', { class: 'leise' }, 'Gesamt'), h('div', { class: 'wert', id: 'gesamt' }, betragAnzeigen(ausgabenSumme(reise, buchungen), code))),
-    ich ? eigenerSaldo(saldenBerechnen(reise, buchungen).get(ich.id) ?? 0, code) : null,
+    h('div', { class: 'kennzahl' }, h('div', { class: 'leise' }, 'Gesamt'), h('div', { class: 'wert', id: 'gesamt' }, betragAnzeigen(summe, code))),
+    ich ? eigenerSaldo(salden.get(ich.id) ?? 0, code) : null,
   );
 
   /** @type {Map<string, import('../eintraege.js').Buchung[]>} */
