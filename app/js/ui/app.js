@@ -5,22 +5,30 @@
 import { h } from './dom.js';
 import { ausgabenAnsicht } from './ausgaben.js';
 import { einstellungenAnsicht } from './einstellungen.js';
+import { erfassenAnsicht } from './erfassen.js';
 import { reiseNeuAnsicht } from './reise-neu.js';
 
 /**
  * Was jede Ansicht zum Arbeiten bekommt.
  * @typedef {object} Kontext
  * @property {import('../kasse.js').Kasse} kasse
- * @property {(ziel: string) => void} gehe Wechselt zur Ansicht, z. B. `ausgaben`.
+ * @property {() => Date} jetzt Uhr; Tests können sie ersetzen.
+ * @property {(ziel: string, optionen?: { ersetzen?: boolean }) => void} gehe Wechselt zur Ansicht, z. B. `ausgaben`.
+ *   Mit `ersetzen` ersetzt sie den Eintrag im Verlauf, damit „Zurück“ nicht in ein gespeichertes Formular führt.
  * @property {() => void} neuZeichnen Zeichnet die aktuelle Ansicht mit dem neuen Stand.
  * @property {(text: string) => void} melde Zeigt eine kurze Bestätigung oben an.
  */
 
-/** @typedef {(kontext: Kontext, parameter: string) => HTMLElement} Ansicht */
+/**
+ * Eine Ansicht liefert ihren Inhalt, auf Wunsch mit einem Knopf über der unteren Leiste.
+ * @typedef {(kontext: Kontext, parameter: string) => HTMLElement | { inhalt: HTMLElement, fuss: HTMLElement }} Ansicht
+ */
 
 /** @type {Record<string, { ansicht: Ansicht, leiste: string | null }>} */
 const ANSICHTEN = {
   ausgaben: { ansicht: ausgabenAnsicht, leiste: 'ausgaben' },
+  neu: { ansicht: erfassenAnsicht, leiste: null },
+  bearbeiten: { ansicht: erfassenAnsicht, leiste: null },
   einstellungen: { ansicht: einstellungenAnsicht, leiste: 'einstellungen' },
   'reise-neu': { ansicht: reiseNeuAnsicht, leiste: null },
 };
@@ -34,17 +42,22 @@ const LEISTE = [
  * Startet die Oberfläche im übergebenen Element.
  * @param {HTMLElement} wurzel
  * @param {import('../kasse.js').Kasse} kasse
+ * @param {() => Date} [jetzt]
  */
-export function oberflaecheStarten(wurzel, kasse) {
+export function oberflaecheStarten(wurzel, kasse, jetzt = () => new Date()) {
   /** @type {string | null} */
   let meldung = kasse.hinweise.length > 0 ? kasse.hinweise.join(' ') : null;
 
   /** @type {Kontext} */
   const kontext = {
     kasse,
-    gehe: (ziel) => {
+    jetzt,
+    gehe: (ziel, optionen) => {
       if (location.hash === `#${ziel}`) zeichnen();
-      else location.hash = ziel;
+      else if (optionen?.ersetzen) {
+        history.replaceState(null, '', `#${ziel}`);
+        zeichnen();
+      } else location.hash = ziel;
     },
     neuZeichnen: () => zeichnen(),
     melde: (text) => {
@@ -57,14 +70,15 @@ export function oberflaecheStarten(wurzel, kasse) {
     const ohneReise = kasse.reisen().length === 0;
     const eintrag = ohneReise ? ANSICHTEN['reise-neu'] : (ANSICHTEN[name] ?? ANSICHTEN.ausgaben);
     if (!eintrag) return;
-    const ansicht = eintrag.ansicht(kontext, decodeURIComponent(parameter));
+    const ergebnis = eintrag.ansicht(kontext, decodeURIComponent(parameter));
+    const { inhalt, fuss } = ergebnis instanceof HTMLElement ? { inhalt: ergebnis, fuss: null } : ergebnis;
     const teile = [];
     if (meldung) {
       teile.push(h('p', { class: 'hinweis meldung', role: 'status' }, meldung));
       meldung = null;
     }
-    teile.push(ansicht);
-    if (eintrag.leiste) teile.push(leiste(eintrag.leiste, kontext));
+    teile.push(inhalt);
+    if (eintrag.leiste) teile.push(leiste(eintrag.leiste, kontext, fuss));
     wurzel.replaceChildren(...teile);
     window.scrollTo(0, 0);
   }
@@ -74,15 +88,22 @@ export function oberflaecheStarten(wurzel, kasse) {
 }
 
 /**
+ * Untere Leiste mit den Bereichen, darüber auf Wunsch ein großer Knopf.
  * @param {string} aktiv
  * @param {Kontext} kontext
+ * @param {HTMLElement | null} fuss
  */
-function leiste(aktiv, kontext) {
+function leiste(aktiv, kontext, fuss) {
   return h(
-    'nav',
-    { class: 'leiste', 'aria-label': 'Bereiche' },
-    LEISTE.map(({ ziel, text }) =>
-      h('button', { type: 'button', 'aria-current': ziel === aktiv ? 'page' : false, onclick: () => kontext.gehe(ziel) }, text),
+    'div',
+    { class: 'fuss' },
+    fuss,
+    h(
+      'nav',
+      { class: 'leiste', 'aria-label': 'Bereiche' },
+      LEISTE.map(({ ziel, text }) =>
+        h('button', { type: 'button', 'aria-current': ziel === aktiv ? 'page' : false, onclick: () => kontext.gehe(ziel) }, text),
+      ),
     ),
   );
 }

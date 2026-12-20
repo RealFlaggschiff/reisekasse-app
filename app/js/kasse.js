@@ -3,13 +3,19 @@
  * Zustand der App und alle Änderungen daran. Jede Änderung wird sofort gespeichert.
  * Kennt weder Oberfläche noch IndexedDB direkt, damit Tests sie mit einem Speicher im Arbeitsspeicher prüfen können.
  */
-import { geaendert, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
+import { heute, istKalendertag } from './datum.js';
+import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
 
 /** @typedef {import('./eintraege.js').Person} Person */
 /** @typedef {import('./eintraege.js').Reise} Reise */
 /** @typedef {import('./eintraege.js').Buchung} Buchung */
 /** @typedef {import('./eintraege.js').Umgebung} Umgebung */
 /** @typedef {import('./datenbank.js').Datenbank} Datenbank */
+
+/**
+ * Was die Oberfläche zum Speichern einer Buchung angibt; Währung, Kurs und Basisbetrag ergänzt die Kasse.
+ * @typedef {Pick<Buchung, 'reiseId' | 'art' | 'datum' | 'beschreibung' | 'betrag' | 'bezahltVon' | 'fuerPersonen'>} Entwurf
+ */
 
 /**
  * Einstellungen nur dieses Geräts; sie werden nie abgeglichen.
@@ -322,6 +328,55 @@ export class Kasse {
       .sort((a, b) => vergleiche(b.datum, a.datum) || vergleiche(b.createdAt, a.createdAt));
   }
 
+  /**
+   * @param {string} id
+   * @returns {Buchung}
+   */
+  buchung(id) {
+    const buchung = this.alleBuchungen.get(id);
+    if (!buchung || buchung.deleted) throw new KassenFehler('Die Ausgabe gibt es nicht mehr.');
+    return buchung;
+  }
+
+  /**
+   * Speichert eine neue Buchung oder, mit `id`, eine neue Fassung einer vorhandenen.
+   * In Stufe 2 ist jede Buchung in der Basiswährung der Reise (Kurs 1).
+   * @param {Entwurf} entwurf
+   * @param {string} [id]
+   * @returns {Promise<Buchung>}
+   */
+  async buchungSpeichern(entwurf, id) {
+    const reise = this.reise(entwurf.reiseId);
+    const felder = pruefeEntwurf(entwurf, reise);
+    const buchung = id
+      ? geaendert(this.buchung(id), felder, this.umgebung, this.geraetId)
+      : neuerEintrag(felder, this.umgebung, this.geraetId);
+    await this.buchungAblegen(buchung);
+    if (buchung.art === 'ausgabe') {
+      await this.einstellungenSpeichern({ zuletztZahler: { ...this.einstellungen.zuletztZahler, [reise.id]: buchung.bezahltVon } });
+    }
+    return buchung;
+  }
+
+  /** @param {string} id */
+  async buchungLoeschen(id) {
+    await this.buchungAblegen(geloescht(this.buchung(id), this.umgebung, this.geraetId));
+  }
+
+  /**
+   * Vorbelegung für eine neue Ausgabe (R9): heute, alle Personen und als Zahler zuerst der zuletzt Zahlende,
+   * sonst „ich bin“, sonst die erste Person.
+   * @param {string} reiseId
+   * @param {Date} jetzt
+   */
+  vorbelegung(reiseId, jetzt) {
+    const reise = this.reise(reiseId);
+    const zuletzt = this.einstellungen.zuletztZahler[reiseId];
+    const bezahltVon =
+      (zuletzt && reise.personenIds.includes(zuletzt) ? zuletzt : undefined) ?? this.ichBin(reiseId)?.id ?? reise.personenIds[0] ?? '';
+    return { bezahltVon, fuerPersonen: [...reise.personenIds], datum: heute(jetzt) };
+  }
+
   /** @private */
   get geraetId() {
     return this.einstellungen.geraetId;
@@ -410,6 +465,39 @@ function pruefeEindeutig(namen) {
     if (gesehen.has(schluessel)) throw new KassenFehler(`Den Namen „${name}“ gibt es in der Reise doppelt.`);
     gesehen.add(schluessel);
   }
+}
+
+/**
+ * Prüft einen Entwurf und gibt die zu speichernden Felder zurück.
+ * @param {Entwurf} e
+ * @param {Reise} reise
+ * @returns {Omit<Buchung, keyof import('./eintraege.js').Kopf>}
+ */
+function pruefeEntwurf(e, reise) {
+  if (!Number.isSafeInteger(e.betrag)) throw new KassenFehler('Der Betrag ist ungültig.');
+  if (e.betrag <= 0) throw new KassenFehler('Der Betrag muss größer als 0 sein.');
+  if (!istKalendertag(e.datum)) throw new KassenFehler('Das Datum ist ungültig.');
+  const beschreibung = e.beschreibung.replace(/\s+/g, ' ').trim();
+  if (beschreibung.length > 100) throw new KassenFehler('Die Beschreibung ist zu lang (höchstens 100 Zeichen).');
+  if (!reise.personenIds.includes(e.bezahltVon)) throw new KassenFehler('Wer bezahlt hat, gehört nicht zur Reise.');
+  if (e.fuerPersonen.length === 0) throw new KassenFehler('Bitte auswählen, für wen die Ausgabe war.');
+  if (e.fuerPersonen.some((p) => !reise.personenIds.includes(p))) throw new KassenFehler('Eine ausgewählte Person gehört nicht zur Reise.');
+  if (e.art === 'zahlung') {
+    if (e.fuerPersonen.length !== 1) throw new KassenFehler('Eine Zahlung geht an genau eine Person.');
+    if (e.fuerPersonen[0] === e.bezahltVon) throw new KassenFehler('Eine Zahlung an sich selbst ergibt keinen Sinn.');
+  }
+  return {
+    reiseId: reise.id,
+    art: e.art,
+    datum: e.datum,
+    beschreibung,
+    betrag: e.betrag,
+    waehrung: reise.basiswaehrung,
+    kurs: '1',
+    betragBasis: e.betrag,
+    bezahltVon: e.bezahltVon,
+    fuerPersonen: reise.personenIds.filter((p) => e.fuerPersonen.includes(p)),
+  };
 }
 
 /** @param {string} code */

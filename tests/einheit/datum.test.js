@@ -1,0 +1,27 @@
+// @ts-check
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { heute, istKalendertag, tagAnzeigen } from '../../app/js/datum.js';
+
+test('heute nimmt den Kalendertag der Ortszeit, auch kurz vor Mitternacht', () => {
+  assert.equal(heute(new Date(2026, 11, 20, 23, 59, 59)), '2026-12-20');
+  assert.equal(heute(new Date(2026, 0, 1, 0, 0, 0)), '2026-01-01');
+});
+
+test('Kalendertage prüfen, auch Schaltjahr und Monatsende', () => {
+  for (const tag of ['2026-12-20', '2028-02-29', '2026-01-31']) assert.ok(istKalendertag(tag), tag);
+  for (const tag of ['2026-02-29', '2026-04-31', '2026-13-01', '2026-12-1', '20.12.2026', '', '2026-00-10']) {
+    assert.ok(!istKalendertag(tag), tag);
+  }
+});
+
+test('Tage werden kurz und deutsch angezeigt', () => {
+  const h = '2026-12-20';
+  assert.equal(tagAnzeigen('2026-12-20', h), 'Heute');
+  assert.equal(tagAnzeigen('2026-12-19', h), 'Gestern');
+  assert.equal(tagAnzeigen('2026-12-18', h), 'Fr., 18. Dez.');
+  assert.equal(tagAnzeigen('2025-12-31', h), 'Mi., 31. Dez. 2025');
+  assert.equal(tagAnzeigen('2027-01-01', '2026-12-31'), 'Fr., 1. Jan. 2027');
+  assert.equal(tagAnzeigen('2026-01-01', '2026-01-01'), 'Heute');
+  assert.equal(tagAnzeigen('2025-12-31', '2026-01-01'), 'Gestern');
+});

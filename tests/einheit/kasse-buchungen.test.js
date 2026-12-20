@@ -1,0 +1,138 @@
+// @ts-check
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { KassenFehler, kasseLaden } from '../../app/js/kasse.js';
+import { speicherImArbeitsspeicher, testUmgebung } from './hilfen.js';
+
+async function kasseMitReise() {
+  const db = speicherImArbeitsspeicher();
+  const umgebung = testUmgebung();
+  const kasse = await kasseLaden(db, umgebung);
+  const reise = await kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }, { name: 'Ben' }, { name: 'Carla' }] });
+  const [anna, ben, carla] = kasse.personenDerReise(reise).map((p) => p.id);
+  assert.ok(anna && ben && carla);
+  return { db, umgebung, kasse, reise, anna, ben, carla };
+}
+
+describe('Ausgaben speichern', () => {
+  test('neue Ausgabe in der Basiswährung mit Kurs 1', async () => {
+    const { db, kasse, reise, anna, ben, carla } = await kasseMitReise();
+    const b = await kasse.buchungSpeichern({
+      reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: ' Abendessen ', betrag: 6320, bezahltVon: anna, fuerPersonen: [anna, ben, carla],
+    });
+    assert.equal(b.beschreibung, 'Abendessen');
+    assert.equal(b.waehrung, 'EUR');
+    assert.equal(b.kurs, '1');
+    assert.equal(b.betragBasis, 6320);
+    assert.equal(b.deleted, false);
+    assert.equal(db.daten.buchungen.size, 1);
+    assert.deepEqual(kasse.buchungenDerReise(reise.id).map((x) => x.id), [b.id]);
+  });
+
+  test('Personen werden in die Reihenfolge der Reise gebracht', async () => {
+    const { kasse, reise, anna, carla } = await kasseMitReise();
+    const b = await kasse.buchungSpeichern({
+      reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 100, bezahltVon: anna, fuerPersonen: [carla, anna],
+    });
+    assert.deepEqual(b.fuerPersonen, [anna, carla]);
+  });
+
+  test('bearbeiten behält ID und Anlagezeit, Liste zeigt die neue Fassung', async () => {
+    const { kasse, umgebung, reise, anna, ben } = await kasseMitReise();
+    const alt = await kasse.buchungSpeichern({
+      reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: 'Taxi', betrag: 1000, bezahltVon: anna, fuerPersonen: [anna, ben],
+    });
+    umgebung.weiter(5000);
+    const neu = await kasse.buchungSpeichern({ ...alt, betrag: 1200 }, alt.id);
+    assert.equal(neu.id, alt.id);
+    assert.equal(neu.createdAt, alt.createdAt);
+    assert.notEqual(neu.updatedAt, alt.updatedAt);
+    assert.equal(kasse.buchungenDerReise(reise.id)[0]?.betrag, 1200);
+  });
+
+  test('löschen setzt die Löschmarkierung und nimmt die Buchung aus der Liste', async () => {
+    const { db, kasse, reise, anna } = await kasseMitReise();
+    const b = await kasse.buchungSpeichern({
+      reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: 'Taxi', betrag: 1000, bezahltVon: anna, fuerPersonen: [anna],
+    });
+    await kasse.buchungLoeschen(b.id);
+    assert.deepEqual(kasse.buchungenDerReise(reise.id), []);
+    assert.equal(/** @type {any} */ (db.daten.buchungen.get(b.id)).deleted, true);
+    await assert.rejects(kasse.buchungSpeichern({ ...b }, b.id), /gibt es nicht mehr/);
+  });
+
+  test('Liste: neuester Tag zuerst, am selben Tag zuletzt erfasste zuerst', async () => {
+    const { kasse, umgebung, reise, anna } = await kasseMitReise();
+    /** @param {string} beschreibung @param {string} datum */
+    const neu = async (beschreibung, datum) => {
+      umgebung.weiter(1000);
+      await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum, beschreibung, betrag: 100, bezahltVon: anna, fuerPersonen: [anna] });
+    };
+    await neu('a', '2026-12-19');
+    await neu('b', '2026-12-20');
+    await neu('c', '2026-12-18');
+    await neu('d', '2026-12-20');
+    assert.deepEqual(kasse.buchungenDerReise(reise.id).map((b) => b.beschreibung), ['d', 'b', 'a', 'c']);
+  });
+
+  test('Person mit Ausgaben lässt sich nicht aus der Reise entfernen', async () => {
+    const { kasse, reise, anna, ben } = await kasseMitReise();
+    await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 100, bezahltVon: anna, fuerPersonen: [ben] });
+    await assert.rejects(kasse.personEntfernen(reise.id, ben), /kommt in Ausgaben vor/);
+    await assert.rejects(kasse.reiseAendern(reise.id, { basiswaehrung: 'CHF' }), /Basiswährung/);
+  });
+
+  const ungueltig = [
+    { name: 'Betrag null', aenderung: { betrag: 0 }, meldung: /größer als 0/ },
+    { name: 'negativer Betrag', aenderung: { betrag: -5 }, meldung: /größer als 0/ },
+    { name: 'Kommabetrag', aenderung: { betrag: 1.5 }, meldung: /Betrag/ },
+    { name: 'ungültiges Datum', aenderung: { datum: '2026-02-30' }, meldung: /Datum/ },
+    { name: 'niemand ausgewählt', aenderung: { fuerPersonen: [] }, meldung: /für wen/ },
+    { name: 'unbekannter Zahler', aenderung: { bezahltVon: 'fremd' }, meldung: /bezahlt/ },
+    { name: 'unbekannte Person bei „für“', aenderung: { fuerPersonen: ['fremd'] }, meldung: /gehört nicht/ },
+    { name: 'zu lange Beschreibung', aenderung: { beschreibung: 'x'.repeat(101) }, meldung: /lang/ },
+  ];
+  for (const { name, aenderung, meldung } of ungueltig) {
+    test(`abgelehnt: ${name}`, async () => {
+      const { db, kasse, reise, anna } = await kasseMitReise();
+      const entwurf = { reiseId: reise.id, art: /** @type {const} */ ('ausgabe'), datum: '2026-12-20', beschreibung: '', betrag: 100, bezahltVon: anna, fuerPersonen: [anna], ...aenderung };
+      await assert.rejects(kasse.buchungSpeichern(entwurf), (f) => f instanceof KassenFehler && meldung.test(f.message));
+      assert.equal(db.daten.buchungen.size, 0);
+    });
+  }
+});
+
+describe('Zahlungen', () => {
+  test('Zahlung an genau eine andere Person', async () => {
+    const { kasse, reise, anna, ben } = await kasseMitReise();
+    const z = await kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 500, bezahltVon: ben, fuerPersonen: [anna] });
+    assert.equal(z.art, 'zahlung');
+    await assert.rejects(
+      kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 500, bezahltVon: ben, fuerPersonen: [ben] }),
+      /an sich selbst/,
+    );
+    await assert.rejects(
+      kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 500, bezahltVon: ben, fuerPersonen: [anna, ben] }),
+      /genau eine/,
+    );
+  });
+});
+
+describe('Vorbelegung', () => {
+  test('heute, alle Personen und zuerst „ich bin“, dann der zuletzt Zahlende', async () => {
+    const { db, kasse, reise, anna, ben, carla } = await kasseMitReise();
+    const jetzt = new Date(2026, 11, 20, 12, 0);
+    assert.deepEqual(kasse.vorbelegung(reise.id, jetzt), { bezahltVon: anna, fuerPersonen: [anna, ben, carla], datum: '2026-12-20' });
+    await kasse.ichBinSetzen(reise.id, carla);
+    assert.equal(kasse.vorbelegung(reise.id, jetzt).bezahltVon, carla);
+    await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 100, bezahltVon: ben, fuerPersonen: [anna] });
+    assert.equal(kasse.vorbelegung(reise.id, jetzt).bezahltVon, ben);
+    assert.equal((await kasseLaden(db, testUmgebung())).vorbelegung(reise.id, jetzt).bezahltVon, ben);
+  });
+
+  test('eine Zahlung ändert den zuletzt Zahlenden nicht', async () => {
+    const { kasse, reise, anna, ben } = await kasseMitReise();
+    await kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 100, bezahltVon: ben, fuerPersonen: [anna] });
+    assert.equal(kasse.vorbelegung(reise.id, new Date(2026, 11, 20)).bezahltVon, anna);
+  });
+});

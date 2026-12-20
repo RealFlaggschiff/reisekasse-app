@@ -175,9 +175,15 @@ input.betrag { font-size: 2rem; font-weight: 600; min-height: 64px; }
 .fehler { color: var(--minus); font-size: 0.9rem; margin: 6px 0 0; }
 
 /* Untere Leiste */
-nav.leiste {
+.fuss {
   position: sticky;
   bottom: 0;
+  background: var(--hintergrund);
+  margin: 0 -16px;
+  padding: 0 16px;
+}
+.fuss > button.haupt { margin: 10px 0 6px; }
+nav.leiste {
   display: flex;
   justify-content: space-around;
   background: var(--hintergrund);
@@ -211,3 +217,9 @@ nav.leiste button[aria-current="page"] { color: var(--akzent); font-weight: 600;
 .liste > li > button.zeilenknopf:focus-visible { outline: 3px solid var(--akzent); }
 .meldung { margin: 0 0 8px; }
 .leer { text-align: center; margin: 48px 0; }
+.waehrung { font-size: 1.2rem; font-weight: 600; color: var(--text-leise); padding: 0 4px; }
+.kopf h1 { margin-bottom: 4px; }
+.buchung .titel { display: block; }
+.buchung .unterzeile { display: block; color: var(--text-leise); font-size: 0.85rem; }
+.buchung.zahlung .titel { font-style: italic; }
+.kennzahl.rechts { text-align: right; }

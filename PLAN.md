@@ -6,9 +6,9 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 2, Punkt 2e
-- Nächster Schritt: Ausgaben erfassen, bearbeiten und löschen
-- Letzter grüner Stand: 20.12.2026, 64 Tests
+- Aktuell: Stufe 2, Punkt 2f
+- Nächster Schritt: Saldo-Bildschirm mit Ausgleich und Zahlungen
+- Letzter grüner Stand: 20.12.2026, 131 Tests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -133,10 +133,14 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Basiswährung je Reise wählen
   - Personen anlegen oder aus früheren Reisen übernehmen
   - Je Gerät und Reise optional festlegen, wer man selbst ist
-- ⬜ 2e Ausgaben
+- ✅ 2e Ausgaben
   - Erfassen-Bildschirm mit Vorbelegung und Live-Vorschau
   - Ausgaben bearbeiten und löschen
   - Ausgabenliste nach Tagen mit Gesamtsumme und eigenem Saldo
+  - *Entschieden (20.12.2026):* Die Beschreibung ist freiwillig; ohne steht „Ohne Beschreibung“ in der Liste.
+    Grund: Erfassen in unter 10 Sekunden.
+  - *Entschieden (20.12.2026):* Zahler-Vorbelegung: zuletzt Zahlender, sonst „ich bin“, sonst die erste Person.
+  - *Entschieden (20.12.2026):* Löschen ohne Dialog, aber mit zweitem Tippen auf „Wirklich löschen?“.
 - ⬜ 2f Saldo und Ausgleich
   - Saldo je Person anzeigen
   - Überweisungsvorschläge anzeigen

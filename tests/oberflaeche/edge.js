@@ -221,13 +221,13 @@ export class Seite {
   }
 
   /**
-   * Sichtbarer Text eines Elements.
+   * Sichtbarer Text eines Elements; geschützte Leerzeichen werden zu normalen.
    * @param {string} selektor
    * @returns {Promise<string>}
    */
   async text(selektor) {
     await this.warteAufElement(selektor);
-    return this.werte(`document.querySelector(${JSON.stringify(selektor)}).innerText`);
+    return this.werte(`document.querySelector(${JSON.stringify(selektor)}).innerText.replace(/[\\u00a0\\u202f]/g, ' ')`);
   }
 
   /**
