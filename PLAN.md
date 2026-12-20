@@ -1,0 +1,266 @@
+# Reisekasse – Plan
+
+## Ziel
+Eine installierbare Web-App für iPhone und Android, mit der eine Reisegruppe Ausgaben in mehreren Währungen erfasst,
+gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die Daten liegen auf den Geräten und werden
+optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
+
+## Stand
+- Aktuell: Stufe 2, Punkt 2b
+- Nächster Schritt: Berechnung testgetrieben umsetzen
+- Letzter grüner Stand: 20.12.2026, 3 Tests
+
+## Technik
+- HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
+- Eigener Service Worker und eigenes Manifest
+- Daten direkt in IndexedDB
+- Typprüfung über JSDoc mit dem TypeScript aus VS Code
+- Tests mit `node --test`, Oberflächentests mit dem vorhandenen Edge (headless, Handy-Maße)
+- Wechselkurse von `api.frankfurter.dev` (Version 2, ohne Schlüssel)
+- Code-Repository `reisekasse-app`, öffentlich, nur Code, ausgeliefert über GitHub Pages
+- Daten-Repository `reisekasse-daten`, privat, nur verschlüsselte Dateien
+- Entwicklung am Firmenrechner, Hochladen und Deployment nur vom Privatrechner
+
+## Arbeiten am Projekt
+- Ordner: `app` wird ausgeliefert, `tests/einheit` und `tests/oberflaeche` sind die Tests, `werkzeuge` sind Hilfsskripte
+- Tests ohne Oberfläche: `npm test`
+- Oberflächentests: `npm run test:oberflaeche` (unsichtbares Edge in Handy-Größe, je Datei ein frisches Profil in `.testlauf`)
+- Typprüfung: `npm run typen` (TypeScript aus VS Code, streng nach `jsconfig.json`)
+- App im Browser ansehen: `npm start`, dann http://127.0.0.1:8080
+  - Der Service Worker hält alte Dateien fest; in den Entwicklertools unter „Anwendung“ „Beim Neuladen aktualisieren“ einschalten
+- Nach jeder Änderung an einer Datei in `app`: `VERSION` im Service Worker erhöhen und neue Dateien in seine Liste eintragen
+- Symbole neu erzeugen: `node werkzeuge/symbole.js` (aus `app/bilder/symbol.svg`)
+- Umgebungsvariablen: `REISEKASSE_EDGE` (Pfad zu Edge) und `REISEKASSE_TYPESCRIPT` (Pfad zu typescript.js), nur nötig, wenn sie nicht gefunden werden
+- Marktanalyse und Bildschirmentwurf: `INSPIRATION.md`
+- Anleitungen: entstehen in Stufe 4 (Deployment) und Stufe 6 (Token und Passphrase)
+
+## Projektregeln
+- **R1** Geldbeträge sind ganze Zahlen in der kleinsten Einheit ihrer Währung (20.12.2026, aus 1a)
+  - Nie Fließkomma für Geld
+  - Nachkommastellen je Währung nach ISO 4217, zum Beispiel JPY 0, EUR 2, KWD 3
+- **R2** Umrechnung ohne Fließkomma (20.12.2026, aus 1a)
+  - Kurs als exakte Dezimalzahl speichern
+  - Mit ganzen Zahlen rechnen und einmal kaufmännisch auf die kleinste Einheit der Basiswährung runden
+- **R3** Der Kurs gehört zur Ausgabe (20.12.2026, aus 1a)
+  - Beim Erfassen speichern, damit spätere Kursänderungen alte Salden nicht verschieben
+  - Kurs zum Datum der Ausgabe abrufen, EZB bevorzugt, andere Zentralbanken als Ersatz
+  - Jeder Kurs ist von Hand überschreibbar
+  - Fehlt ein Kurs, danach fragen, nie still 1:1 rechnen
+- **R4** Jede Ausgabe wird gleichmäßig auf die ausgewählten Personen verteilt (20.12.2026, aus 1a)
+  - Restcents nach der Personen-Reihenfolge der Reise verteilen
+  - Die Summe der Anteile stimmt immer exakt
+- **R5** Saldo je Person = bezahlt − eigener Anteil, in der Basiswährung der Reise (20.12.2026, aus 1a)
+- **R6** Ausgleich mit möglichst wenigen Überweisungen (20.12.2026, aus 1a)
+  - Exakt für übliche Gruppengrößen
+  - Bei großen Gruppen eine Näherung, die immer vollständig ausgleicht
+- **R7** Rückzahlungen sind Zahlungen, keine Ausgaben (20.12.2026, aus 1b)
+  - Sie zählen in den Saldo
+  - Sie zählen nicht in die Summe der Reiseausgaben
+- **R8** Löschen setzt nur eine Löschmarkierung (20.12.2026, aus 1a)
+  - Jeder Eintrag hat `id` (UUID), `createdAt`, `updatedAt`, `deviceId` und `deleted`
+- **R9** Einfach vor vollständig (20.12.2026, aus 1b)
+  - Eine Ausgabe ist in unter 10 Sekunden erfasst: Betrag, Beschreibung, Speichern
+  - Vorbelegung: zuletzt genutzte Währung, zuletzt Zahlender, alle Personen, heute
+  - Vier Bildschirme: Ausgaben, Ausgabe erfassen, Saldo, Einstellungen
+  - Große Schaltflächen, keine versteckten Gesten, verständliche Begriffe statt Fachsprache
+  - Selten Gebrauchtes gehört in die Einstellungen
+  - Oberfläche auf Deutsch, mobil zuerst
+- **R10** Keine Funktion außerhalb dieses Plans (20.12.2026, aus 1b)
+  - Neue Ideen erst nach Rückfrage, bis dahin unter „Offen“
+  - Bewusst weggelassen: Konten, Belegfotos, Budgets, wiederkehrende Ausgaben, Diagramme, Kategorien
+- **R11** Beliebig viele Reisen, Personen und Geräte (20.12.2026, aus 1c)
+  - Reisen sind unbegrenzt und parallel möglich
+  - Personen werden über Reisen hinweg wiederverwendet
+  - Mitreisende ohne App sind nur Namen
+- **R12** Echte Handys erst, wenn die Grundfunktionen drin sind (20.12.2026, aus 1c)
+  - Bis Stufe 4 nur automatisch prüfen: Oberflächentests mit Handy-Maßen in Edge
+- **R13** Keine Pakete (20.12.2026, aus 2a)
+  - Am Firmenrechner wird nichts installiert
+  - Alles, was die App braucht, ist selbst geschrieben oder steckt im Browser
+
+## Stufen
+
+### Stufe 1 – Analyse und Entwurf ✅ 20.12.2026
+**Ziel:** Vor dem Bauen klären, was die App kann, wofür sie genutzt wird und wie sie aussieht.
+
+- ✅ 1a Vergleichs-Apps ansehen → R1, R2, R3, R4, R5, R6, R8
+  - Spliit, SplitPro, SplitSmart und Splitos auf Bedienung und Funktionen ansehen
+  - Übernehmen und bewusst Weglassen festhalten
+  - Kurs-API und GitHub-API auf Erreichbarkeit aus dem Browser prüfen
+  - *Entschieden (20.12.2026):* Kursquelle Frankfurter, EZB bevorzugt, andere Zentralbanken über dieselbe Adresse als Ersatz.
+    Grund: rund 200 Währungen ohne zweite Adresse in der CSP.
+- ✅ 1b Bildschirme entwerfen → R7, R9, R10
+  - Vier Bildschirme entwerfen
+  - Erfassen-Bildschirm mit Live-Vorschau der Anteile
+  - *Entschieden (20.12.2026):* Im Saldo-Bildschirm legt „Als bezahlt erfassen“ eine Zahlung an.
+    Grund: sonst geht der Saldo nach dem Ausgleich nie auf null.
+  - *Entschieden (20.12.2026):* Keine Kategorien. Grund: Es gibt keine Auswertung, die sie braucht.
+  - *Entschieden (20.12.2026):* Vorerst nur gleichmäßige Aufteilung. Grund: einfach vor vollständig.
+- ✅ 1c Nutzung klären → R11, R12
+  - Fall 1: mehrere Geräte erfassen in derselben Reise, Abgleich auch ohne das andere Gerät
+  - Fall 2: ein Gerät führt die Liste und schickt die Abrechnung per Mail oder WhatsApp an Mitreisende ohne App
+  - *Entschieden (20.12.2026):* Entwickeln am Firmenrechner, Hochladen und Deployment vom Privatrechner per Git-Bundle.
+    Grund: Vom Firmenrechner wird nie zu GitHub hochgeladen.
+  - *Entschieden (20.12.2026):* Code-Repository öffentlich. Grund: Pages ist nur so kostenlos, der App-Code ist im Browser
+    ohnehin lesbar, und Daten liegen nie im Code-Repository.
+  - *Entschieden (20.12.2026):* Commits unter dem Namen RealFlaggschiff mit der anonymen GitHub-Adresse.
+    Grund: Das Code-Repository ist öffentlich.
+
+### Stufe 2 – Grundfunktionen in der Basiswährung 🔄
+**Ziel:** Eine Reise vollständig führen, abrechnen und die Abrechnung teilen, noch ohne Fremdwährung und Abgleich.
+
+- ✅ 2a Projekt anlegen → R13
+  - PWA-Hülle mit Manifest, Symbol und Service Worker anlegen
+  - Typprüfung mit dem TypeScript aus VS Code einrichten
+  - Testumgebung mit `node --test` und unsichtbarem Edge in Handy-Maßen einrichten
+  - CSP als Meta-Tag setzen, vorerst nur eigene Herkunft
+  - Befehle unter „Arbeiten am Projekt“ eintragen
+  - Git-Repository anlegen
+  - *Entschieden (20.12.2026):* Ohne Pakete statt Vite, React, Dexie, Vitest und Playwright.
+    Grund: Ob am Firmenrechner Pakete installiert werden dürfen, ist unklar; für vier Bildschirme reicht der Browser.
+- ⬜ 2b Berechnung → R4, R5, R6, R7
+  - Aufteilung mit Restcents berechnen
+  - Saldo je Person berechnen
+  - Ausgleich mit möglichst wenigen Überweisungen berechnen
+  - Rundung, eine Person, alle Personen, gelöschte Ausgaben, Zahlungen und große Gruppen testen
+- ⬜ 2c Datenhaltung → R8
+  - Personen, Reisen, Ausgaben und Zahlungen in IndexedDB ablegen
+  - Gerätekennung beim ersten Start erzeugen
+  - Dauerhaften Speicher beim Browser anfordern
+- ⬜ 2d Reisen und Personen
+  - Reise anlegen, umbenennen und wechseln
+  - Basiswährung je Reise wählen
+  - Personen anlegen oder aus früheren Reisen übernehmen
+  - Je Gerät und Reise optional festlegen, wer man selbst ist
+- ⬜ 2e Ausgaben
+  - Erfassen-Bildschirm mit Vorbelegung und Live-Vorschau
+  - Ausgaben bearbeiten und löschen
+  - Ausgabenliste nach Tagen mit Gesamtsumme und eigenem Saldo
+- ⬜ 2f Saldo und Ausgleich
+  - Saldo je Person anzeigen
+  - Überweisungsvorschläge anzeigen
+  - „Als bezahlt erfassen“ legt eine Zahlung an
+- ⬜ 2g Abrechnung teilen
+  - Abrechnung als Text erzeugen
+  - Über den Teilen-Dialog des Handys an WhatsApp oder Mail geben
+  - Hinweis zeigen, dass der Text unverschlüsselt das Gerät verlässt
+  - *Zu entscheiden:* Nur Salden und Überweisungen oder zusätzlich alle Ausgaben?
+
+### Stufe 3 – Mehrere Währungen ⬜
+**Ziel:** Ausgaben in jeder Währung erfassen, umgerechnet mit dem Kurs zum Ausgabedatum.
+
+- ⬜ 3a Währungen und Umrechnung → R1, R2
+  - Nachkommastellen je Währung berücksichtigen
+  - Umrechnung ohne Fließkomma umsetzen
+  - Fremdwährung, Währung ohne Nachkommastellen und sehr große Beträge testen
+- ⬜ 3b Kursabruf → R3
+  - Kurs zum Ausgabedatum abrufen, EZB bevorzugt
+  - Kurse lokal zwischenspeichern
+  - Offline den letzten bekannten Kurs vorschlagen
+  - Ohne bekannten Kurs nach dem Kurs fragen
+  - Netzfehler, Zeitüberschreitung und kaputte Antworten verständlich melden
+  - CSP um die Kurs-API erweitern
+- ⬜ 3c Kurs in der Erfassung
+  - Kurszeile mit Quelle und Datum anzeigen
+  - Kurs von Hand überschreiben
+  - Zuletzt genutzte Währung vorbelegen
+  - Saldo und Abrechnung in der Basiswährung, Original bei der Ausgabe anzeigen
+
+### Stufe 4 – Auf das Handy ⬜
+**Ziel:** Die Grundfunktionen zum ersten Mal auf echten Handys prüfen.
+
+- ⬜ 4a Deployment auf GitHub Pages
+  - Anleitung für den Privatrechner schreiben: Bundle übertragen, hochladen, Pages einrichten
+  - Pfade und Service Worker auf die Pages-Adresse einstellen
+- ⬜ 4b Installation und Test auf den Handys
+  - iPhone über Safari „Zum Home-Bildschirm“ installieren
+  - Android über Chrome „App installieren“
+  - Offline-Start, Erfassen, Fremdwährung und Teilen prüfen
+  - Rückmeldungen als neue Punkte aufnehmen
+
+### Stufe 5 – CSV-Import ⬜
+**Ziel:** Alte Reisen und fremde Listen übernehmen, nur lokal verarbeitet.
+
+- ⬜ 5a Format der alten App klären
+  - Vor Beginn nachfragen: Der Nutzer legt eine erfundene Beispielreise an und gibt die Exportdatei (CSV oder HTML)
+  - Spalten, Datumsformat und Darstellung von Ausgleichszahlungen festhalten
+- ⬜ 5b Import-Assistent
+  - Datei wählen und die ersten Zeilen zeigen
+  - Spalten zuordnen: Datum, Betrag, Währung, Beschreibung, bezahlt von, für wen
+  - Datumsformat und Dezimaltrennzeichen wählen
+  - Namen aus der Datei Personen zuordnen oder neu anlegen
+  - Fehlende Angaben vorbelegen: Währung = Basiswährung, für = alle
+  - In eine bestehende Reise oder als neue Reise importieren
+  - Duplikate erkennen
+  - Kaputte Zeilen überspringen und melden
+  - Zusammenfassung zeigen, dann importieren
+  - Nur mit erfundenen Testdaten testen
+  - *Zu entscheiden:* Kurs bei importierten Fremdwährungen aus der Datei, abrufen oder von Hand?
+
+### Stufe 6 – Verschlüsselung und Abgleich ⬜
+**Ziel:** Mehrere Geräte erfassen in derselben Reise, ohne gleichzeitig online sein zu müssen.
+
+- ⬜ 6a Verschlüsselung
+  - Schlüssel mit PBKDF2-SHA-256 und mindestens 600.000 Runden ableiten, Salt aus der Metadatei
+  - Mit AES-256-GCM und neuer zufälliger IV je Vorgang verschlüsseln
+  - Schlüssel nicht exportierbar in IndexedDB ablegen, Passphrase nur einmal je Gerät eingeben
+  - Dateiformat mit Versionsfeld festlegen
+  - Auf dem iPhone prüfen, ob der Schlüssel erhalten bleibt und wie lange die Ableitung dauert
+  - Hin und zurück, falsche Passphrase und beschädigte Datei testen
+- ⬜ 6b Abgleich über GitHub
+  - Jedes Gerät schreibt nur seine eigene Datei
+  - Metadatei mit Salt und Formatversion vom ersten Gerät anlegen
+  - Alle Dateien laden, entschlüsseln und nach `id` zusammenführen
+  - Neuestes `updatedAt` gewinnt, bei Gleichstand die `deviceId`
+  - Löschmarkierungen beachten
+  - Eigenen Stand über die Contents-API mit `sha` hochladen
+  - Beim Start, kurz nach Änderungen und per Knopf abgleichen, offline warten
+  - „Zuletzt synchronisiert“ und verständliche Fehlermeldungen anzeigen
+  - CSP um die GitHub-API erweitern
+  - Zwei Geräte offline geändert, drei Geräte, Löschen gegen Bearbeiten und veraltetes `sha` testen
+  - *Zu entscheiden:* Abgleich je Reise oder für alle Reisen gemeinsam (siehe „Offen“)
+- ⬜ 6c Einrichtung in den Einstellungen
+  - Token und Passphrase eingeben
+  - Vor Ablauf des Tokens rechtzeitig warnen
+  - Deutlich hinweisen: Passphrase vergessen heißt Daten auf GitHub verloren
+  - Anleitung für Token und Daten-Repository schreiben
+
+### Stufe 7 – Backup, Export und App-Sperre ⬜
+**Ziel:** Daten sichern und mitnehmen, App vor neugierigen Blicken schützen.
+
+- ⬜ 7a Backup und Export
+  - Verschlüsseltes Backup im Format des Abgleichs speichern
+  - Backup wieder einlesen
+  - CSV-Export unverschlüsselt mit Warnhinweis
+- ⬜ 7b App-Sperre
+  - Optionale PIN beim Öffnen als Sichtschutz
+- ⬜ 7c Feinschliff
+  - Offene Rückmeldungen aus den Handytests umsetzen
+
+### Stufe 8 – Sicherheitsprüfung ⬜
+**Ziel:** Nachweisen, dass die App nur das tut, was sie soll.
+
+- ⬜ 8a Netzwerk und CSP prüfen
+  - Alle Netzwerkzugriffe auflisten und mit den Sicherheitsregeln vergleichen
+  - CSP gegen die tatsächlichen Zugriffe prüfen
+- ⬜ 8b Abhängigkeiten prüfen → R13
+  - Prüfen, dass keine Pakete und keine fremden Dateien dazugekommen sind
+
+## Offen
+### Fragen
+- Abgleich je Reise oder für alle Reisen gemeinsam? Vor Stufe 6 klären.
+  - Gemeinsam: eine Passphrase für alles, einfach, aber jedes Gerät mit Zugang sieht alle Reisen
+  - Je Reise: eigene Passphrase und eigener Ordner je Reise, Mitreisende sehen nur ihre gemeinsame Reise
+### Ideen und Weiterentwicklungen
+- Aufteilung nach Anteilen, zum Beispiel ein Paar zählt doppelt (20.12.2026, von Claude)
+- Kategorien, sobald es eine Auswertung gibt, die sie braucht (20.12.2026, von Claude)
+- Neues Gerät per QR-Code einrichten, ohne die Passphrase zu übertragen (20.12.2026, von Claude)
+### Risiken und Grenzen
+- Wer auf dem iPhone das Symbol der App löscht, löscht alle lokalen Daten; schützen kann nur Abgleich oder Backup
+- Dass Home-Bildschirm-Apps von der 7-Tage-Löschregel von Safari ausgenommen sind, dokumentiert Apple nicht eindeutig
+- Gehen die Uhren zweier Geräte auseinander, gewinnt bei gleichzeitiger Bearbeitung derselben Ausgabe die spätere Uhr
+- Das Token mit Schreibrecht liegt auf allen Geräten; wer es hat, kann Dateien im Daten-Repository löschen
+- GitHub Pages setzt keine eigenen HTTP-Header; die CSP steht als Meta-Tag und kann `frame-ancestors` nicht
+- Die Kurs-API ist ein freier Dienst ohne Zusage; fällt sie aus, bleibt der Kurs von Hand
+- Getestet wird vor Stufe 4 nur mit Edge; Eigenheiten von Safari zeigen sich erst auf dem iPhone
+- Die Typprüfung hängt am TypeScript aus VS Code; fehlt VS Code, fällt sie aus
