@@ -1,0 +1,162 @@
+// @ts-check
+/**
+ * Gespeicherte Einträge (Personen, Reisen, Buchungen) mit gemeinsamem Kopf für den späteren Abgleich (R8).
+ * Einträge werden nie verändert, sondern als neue Fassung erzeugt.
+ */
+
+/**
+ * Felder, die jeder Eintrag hat.
+ * @typedef {object} Kopf
+ * @property {string} id UUID.
+ * @property {string} createdAt Anlagezeit als ISO-Text in UTC.
+ * @property {string} updatedAt Zeit der letzten Änderung als ISO-Text in UTC; beim Abgleich gewinnt die neueste.
+ * @property {string} deviceId Gerät, das zuletzt geändert hat.
+ * @property {boolean} deleted Löschmarkierung statt echtem Löschen.
+ */
+
+/** @typedef {Kopf & { name: string }} Person */
+
+/**
+ * @typedef {Kopf & {
+ *   name: string,
+ *   basiswaehrung: string,
+ *   personenIds: string[],
+ * }} Reise
+ * `personenIds` legt auch die Reihenfolge für Restcents fest (R4).
+ */
+
+/**
+ * Eine Ausgabe oder eine Zahlung (R7). Bei einer Zahlung überweist `bezahltVon` an die eine Person in `fuerPersonen`.
+ * @typedef {Kopf & {
+ *   reiseId: string,
+ *   art: 'ausgabe' | 'zahlung',
+ *   datum: string,
+ *   beschreibung: string,
+ *   betrag: number,
+ *   waehrung: string,
+ *   kurs: string,
+ *   betragBasis: number,
+ *   bezahltVon: string,
+ *   fuerPersonen: string[],
+ * }} Buchung
+ * `datum` ist ein Kalendertag `JJJJ-MM-TT`. `betrag` ist in der kleinsten Einheit von `waehrung`,
+ * `betragBasis` in der Basiswährung der Reise; `kurs` ist eine Dezimalzahl als Text (R2, R3).
+ */
+
+/**
+ * Uhr und Zufall, von außen übergeben, damit Tests sie ersetzen können.
+ * @typedef {object} Umgebung
+ * @property {() => Date} jetzt
+ * @property {() => string} neueId
+ */
+
+const KOPFFELDER = ['id', 'createdAt', 'updatedAt', 'deviceId', 'deleted'];
+
+/**
+ * @template {object} T
+ * @param {T} felder
+ * @param {Umgebung} umgebung
+ * @param {string} geraetId
+ * @returns {Kopf & T}
+ */
+export function neuerEintrag(felder, umgebung, geraetId) {
+  const zeit = umgebung.jetzt().toISOString();
+  return { id: umgebung.neueId(), createdAt: zeit, updatedAt: zeit, deviceId: geraetId, deleted: false, ...felder };
+}
+
+/**
+ * Neue Fassung eines Eintrags mit geänderten Feldern. Kopffelder lassen sich so nicht ändern.
+ * @template {Kopf} T
+ * @param {T} eintrag
+ * @param {Partial<Omit<T, keyof Kopf>>} aenderungen
+ * @param {Umgebung} umgebung
+ * @param {string} geraetId
+ * @returns {T}
+ */
+export function geaendert(eintrag, aenderungen, umgebung, geraetId) {
+  const erlaubt = Object.fromEntries(Object.entries(aenderungen).filter(([feld]) => !KOPFFELDER.includes(feld)));
+  return { ...eintrag, ...erlaubt, updatedAt: umgebung.jetzt().toISOString(), deviceId: geraetId };
+}
+
+/**
+ * @template {Kopf} T
+ * @param {T} eintrag
+ * @param {Umgebung} umgebung
+ * @param {string} geraetId
+ * @returns {T}
+ */
+export function geloescht(eintrag, umgebung, geraetId) {
+  return { ...eintrag, deleted: true, updatedAt: umgebung.jetzt().toISOString(), deviceId: geraetId };
+}
+
+const ISO_ZEIT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
+const KALENDERTAG = /^\d{4}-\d{2}-\d{2}$/;
+const WAEHRUNG = /^[A-Z]{3}$/;
+const DEZIMAL = /^\d+(\.\d+)?$/;
+
+/** @param {unknown} wert @returns {wert is Record<string, unknown>} */
+function istObjekt(wert) {
+  return typeof wert === 'object' && wert !== null;
+}
+
+/** @param {unknown} wert */
+function istText(wert) {
+  return typeof wert === 'string';
+}
+
+/** @param {unknown} wert @returns {wert is string[]} */
+function istTextliste(wert) {
+  return Array.isArray(wert) && wert.every(istText);
+}
+
+/** @param {Record<string, unknown>} o */
+function hatKopf(o) {
+  return (
+    istText(o.id) &&
+    o.id !== '' &&
+    istText(o.createdAt) &&
+    ISO_ZEIT.test(String(o.createdAt)) &&
+    istText(o.updatedAt) &&
+    ISO_ZEIT.test(String(o.updatedAt)) &&
+    istText(o.deviceId) &&
+    typeof o.deleted === 'boolean'
+  );
+}
+
+/** @param {unknown} o @returns {o is Person} */
+export function istPerson(o) {
+  return istObjekt(o) && hatKopf(o) && istText(o.name);
+}
+
+/** @param {unknown} o @returns {o is Reise} */
+export function istReise(o) {
+  return (
+    istObjekt(o) &&
+    hatKopf(o) &&
+    istText(o.name) &&
+    istText(o.basiswaehrung) &&
+    WAEHRUNG.test(String(o.basiswaehrung)) &&
+    istTextliste(o.personenIds)
+  );
+}
+
+/** @param {unknown} o @returns {o is Buchung} */
+export function istBuchung(o) {
+  return (
+    istObjekt(o) &&
+    hatKopf(o) &&
+    istText(o.reiseId) &&
+    (o.art === 'ausgabe' || o.art === 'zahlung') &&
+    istText(o.datum) &&
+    KALENDERTAG.test(String(o.datum)) &&
+    istText(o.beschreibung) &&
+    Number.isSafeInteger(o.betrag) &&
+    istText(o.waehrung) &&
+    WAEHRUNG.test(String(o.waehrung)) &&
+    istText(o.kurs) &&
+    DEZIMAL.test(String(o.kurs)) &&
+    Number.isSafeInteger(o.betragBasis) &&
+    istText(o.bezahltVon) &&
+    istTextliste(o.fuerPersonen)
+  );
+}

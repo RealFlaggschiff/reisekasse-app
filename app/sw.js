@@ -7,7 +7,7 @@
 
 const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
-const VERSION = 'reisekasse-2';
+const VERSION = 'reisekasse-3';
 
 /** Alle Dateien der App. Ein Test prüft, dass die Liste zum Ordner passt. */
 const DATEIEN = [
@@ -21,6 +21,9 @@ const DATEIEN = [
   'bilder/apple-touch-icon.png',
   'js/main.js',
   'js/berechnung.js',
+  'js/eintraege.js',
+  'js/datenbank.js',
+  'js/kasse.js',
 ];
 
 sw.addEventListener('install', (ereignis) => {

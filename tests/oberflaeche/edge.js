@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { nurFehlendeDatei } from '../../werkzeuge/server.js';
 import { setTimeout as pause } from 'node:timers/promises';
 
 const PROJEKT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -165,13 +166,15 @@ export class Seite {
    */
   async warte(ausdruck, ms = 5000) {
     const ende = Date.now() + ms;
+    let letzterFehler = '';
     for (;;) {
       try {
         if (await this.werte(ausdruck)) return;
-      } catch {
-        // Seite lädt gerade neu; weiter warten.
+      } catch (fehler) {
+        // Während die Seite neu lädt, schlägt die Auswertung fehl; dann weiter warten.
+        letzterFehler = String(fehler);
       }
-      if (Date.now() > ende) throw new Error(`Zeitüberschreitung beim Warten auf: ${ausdruck}`);
+      if (Date.now() > ende) throw new Error(`Zeitüberschreitung beim Warten auf: ${ausdruck} ${letzterFehler}`);
       await pause(50);
     }
   }
@@ -265,7 +268,7 @@ export async function starteEdge() {
   let port = 0;
   const ende = Date.now() + 20000;
   while (!port) {
-    const inhalt = await readFile(join(profil, 'DevToolsActivePort'), 'utf8').catch(() => '');
+    const inhalt = (await readFile(join(profil, 'DevToolsActivePort'), 'utf8').catch(nurFehlendeDatei)) ?? '';
     port = Number(inhalt.split('\n')[0]);
     if (!port) {
       if (Date.now() > ende || prozess.exitCode !== null) {
@@ -300,18 +303,12 @@ export async function starteEdge() {
   return {
     seite,
     beenden: async () => {
-      await protokoll.sende('Browser.close').catch(() => undefined);
+      if (prozess.exitCode === null) await protokoll.sende('Browser.close');
       ws.close();
       for (let i = 0; i < 50 && prozess.exitCode === null; i++) await pause(100);
       if (prozess.exitCode === null) prozess.kill();
-      for (let versuch = 0; versuch < 20; versuch++) {
-        try {
-          await rm(profil, { recursive: true, force: true });
-          break;
-        } catch {
-          await pause(250);
-        }
-      }
+      // Edge gibt Dateien des Profils manchmal erst kurz nach dem Beenden frei.
+      await rm(profil, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
     },
   };
 }

@@ -6,9 +6,9 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 2, Punkt 2c
-- Nächster Schritt: Datenhaltung in IndexedDB
-- Letzter grüner Stand: 20.12.2026, 36 Tests
+- Aktuell: Stufe 2, Punkt 2d
+- Nächster Schritt: Reisen und Personen anlegen
+- Letzter grüner Stand: 20.12.2026, 44 Tests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -123,7 +123,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Saldo je Person berechnen
   - Ausgleich mit möglichst wenigen Überweisungen berechnen
   - Rundung, eine Person, alle Personen, gelöschte Ausgaben, Zahlungen und große Gruppen testen
-- ⬜ 2c Datenhaltung → R8
+- ✅ 2c Datenhaltung → R8
   - Personen, Reisen, Ausgaben und Zahlungen in IndexedDB ablegen
   - Gerätekennung beim ersten Start erzeugen
   - Dauerhaften Speicher beim Browser anfordern

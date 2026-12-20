@@ -24,6 +24,16 @@ const MEDIENTYPEN = {
 };
 
 /**
+ * Gibt bei fehlender Datei `null` zurück und wirft alle anderen Fehler weiter.
+ * @param {unknown} fehler
+ * @returns {null}
+ */
+export function nurFehlendeDatei(fehler) {
+  if (/** @type {NodeJS.ErrnoException} */ (fehler).code === 'ENOENT') return null;
+  throw fehler;
+}
+
+/**
  * Startet den Server.
  * @param {number} port 0 heißt: freien Port wählen.
  * @returns {Promise<{ url: string, schliessen: () => Promise<void> }>}
@@ -37,7 +47,7 @@ export async function starteServer(port = 0) {
         antwort.writeHead(403).end();
         return;
       }
-      if ((await stat(datei).catch(() => null))?.isDirectory()) {
+      if ((await stat(datei).catch(nurFehlendeDatei))?.isDirectory()) {
         datei = join(datei, 'index.html');
       }
       const inhalt = await readFile(datei);
@@ -46,8 +56,14 @@ export async function starteServer(port = 0) {
         'Cache-Control': 'no-cache',
       });
       antwort.end(inhalt);
-    } catch {
-      antwort.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
+    } catch (fehler) {
+      const code = /** @type {NodeJS.ErrnoException} */ (fehler).code;
+      if (code === 'ENOENT' || code === 'EISDIR') {
+        antwort.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
+      } else {
+        console.error(fehler);
+        antwort.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Serverfehler');
+      }
     }
   });
   // Offene Verbindungen merken, damit `schliessen` sofort wirkt (wichtig für den Offline-Test).
