@@ -6,9 +6,9 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 2, Punkt 2b
-- Nächster Schritt: Berechnung testgetrieben umsetzen
-- Letzter grüner Stand: 20.12.2026, 3 Tests
+- Aktuell: Stufe 2, Punkt 2c
+- Nächster Schritt: Datenhaltung in IndexedDB
+- Letzter grüner Stand: 20.12.2026, 36 Tests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -118,7 +118,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Git-Repository anlegen
   - *Entschieden (20.12.2026):* Ohne Pakete statt Vite, React, Dexie, Vitest und Playwright.
     Grund: Ob am Firmenrechner Pakete installiert werden dürfen, ist unklar; für vier Bildschirme reicht der Browser.
-- ⬜ 2b Berechnung → R4, R5, R6, R7
+- ✅ 2b Berechnung → R4, R5, R6, R7
   - Aufteilung mit Restcents berechnen
   - Saldo je Person berechnen
   - Ausgleich mit möglichst wenigen Überweisungen berechnen
