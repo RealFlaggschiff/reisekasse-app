@@ -125,3 +125,116 @@ export function betragAlsEingabe(betrag, code) {
   const { vorzeichen, ganz, bruch } = zerlegen(betrag, code);
   return `${vorzeichen}${ganz}${bruch ? `,${bruch}` : ''}`;
 }
+
+/** Mehr Stellen hat kein Kurs einer Zentralbank; mehr wäre nur Scheingenauigkeit. */
+const HOECHSTENS_KURSSTELLEN = 15;
+
+/**
+ * Prüft einen Kurs als Text („36.608“) und zerlegt ihn in ganze Zahl und Stellen hinter dem Punkt.
+ * @param {string} kurs
+ */
+function kursZerlegen(kurs) {
+  const treffer = /^(\d+)(?:\.(\d+))?$/.exec(kurs);
+  if (!treffer) throw new GeldFehler(`Der Kurs „${kurs}“ ist ungültig.`);
+  const bruch = treffer[2] ?? '';
+  const ziffern = BigInt(`${treffer[1]}${bruch}`);
+  if (ziffern === 0n) throw new GeldFehler('Der Kurs muss größer als 0 sein.');
+  return { ziffern, stellen: bruch.length };
+}
+
+/**
+ * Bringt einen Kurs in die gespeicherte Form: Punkt als Dezimalzeichen, ohne überflüssige Nullen.
+ * @param {string} ganz
+ * @param {string} bruch
+ */
+function kursText(ganz, bruch) {
+  const g = ganz.replace(/^0+/, '') || '0';
+  const b = bruch.replace(/0+$/, '');
+  if (`${g === '0' ? '' : g}${b}`.length > HOECHSTENS_KURSSTELLEN) throw new GeldFehler('Der Kurs hat zu viele Stellen.');
+  const text = b ? `${g}.${b}` : g;
+  if (/^[0.]+$/.test(text)) throw new GeldFehler('Der Kurs muss größer als 0 sein.');
+  return text;
+}
+
+/**
+ * Rechnet einen Betrag in die Basiswährung um, nur mit ganzen Zahlen, einmal kaufmännisch gerundet (R2).
+ * `kurs` sagt, wie viele Einheiten von `waehrung` eine Einheit der Basiswährung kostet („1 EUR = 36,608 THB“).
+ * @param {number} betrag in der kleinsten Einheit von `waehrung`
+ * @param {string} waehrung
+ * @param {string} kurs
+ * @param {string} basis
+ * @returns {number} in der kleinsten Einheit von `basis`
+ */
+export function umrechnen(betrag, waehrung, kurs, basis) {
+  const { ziffern, stellen } = kursZerlegen(kurs);
+  const zaehler = BigInt(betrag) * 10n ** BigInt(nachkommastellen(basis) + stellen);
+  const nenner = ziffern * 10n ** BigInt(nachkommastellen(waehrung));
+  const ganz = zaehler / nenner;
+  const ergebnis = 2n * (zaehler % nenner) >= nenner ? ganz + 1n : ganz;
+  if (ergebnis > BigInt(Number.MAX_SAFE_INTEGER)) throw new GeldFehler('Der Betrag ist umgerechnet zu groß.');
+  return Number(ergebnis);
+}
+
+/**
+ * Liest einen eingetippten Kurs. Komma ist das Dezimalzeichen; ein einzelner Punkt ohne Komma auch,
+ * weil Banken Kurse so angeben („36.608“). Mehrere Punkte oder Punkte vor einem Komma trennen Tausender.
+ * @param {string} text
+ * @returns {string} Kurs in der gespeicherten Form, z. B. „36.608“
+ */
+export function kursLesen(text) {
+  const t = text.replace(/[\s\u00a0\u202f]/g, '');
+  if (t === '') throw new GeldFehler('Der Kurs fehlt.');
+  if (!/^[\d.,]+$/.test(t)) throw new GeldFehler('Der Kurs ist keine gültige Zahl.');
+  let ganz = t;
+  let bruch = '';
+  if (t.includes(',')) {
+    const teile = t.split(',');
+    if (teile.length !== 2) throw new GeldFehler('Der Kurs ist keine gültige Zahl.');
+    ganz = teile[0] ?? '';
+    bruch = teile[1] ?? '';
+    if (ganz.includes('.')) {
+      if (!/^\d{1,3}(\.\d{3})+$/.test(ganz)) throw new GeldFehler('Der Kurs ist keine gültige Zahl.');
+      ganz = ganz.replace(/\./g, '');
+    }
+  } else if (t.includes('.')) {
+    const teile = t.split('.');
+    if (teile.length === 2) {
+      ganz = teile[0] ?? '';
+      bruch = teile[1] ?? '';
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(t)) {
+      ganz = t.replace(/\./g, '');
+    } else {
+      throw new GeldFehler('Der Kurs ist keine gültige Zahl.');
+    }
+  }
+  if (!/^\d*$/.test(ganz) || !/^\d*$/.test(bruch) || (ganz === '' && bruch === '')) {
+    throw new GeldFehler('Der Kurs ist keine gültige Zahl.');
+  }
+  return kursText(ganz, bruch);
+}
+
+/**
+ * Macht aus einer Zahl der Kurs-API einen genauen Kurs-Text. JSON liefert Zahlen; ihre kürzeste
+ * Schreibweise ist genau die Zahl, die der Dienst geschickt hat. Sehr kleine Zahlen schreibt JavaScript mit „e-“.
+ * @param {number} zahl
+ * @returns {string}
+ */
+export function kursAusZahl(zahl) {
+  if (!Number.isFinite(zahl) || zahl <= 0) throw new GeldFehler('Der Kurs ist unbrauchbar.');
+  const treffer = /^(\d+)(?:\.(\d+))?(?:e-(\d+))?$/.exec(String(zahl));
+  if (!treffer) throw new GeldFehler('Der Kurs ist unbrauchbar.');
+  const ziffern = `${treffer[1]}${treffer[2] ?? ''}`;
+  const verschiebung = (treffer[2] ?? '').length + Number(treffer[3] ?? '0');
+  const aufgefuellt = ziffern.padStart(verschiebung + 1, '0');
+  return kursText(aufgefuellt.slice(0, aufgefuellt.length - verschiebung), aufgefuellt.slice(aufgefuellt.length - verschiebung));
+}
+
+/**
+ * Kurs zum Anzeigen mit deutschen Zeichen und allen Stellen, z. B. „27.000“ oder „36,608“.
+ * @param {string} kurs
+ */
+export function kursAnzeigen(kurs) {
+  kursZerlegen(kurs);
+  const format = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 20 });
+  return format.format(/** @type {Intl.StringNumericLiteral} */ (kurs));
+}

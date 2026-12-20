@@ -6,6 +6,7 @@
 import { ausgabenSumme, ausgleichBerechnen, saldenBerechnen } from './berechnung.js';
 import { heute, istKalendertag } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
+import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
 
 /** @typedef {import('./eintraege.js').Person} Person */
 /** @typedef {import('./eintraege.js').Reise} Reise */
@@ -14,8 +15,10 @@ import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } f
 /** @typedef {import('./datenbank.js').Datenbank} Datenbank */
 
 /**
- * Was die Oberfläche zum Speichern einer Buchung angibt; Währung, Kurs und Basisbetrag ergänzt die Kasse.
- * @typedef {Pick<Buchung, 'reiseId' | 'art' | 'datum' | 'beschreibung' | 'betrag' | 'bezahltVon' | 'fuerPersonen'>} Entwurf
+ * Was die Oberfläche zum Speichern einer Buchung angibt; den Basisbetrag rechnet die Kasse aus.
+ * Ohne `waehrung` gilt die Basiswährung der Reise; in einer anderen Währung ist `kurs` Pflicht.
+ * @typedef {Pick<Buchung, 'reiseId' | 'art' | 'datum' | 'beschreibung' | 'betrag' | 'bezahltVon' | 'fuerPersonen'>
+ *   & { waehrung?: string, kurs?: string }} Entwurf
  */
 
 /**
@@ -26,6 +29,7 @@ import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } f
  * @property {string | null} aktiveReiseId
  * @property {Record<string, string>} ichBin Je Reise die Person, die dieses Gerät benutzt.
  * @property {Record<string, string>} zuletztZahler Je Reise, wer zuletzt bezahlt hat.
+ * @property {Record<string, string>} zuletztWaehrung Je Reise die Währung der letzten Ausgabe.
  */
 
 /** Fehler bei einer Eingabe, mit Meldung für die Oberfläche. */
@@ -72,15 +76,19 @@ export async function kasseLaden(db, umgebung) {
   /** @type {Einstellungen} */
   let einstellungen;
   if (istEinstellungen(gespeichert)) {
-    einstellungen = gespeichert;
+    einstellungen = { ...gespeichert, zuletztWaehrung: gespeichert.zuletztWaehrung ?? {} };
   } else {
-    einstellungen = { schluessel: 'geraet', geraetId: umgebung.neueId(), aktiveReiseId: null, ichBin: {}, zuletztZahler: {} };
+    einstellungen = { schluessel: 'geraet', geraetId: umgebung.neueId(), aktiveReiseId: null, ichBin: {}, zuletztZahler: {}, zuletztWaehrung: {} };
     await db.schreibe('einstellungen', einstellungen);
   }
   return new Kasse(db, umgebung, einstellungen, personen, reisen, buchungen, hinweise);
 }
 
-/** @param {unknown} o @returns {o is Einstellungen} */
+/**
+ * Prüft gespeicherte Einstellungen. `zuletztWaehrung` darf fehlen: Es kam erst mit Stufe 3 dazu.
+ * @param {unknown} o
+ * @returns {o is Omit<Einstellungen, 'zuletztWaehrung'> & { zuletztWaehrung?: Record<string, string> }}
+ */
 function istEinstellungen(o) {
   if (typeof o !== 'object' || o === null) return false;
   const e = /** @type {Record<string, unknown>} */ (o);
@@ -90,7 +98,8 @@ function istEinstellungen(o) {
     typeof e.ichBin === 'object' &&
     e.ichBin !== null &&
     typeof e.zuletztZahler === 'object' &&
-    e.zuletztZahler !== null
+    e.zuletztZahler !== null &&
+    (e.zuletztWaehrung === undefined || (typeof e.zuletztWaehrung === 'object' && e.zuletztWaehrung !== null))
   );
 }
 
@@ -354,7 +363,10 @@ export class Kasse {
       : neuerEintrag(felder, this.umgebung, this.geraetId);
     await this.buchungAblegen(buchung);
     if (buchung.art === 'ausgabe') {
-      await this.einstellungenSpeichern({ zuletztZahler: { ...this.einstellungen.zuletztZahler, [reise.id]: buchung.bezahltVon } });
+      await this.einstellungenSpeichern({
+        zuletztZahler: { ...this.einstellungen.zuletztZahler, [reise.id]: buchung.bezahltVon },
+        zuletztWaehrung: { ...this.einstellungen.zuletztWaehrung, [reise.id]: buchung.waehrung },
+      });
     }
     return buchung;
   }
@@ -375,7 +387,8 @@ export class Kasse {
     const zuletzt = this.einstellungen.zuletztZahler[reiseId];
     const bezahltVon =
       (zuletzt && reise.personenIds.includes(zuletzt) ? zuletzt : undefined) ?? this.ichBin(reiseId)?.id ?? reise.personenIds[0] ?? '';
-    return { bezahltVon, fuerPersonen: [...reise.personenIds], datum: heute(jetzt) };
+    const waehrung = this.einstellungen.zuletztWaehrung[reiseId] ?? reise.basiswaehrung;
+    return { bezahltVon, fuerPersonen: [...reise.personenIds], datum: heute(jetzt), waehrung };
   }
 
   /**
@@ -516,18 +529,42 @@ function pruefeEntwurf(e, reise) {
     if (e.fuerPersonen.length !== 1) throw new KassenFehler('Eine Zahlung geht an genau eine Person.');
     if (e.fuerPersonen[0] === e.bezahltVon) throw new KassenFehler('Eine Zahlung an sich selbst ergibt keinen Sinn.');
   }
+  const waehrung = e.waehrung ?? reise.basiswaehrung;
+  pruefeWaehrung(waehrung);
+  const kurs = waehrung === reise.basiswaehrung ? '1' : e.kurs;
+  if (!kurs) throw new KassenFehler(`Der Kurs fehlt. Bitte eingeben, wie viel ${waehrung} 1 ${reise.basiswaehrung} kostet.`);
+  const betragBasis = inBasis(e.betrag, waehrung, kurs, reise.basiswaehrung);
   return {
     reiseId: reise.id,
     art: e.art,
     datum: e.datum,
     beschreibung,
     betrag: e.betrag,
-    waehrung: reise.basiswaehrung,
-    kurs: '1',
-    betragBasis: e.betrag,
+    waehrung,
+    kurs,
+    betragBasis,
     bezahltVon: e.bezahltVon,
     fuerPersonen: reise.personenIds.filter((p) => e.fuerPersonen.includes(p)),
   };
+}
+
+/**
+ * Rechnet in die Basiswährung um und macht aus Fehlern der Umrechnung Meldungen für die Oberfläche.
+ * @param {number} betrag
+ * @param {string} waehrung
+ * @param {string} kurs
+ * @param {string} basis
+ */
+function inBasis(betrag, waehrung, kurs, basis) {
+  let ergebnis;
+  try {
+    ergebnis = umrechnen(betrag, waehrung, kurs, basis);
+  } catch (fehler) {
+    if (fehler instanceof GeldFehler) throw new KassenFehler(fehler.message);
+    throw fehler;
+  }
+  if (ergebnis === 0) throw new KassenFehler(`Der Betrag ist umgerechnet weniger als ${betragAnzeigen(1, basis)}.`);
+  return ergebnis;
 }
 
 /** @param {string} code */

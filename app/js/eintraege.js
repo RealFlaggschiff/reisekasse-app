@@ -40,7 +40,8 @@
  *   fuerPersonen: string[],
  * }} Buchung
  * `datum` ist ein Kalendertag `JJJJ-MM-TT`. `betrag` ist in der kleinsten Einheit von `waehrung`,
- * `betragBasis` in der Basiswährung der Reise; `kurs` ist eine Dezimalzahl als Text (R2, R3).
+ * `betragBasis` in der Basiswährung der Reise. `kurs` ist eine Dezimalzahl als Text mit Punkt und sagt,
+ * wie viele Einheiten von `waehrung` eine Einheit der Basiswährung kostet („1 EUR = 36.608 THB“); in der Basiswährung „1“ (R2, R3).
  */
 
 /**
