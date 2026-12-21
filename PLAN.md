@@ -9,7 +9,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Aktuell: Stufe 4 (4a und 4g beim Nutzer); Stufe 5 ist fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und testet nach `ANLEITUNG-Handytest.md` (4g)
 - Parallel möglich: Stufe 6, Aussehen von Rückgängig und Suche vorher als Bild
-- Letzter grüner Stand: 21.12.2026, 359 Tests ohne Oberfläche und alle 37 Oberflächentests grün
+- Letzter grüner Stand: 21.12.2026, 364 Tests ohne Oberfläche und alle 37 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -250,6 +250,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (21.12.2026):* Die Sicherung enthält auch gelöschte Einträge; eine neuere Löschung aus der Sicherung gilt wie beim Abgleich.
     Bei gleicher Zeit entscheidet die Gerätekennung.
   - *Festgelegt (21.12.2026):* Ist ein Eintrag ungültig, wird die ganze Datei abgelehnt; übernommen wird in einem Schritt, ganz oder gar nicht.
+  - *Festgelegt (21.12.2026):* Vor dem Übernehmen wird der zusammengeführte Stand geprüft: Braucht eine Ausgabe eine Person, die der
+    neueren Fassung der Reise fehlt, kommt sie dazu. Lässt sich eine Ausgabe nicht abrechnen oder haben beide Seiten Ausgaben
+    in verschiedenen Basiswährungen, wird die Sicherung abgelehnt (aus dem Code-Review).
   - *Festgelegt (21.12.2026):* Geteilt wird nur, wo der Browser Dateien teilen kann (iPhone); sonst kommt die Datei als Download
     (Android und Rechner kennen JSON-Dateien im Teilen-Dialog nicht).
 - ⬜ 4g Installation und Test auf den Handys

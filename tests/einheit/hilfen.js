@@ -6,13 +6,14 @@
 /**
  * Umgebung mit fester, auf Wunsch weiterlaufender Uhr und fortlaufenden IDs.
  * @param {string} [start] Zeitpunkt als ISO-Text.
+ * @param {string} [praefix] Vorsilbe der IDs; verschiedene Geräte in einem Test brauchen verschiedene.
  */
-export function testUmgebung(start = '2026-12-20T10:00:00.000Z') {
+export function testUmgebung(start = '2026-12-20T10:00:00.000Z', praefix = 'id') {
   let zeit = new Date(start).getTime();
   let zaehler = 0;
   return {
     jetzt: () => new Date(zeit),
-    neueId: () => `id-${String(++zaehler).padStart(3, '0')}`,
+    neueId: () => `${praefix}-${String(++zaehler).padStart(3, '0')}`,
     /** @param {number} ms */
     weiter: (ms) => {
       zeit += ms;

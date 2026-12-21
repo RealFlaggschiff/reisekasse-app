@@ -667,12 +667,78 @@ export class Kasse {
         return true;
       });
     };
-    return {
-      zaehlung,
-      personen: zuUebernehmen(sicherung.personen, this.personen),
-      reisen: zuUebernehmen(sicherung.reisen, this.alleReisen),
-      buchungen: zuUebernehmen(sicherung.buchungen, this.alleBuchungen),
-    };
+    const personen = zuUebernehmen(sicherung.personen, this.personen);
+    const reisen = zuUebernehmen(sicherung.reisen, this.alleReisen);
+    const buchungen = zuUebernehmen(sicherung.buchungen, this.alleBuchungen);
+    return { zaehlung, personen, reisen: this.sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, buchungen), buchungen };
+  }
+
+  /**
+   * Prüft den Stand, der nach dem Übernehmen entstünde, damit keine Reise danach unbrauchbar ist.
+   * Jeder Eintrag wird für sich nach der neueren Fassung gewählt; dadurch kann eine Reise Personen verlieren,
+   * die neue Ausgaben aus der Sicherung brauchen. Solche Personen kommen als neue Fassung der Reise dazu.
+   * Abgelehnt wird, wenn sich Ausgaben nicht abrechnen lassen oder beide Seiten Ausgaben in verschiedenen Basiswährungen haben.
+   * @private
+   * @param {Sicherung} sicherung
+   * @param {SicherungsZaehlung} zaehlung Wird angepasst, wenn eine Reise eine neue Fassung bekommt.
+   * @param {Person[]} personen Zu übernehmende Personen.
+   * @param {Reise[]} reisen Zu übernehmende Reisen.
+   * @param {Buchung[]} buchungen Zu übernehmende Buchungen.
+   * @returns {Reise[]} Die zu übernehmenden Reisen, ergänzt um nötige neue Fassungen.
+   */
+  sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, buchungen) {
+    const bekanntePersonen = new Set([...this.personen.keys(), ...personen.map((p) => p.id)]);
+    /** @type {Map<string, Reise>} */
+    const zuSchreiben = new Map(reisen.map((r) => [r.id, r]));
+    const reisenInSicherung = new Map(sicherung.reisen.map((r) => [r.id, r]));
+    const buchungenInSicherung = new Set(sicherung.buchungen.map((b) => b.id));
+    /** @type {Map<string, Buchung[]>} */
+    const nachReise = new Map();
+    for (const b of new Map([...this.alleBuchungen, ...buchungen.map((n) => /** @type {const} */ ([n.id, n]))]).values()) {
+      if (!b.deleted) nachReise.set(b.reiseId, [...(nachReise.get(b.reiseId) ?? []), b]);
+    }
+    const beschaedigt = (/** @type {string} */ name, /** @type {string} */ grund) =>
+      new KassenFehler(`Die Sicherung ist beschädigt: In der Reise „${name}“ ${grund}. Es wurde nichts übernommen.`);
+
+    for (const [reiseId, liste] of nachReise) {
+      const hier = this.alleReisen.get(reiseId);
+      let reise = zuSchreiben.get(reiseId) ?? hier;
+      if (!reise || reise.deleted) continue;
+
+      // Basiswährung: Ausgaben der Fassung, die verliert, sind in deren Basiswährung gerechnet.
+      const dort = reisenInSicherung.get(reiseId);
+      if (hier && dort && hier.basiswaehrung !== dort.basiswaehrung) {
+        const sicherungGewinnt = zuSchreiben.has(reiseId);
+        const verliererHatAusgaben = liste.some((b) => (sicherungGewinnt ? this.alleBuchungen.has(b.id) : buchungenInSicherung.has(b.id)));
+        if (verliererHatAusgaben) {
+          throw new KassenFehler(
+            `Die Reise „${reise.name}“ hat in der Sicherung die Basiswährung ${dort.basiswaehrung}, auf diesem Gerät ${hier.basiswaehrung}, ` +
+              'und es gibt schon Ausgaben in der anderen. Es wurde nichts übernommen.',
+          );
+        }
+      }
+
+      const fehlend = [...new Set(liste.flatMap((b) => [b.bezahltVon, ...b.fuerPersonen]))].filter((id) => !reise?.personenIds.includes(id));
+      if (fehlend.some((id) => !bekanntePersonen.has(id))) throw beschaedigt(reise.name, 'nennt eine Ausgabe eine unbekannte Person');
+      if (fehlend.length > 0) {
+        const vorher = zuSchreiben.has(reiseId);
+        reise = geaendert(reise, { personenIds: [...reise.personenIds, ...fehlend] }, this.umgebung, this.geraetId);
+        zuSchreiben.set(reiseId, reise);
+        if (!vorher && reisenInSicherung.has(reiseId)) {
+          zaehlung.vorhanden--;
+          zaehlung.aktualisiert++;
+        }
+      }
+
+      if (liste.some((b) => !(b.betrag > 0) || !(b.betragBasis > 0))) throw beschaedigt(reise.name, 'hat eine Ausgabe keinen gültigen Betrag');
+      try {
+        saldenBerechnen(reise, liste);
+      } catch (fehler) {
+        if (fehler instanceof RechenFehler) throw beschaedigt(reise.name, `lässt sich eine Ausgabe nicht abrechnen (${fehler.message})`);
+        throw fehler;
+      }
+    }
+    return [...zuSchreiben.values()];
   }
 
   /**
