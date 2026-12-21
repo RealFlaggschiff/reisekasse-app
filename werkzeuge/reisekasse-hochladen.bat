@@ -17,6 +17,14 @@ set "ADRESSE=https://github.com/%GITHUB_NAME%/%REPO%.git"
 rem Nur zum Ausprobieren ohne GitHub: REISEKASSE_ZIEL zeigt auf ein lokales Repository.
 if defined REISEKASSE_ZIEL set "ADRESSE=%REISEKASSE_ZIEL%"
 
+rem Sperre: Vom Firmenrechner wird nie zu GitHub hochgeladen. Zwei Merkmale, ohne Namen des Rechners oder der Firma:
+rem - Der Projektordner Reisekasse liegt gleich daneben, so wie npm run bundle die Datei dort ablegt.
+rem - Der Rechner ist an einer Firmen-Domaene angemeldet (USERDNSDOMAIN). Gilt nicht fuer den Test mit REISEKASSE_ZIEL,
+rem   der nur ein lokales Repository anspricht.
+if exist "%HIER%Reisekasse\package.json" goto firmenrechner
+if not defined REISEKASSE_ZIEL if defined USERDNSDOMAIN goto firmenrechner
+
+
 where git >nul 2>nul
 if errorlevel 1 (
     echo FEHLER: Git ist nicht installiert. Erst von git-scm.com installieren.
@@ -123,6 +131,14 @@ git config user.name "%GITHUB_NAME%" || exit /b 1
 git config user.email "%AUTOR_MAIL%" || exit /b 1
 git config core.autocrlf false || exit /b 1
 exit /b 0
+
+:firmenrechner
+echo ABGEBROCHEN: Das ist der Firmenrechner. Von hier wird nie zu GitHub hochgeladen.
+echo Bitte reisekasse.bundle und diese Datei auf den privaten Rechner mitnehmen und dort starten.
+echo Es wurde nichts angelegt, nichts geaendert und nichts hochgeladen.
+echo.
+pause
+exit /b 1
 
 :fehler
 echo.

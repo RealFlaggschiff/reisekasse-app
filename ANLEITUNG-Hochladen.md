@@ -30,7 +30,7 @@ Danach liegen neben dem Projektordner (eine Ebene höher) zwei Dateien:
 
 ## 3. Privater Rechner: hochladen
 
-Doppelklick auf `reisekasse-hochladen.bat`.
+Doppelklick auf `reisekasse-hochladen.bat`, **nur auf dem privaten Rechner**. Auf dem Firmenrechner bricht sie sofort ab.
 
 - Beim ersten Mal legt sie den Projektordner `C:\Projekte\reisekasse-app` aus dem Bundle an und lädt ihn hoch.
   Dabei öffnet sich einmal das Anmeldefenster von GitHub im Browser.
@@ -67,6 +67,7 @@ Meldungen der Batch-Datei:
 
 | Meldung | Was tun |
 |---|---|
+| `ABGEBROCHEN: Das ist der Firmenrechner` | Die Batch-Datei wurde auf dem Firmenrechner gestartet. Dort nie starten; Bundle und Batch-Datei mitnehmen und zu Hause starten. Sie bricht ab, wenn der Projektordner `Reisekasse` daneben liegt oder der Rechner an einer Firmen-Domäne angemeldet ist. |
 | `Git ist nicht installiert` | Schritt 2.1 |
 | `… reisekasse.bundle nicht gefunden` | Bundle neben die Batch-Datei legen |
 | `Hochladen abgelehnt` (erstes Mal) | Repository fehlt oder ist nicht leer; anlegen wie in Schritt 2.3, dann neu starten |
