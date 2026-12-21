@@ -132,6 +132,11 @@ input.betrag { font-size: 2rem; font-weight: 600; min-height: 64px; }
   font-weight: 600;
 }
 
+/* Kategorie unter „Wofür?“ */
+button.kategorie-wahl { padding: 0; margin-top: 4px; color: var(--text); text-align: left; }
+button.kategorie-wahl::after { content: " ▾"; color: var(--akzent); }
+.kategorien { margin-bottom: 4px; }
+
 /* Karten und Listen */
 .karte {
   background: var(--flaeche);

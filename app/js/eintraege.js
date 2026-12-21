@@ -46,7 +46,11 @@
  *   betragBasis: number,
  *   bezahltVon: string,
  *   fuerPersonen: string[],
+ *   kategorie?: string,
+ *   kategorieVonHand?: boolean,
  * }} Buchung
+ * Nur Ausgaben haben `kategorie` (Kennung aus `kategorien.js`) und `kategorieVonHand` (selbst gewählt statt automatisch);
+ * ältere Ausgaben haben beides nicht und zählen als „Sonstiges“.
  * `datum` ist ein Kalendertag `JJJJ-MM-TT`, `zeit` die Uhrzeit `SS:MM` oder leer; ältere Buchungen haben kein `zeit`. `betrag` ist in der kleinsten Einheit von `waehrung`,
  * `betragBasis` in der Basiswährung der Reise. `kurs` ist eine Dezimalzahl als Text mit Punkt und sagt,
  * wie viele Einheiten von `waehrung` eine Einheit der Basiswährung kostet („1 EUR = 36.608 THB“); in der Basiswährung „1“ (R2, R3).
@@ -103,6 +107,8 @@ const KALENDERTAG = /^\d{4}-\d{2}-\d{2}$/;
 const UHRZEIT_ODER_LEER = /^(([01]\d|2[0-3]):[0-5]\d)?$/;
 const WAEHRUNG = /^[A-Z]{3}$/;
 const DEZIMAL = /^\d+(\.\d+)?$/;
+/** Nur das Format; eine Kennung, die erst eine spätere Fassung der App kennt, bleibt gültig und zählt als „Sonstiges“. */
+const KATEGORIE = /^[a-z]+$/;
 
 /** @param {unknown} wert @returns {wert is Record<string, unknown>} */
 function istObjekt(wert) {
@@ -174,6 +180,8 @@ export function istBuchung(o) {
     DEZIMAL.test(String(o.kurs)) &&
     Number.isSafeInteger(o.betragBasis) &&
     istText(o.bezahltVon) &&
-    istTextliste(o.fuerPersonen)
+    istTextliste(o.fuerPersonen) &&
+    (o.kategorie === undefined || (istText(o.kategorie) && KATEGORIE.test(String(o.kategorie)))) &&
+    (o.kategorieVonHand === undefined || typeof o.kategorieVonHand === 'boolean')
   );
 }

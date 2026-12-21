@@ -64,6 +64,23 @@ test('Buchung: Uhrzeit darf fehlen (ältere Einträge) oder leer sein, sonst SS:
   for (const zeit of ['24:00', '9:00', 900, null]) assert.ok(!istBuchung({ ...buchung, zeit }), String(zeit));
 });
 
+test('Buchung: Kategorie darf fehlen (ältere Einträge); eine unbekannte Kennung späterer Fassungen bleibt gültig', () => {
+  const buchung = neuerEintrag(
+    { reiseId: 'r', art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 100, waehrung: 'EUR', kurs: '1', betragBasis: 100, bezahltVon: 'a', fuerPersonen: ['a'] },
+    testUmgebung(),
+    GERAET,
+  );
+  assert.ok(istBuchung(buchung), 'ohne Kategorie');
+  assert.ok(istBuchung({ ...buchung, kategorie: 'essen', kategorieVonHand: true }));
+  assert.ok(istBuchung({ ...buchung, kategorie: 'tauchen', kategorieVonHand: false }), 'unbekannte Kennung');
+  for (const kategorie of ['', 'Essen', 'es sen', '<b>', 7, null]) {
+    assert.ok(!istBuchung({ ...buchung, kategorie, kategorieVonHand: false }), String(kategorie));
+  }
+  for (const kategorieVonHand of ['ja', 1, null]) {
+    assert.ok(!istBuchung({ ...buchung, kategorie: 'essen', kategorieVonHand }), String(kategorieVonHand));
+  }
+});
+
 test('Reise: Währungsliste darf fehlen (ältere Reisen), sonst Codes mit leerem oder gültigem Kurs', () => {
   const reise = neuerEintrag({ name: 'Rom', basiswaehrung: 'EUR', personenIds: ['a'] }, testUmgebung(), GERAET);
   assert.ok(istReise(reise));

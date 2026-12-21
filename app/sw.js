@@ -7,7 +7,7 @@
 
 const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
-const VERSION = 'reisekasse-17';
+const VERSION = 'reisekasse-18';
 
 /** Alle Dateien der App. Ein Test prüft, dass die Liste zum Ordner passt. */
 const DATEIEN = [
@@ -27,6 +27,7 @@ const DATEIEN = [
   'js/geld.js',
   'js/datum.js',
   'js/kurse.js',
+  'js/kategorien.js',
   'js/ui/dom.js',
   'js/ui/bausteine.js',
   'js/ui/app.js',

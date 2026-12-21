@@ -7,6 +7,7 @@ import { anteileBerechnen } from '../berechnung.js';
 import { tagKurz } from '../datum.js';
 import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, kursAnzeigen, kursLesen, umrechnen, waehrungen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
+import { KATEGORIEN, kategorie, SONSTIGES } from '../kategorien.js';
 import { KursFehler } from '../kurse.js';
 import { ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
@@ -191,7 +192,59 @@ export function erfassenAnsicht(kontext, parameter) {
     enterKeyHint: 'done',
     placeholder: art === 'zahlung' ? 'Ausgleich' : 'Abendessen',
     value: vorhanden?.beschreibung ?? '',
+    oninput: () => kategorieZeichnen(),
   });
+
+  // Kategorie (5a, 5b): folgt der Beschreibung, bis der Nutzer selbst eine wählt. Nur Ausgaben haben eine.
+  /** Selbst gewählt, beim Bearbeiten auch schon früher; dann überschreibt die App nichts mehr. */
+  let kategorieSelbst = Boolean(vorhanden?.kategorieVonHand && vorhanden.kategorie);
+  let kategorieId = kategorieSelbst ? (vorhanden?.kategorie ?? SONSTIGES) : SONSTIGES;
+  /** Nur eine in diesem Formular getroffene Wahl geht an die Kasse; eine frühere behält die Kasse selbst. */
+  let kategorieNeuGewaehlt = false;
+  let kategorienOffen = false;
+  const kategorieKnopf = h('button', {
+    type: 'button',
+    class: 'link kategorie-wahl',
+    id: 'kategorie',
+    'aria-expanded': 'false',
+    'aria-controls': 'kategorien',
+    onclick: () => kategorienZeigen(!kategorienOffen),
+  });
+  const kategorieListe = h('div', { class: 'chips kategorien', id: 'kategorien', role: 'group', 'aria-label': 'Kategorie', hidden: true });
+
+  /** @param {boolean} offen */
+  function kategorienZeigen(offen) {
+    kategorienOffen = offen;
+    kategorieListe.hidden = !offen;
+    kategorieKnopf.setAttribute('aria-expanded', String(offen));
+    kategorieZeichnen();
+  }
+
+  function kategorieZeichnen() {
+    if (!kategorieSelbst) kategorieId = kasse.kategorieVorschlagen(beschreibung.value);
+    const k = kategorie(kategorieId);
+    kategorieKnopf.replaceChildren(`${k.symbol} ${k.name}`, ...(kategorieSelbst ? [] : [h('span', { class: 'leise' }, ' · automatisch')]));
+    if (!kategorienOffen) return;
+    kategorieListe.replaceChildren(
+      ...KATEGORIEN.map((wahl) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'chip',
+            'aria-pressed': String(wahl.id === k.id),
+            onclick: () => {
+              kategorieId = wahl.id;
+              kategorieSelbst = true;
+              kategorieNeuGewaehlt = true;
+              kategorienZeigen(false);
+            },
+          },
+          `${wahl.symbol} ${wahl.name}`,
+        ),
+      ),
+    );
+  }
   const datum = h('input', {
     id: 'datum',
     type: 'date',
@@ -347,7 +400,10 @@ export function erfassenAnsicht(kontext, parameter) {
             throw f;
           }
           await kasse.buchungSpeichern(
-            { reiseId: reise.id, art, datum: datum.value, zeit: zeit.value, beschreibung: beschreibung.value, betrag: cent, waehrung, kurs: k, bezahltVon, fuerPersonen: [...fuer] },
+            {
+              reiseId: reise.id, art, datum: datum.value, zeit: zeit.value, beschreibung: beschreibung.value, betrag: cent, waehrung, kurs: k, bezahltVon, fuerPersonen: [...fuer],
+              kategorie: kategorieNeuGewaehlt ? kategorieId : undefined,
+            },
             vorhanden?.id,
           );
           kontext.melde('Gespeichert.');
@@ -365,6 +421,8 @@ export function erfassenAnsicht(kontext, parameter) {
     vorschau,
     h('label', { for: 'beschreibung' }, art === 'zahlung' ? 'Notiz (optional)' : 'Wofür?'),
     beschreibung,
+    art === 'zahlung' ? null : kategorieKnopf,
+    art === 'zahlung' ? null : kategorieListe,
     h('label', {}, art === 'zahlung' ? 'Von' : 'Bezahlt von'),
     zahlerChips,
     h(
@@ -397,6 +455,7 @@ export function erfassenAnsicht(kontext, parameter) {
   );
 
   chipsZeichnen();
+  kategorieZeichnen();
   kursLaden();
   if (!vorhanden) queueMicrotask(() => betrag.focus());
   return formular;

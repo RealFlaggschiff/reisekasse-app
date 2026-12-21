@@ -7,6 +7,7 @@ import { ausgabenSumme, ausgleichBerechnen, RechenFehler, saldenBerechnen, saldo
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
 import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
+import { beschreibungVergleichbar, istKategorie, kategorieAusWoertern, SONSTIGES } from './kategorien.js';
 
 /** @typedef {import('./eintraege.js').Person} Person */
 /** @typedef {import('./eintraege.js').Reise} Reise */
@@ -19,8 +20,10 @@ import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
  * Was die Oberfläche zum Speichern einer Buchung angibt; den Basisbetrag rechnet die Kasse aus.
  * Ohne `waehrung` gilt die Basiswährung der Reise; in einer anderen Währung ist `kurs` Pflicht.
  * Ohne `zeit` oder mit leerer `zeit` hat die Buchung keine Uhrzeit.
+ * Mit `kategorie` hat der Nutzer sie selbst gewählt; ohne wählt die Kasse sie aus der Beschreibung,
+ * außer die bearbeitete Ausgabe hat schon eine selbst gewählte. Zahlungen haben keine Kategorie.
  * @typedef {Pick<Buchung, 'reiseId' | 'art' | 'datum' | 'beschreibung' | 'betrag' | 'bezahltVon' | 'fuerPersonen'>
- *   & { zeit?: string, waehrung?: string, kurs?: string }} Entwurf
+ *   & { zeit?: string, waehrung?: string, kurs?: string, kategorie?: string }} Entwurf
  */
 
 /**
@@ -429,9 +432,10 @@ export class Kasse {
    */
   async buchungSpeichern(entwurf, id) {
     const reise = this.reise(entwurf.reiseId);
-    const felder = pruefeEntwurf(entwurf, reise);
-    const buchung = id
-      ? geaendert(this.buchung(id), felder, this.umgebung, this.geraetId)
+    const vorher = id ? this.buchung(id) : undefined;
+    const felder = { ...pruefeEntwurf(entwurf, reise), ...this.kategorieFelder(entwurf, vorher) };
+    const buchung = vorher
+      ? geaendert(vorher, felder, this.umgebung, this.geraetId)
       : neuerEintrag(felder, this.umgebung, this.geraetId);
     await this.buchungAblegen(buchung);
     if (buchung.waehrung !== reise.basiswaehrung && !reise.waehrungen?.some((w) => w.code === buchung.waehrung)) {
@@ -444,6 +448,25 @@ export class Kasse {
       });
     }
     return buchung;
+  }
+
+  /**
+   * Kategorie für eine Beschreibung (5b). Hat der Nutzer dieselbe Beschreibung schon einmal selbst einer Kategorie
+   * zugeordnet, gilt die zuletzt so geänderte, auch aus anderen Reisen; sonst entscheiden die Wörter.
+   * @param {string} beschreibung
+   * @returns {string} Kennung der Kategorie
+   */
+  kategorieVorschlagen(beschreibung) {
+    const gesucht = beschreibungVergleichbar(beschreibung);
+    if (gesucht === '') return SONSTIGES;
+    /** @type {Buchung | undefined} */
+    let frueher;
+    for (const b of this.alleBuchungen.values()) {
+      if (b.deleted || b.art !== 'ausgabe' || !b.kategorieVonHand || !b.kategorie || !istKategorie(b.kategorie)) continue;
+      if (beschreibungVergleichbar(b.beschreibung) !== gesucht) continue;
+      if (!frueher || b.updatedAt > frueher.updatedAt) frueher = b;
+    }
+    return frueher?.kategorie ?? kategorieAusWoertern(beschreibung);
   }
 
   /** @param {string} id */
@@ -532,6 +555,23 @@ export class Kasse {
       bezahltVon: ueberweisung.von,
       fuerPersonen: [ueberweisung.an],
     });
+  }
+
+  /**
+   * Kategorie-Felder einer Ausgabe: selbst gewählt geht vor, eine früher selbst gewählte bleibt, sonst automatisch.
+   * @private
+   * @param {Entwurf} entwurf
+   * @param {Buchung | undefined} vorher Die bisherige Fassung beim Bearbeiten.
+   * @returns {Pick<Buchung, 'kategorie' | 'kategorieVonHand'>}
+   */
+  kategorieFelder(entwurf, vorher) {
+    if (entwurf.art !== 'ausgabe') return {};
+    if (entwurf.kategorie !== undefined) {
+      if (!istKategorie(entwurf.kategorie)) throw new KassenFehler('Die Kategorie ist unbekannt.');
+      return { kategorie: entwurf.kategorie, kategorieVonHand: true };
+    }
+    if (vorher?.kategorieVonHand && vorher.kategorie) return { kategorie: vorher.kategorie, kategorieVonHand: true };
+    return { kategorie: this.kategorieVorschlagen(entwurf.beschreibung), kategorieVonHand: false };
   }
 
   /** @private */

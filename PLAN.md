@@ -6,9 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4, Punkt 4f
+- Aktuell: Stufe 4, Punkt 4f, und Stufe 5 parallel; 5a und 5b sind fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch, dann Handytest nach `ANLEITUNG-Handytest.md`
-- Letzter grüner Stand: 21.12.2026, 264 Tests samt Oberflächentests
+- Danach 5c, sobald die Rückmeldungen vom Handy da sind (Auswertung bringt die meiste neue Oberfläche)
+- Letzter grüner Stand: 21.12.2026, 312 Tests ohne Oberfläche, betroffene Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -240,10 +241,10 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Offline-Start, Erfassen, Fremdwährung und Teilen prüfen
   - Rückmeldungen als neue Punkte aufnehmen
 
-### Stufe 5 – Kategorien und Auswertung ⬜
+### Stufe 5 – Kategorien und Auswertung 🔄
 **Ziel:** Sehen, wofür wie viel ausgegeben wurde, ohne dass das Erfassen länger dauert.
 
-- ⬜ 5a Kategorien festlegen
+- ✅ 5a Kategorien festlegen
   - Feste Liste mit kurzen Namen:
     - 🏨 Unterkunft
     - ✈️ Anreise
@@ -267,7 +268,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (21.12.2026):* Feste Liste, eigene Kategorien stehen als Idee unter „Offen“. Grund: einfach vor vollständig.
   - *Entschieden (21.12.2026):* Anreise (Flug, Bahn, Fernbus, Fähre) und Transport vor Ort getrennt.
     Grund: Die Anreise ist auf Reisen oft der größte Einzelposten.
-- ⬜ 5b Kategorie automatisch wählen
+  - *Festgelegt (21.12.2026):* Eine unbekannte Kennung (aus einer späteren Fassung der App) bleibt gültig und zählt als „Sonstiges“.
+  - *Festgelegt (21.12.2026):* Eine ältere Ausgabe ohne Kategorie bekommt beim Bearbeiten eine automatische.
+- ✅ 5b Kategorie automatisch wählen
   - Beim Tippen der Beschreibung wählt die App die Kategorie selbst
   - Wortliste je Kategorie, deutsch und mit gängigen englischen Wörtern, z. B. „Hütte“ → Unterkunft, „Skipass“ → Aktivitäten
   - Frühere Ausgaben gehen vor: Wurde eine Beschreibung schon einmal einer Kategorie zugeordnet, gilt diese
@@ -276,6 +279,12 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Ohne Treffer bleibt „Sonstiges“
   - Alles auf dem Gerät, ohne Internet und ohne KI-Dienst; die CSP bleibt unverändert
   - Groß- und Kleinschreibung, Umlaute, Tippfehler am Wortende und mehrere Treffer testen
+  - *Festgelegt (21.12.2026):* Bei mehreren Treffern zählt das erste Wort mit Treffer, in einem Wort das längste Suchwort
+    („Taxi zum Flughafen“ → Transport, „Seilbahn“ → Aktivitäten statt Anreise).
+  - *Festgelegt (21.12.2026):* Suchwörter bis drei Buchstaben zählen nur als ganzes Wort; ab fünf Buchstaben darf der letzte
+    Buchstabe fehlen oder falsch sein. Umlaute gelten in jeder Schreibweise („Hütte“, „Huette“, „Hutte“).
+  - *Festgelegt (21.12.2026):* Frühere Ausgaben zählen nur, wenn die Kategorie selbst gewählt wurde, bei gleicher Beschreibung
+    (Schreibweise egal), über alle Reisen; die zuletzt geänderte gewinnt.
 - ⬜ 5c Auswertung
   - Neuer Bereich „Auswertung“ in der unteren Leiste
   - Je Kategorie Summe, Anteil in Prozent und Balken, die teuerste oben

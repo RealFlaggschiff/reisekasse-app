@@ -66,6 +66,7 @@ test('Zahlungen stehen in der Liste, zählen aber nicht zur Gesamtsumme', async 
 
   await seite.tippe('#ausgaben .buchung.zahlung');
   await seite.warteAufText('h1', 'Zahlung bearbeiten');
+  assert.equal(await seite.werte('document.querySelector("#kategorie") === null'), true, 'Zahlungen haben keine Kategorie');
   await chipTippen(seite, '#fuer', 'Carla');
   await seite.warte('[...document.querySelectorAll("#fuer .chip[aria-pressed=true]")].length === 1');
   await seite.tippe('.kopf .link');
