@@ -4,7 +4,7 @@
  * Kennt weder Oberfläche noch IndexedDB direkt, damit Tests sie mit einem Speicher im Arbeitsspeicher prüfen können.
  */
 import { ausgabenSumme, ausgleichBerechnen, saldenBerechnen } from './berechnung.js';
-import { heute, istKalendertag } from './datum.js';
+import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
 import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
 
@@ -17,8 +17,9 @@ import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
 /**
  * Was die Oberfläche zum Speichern einer Buchung angibt; den Basisbetrag rechnet die Kasse aus.
  * Ohne `waehrung` gilt die Basiswährung der Reise; in einer anderen Währung ist `kurs` Pflicht.
+ * Ohne `zeit` oder mit leerer `zeit` hat die Buchung keine Uhrzeit.
  * @typedef {Pick<Buchung, 'reiseId' | 'art' | 'datum' | 'beschreibung' | 'betrag' | 'bezahltVon' | 'fuerPersonen'>
- *   & { waehrung?: string, kurs?: string }} Entwurf
+ *   & { zeit?: string, waehrung?: string, kurs?: string }} Entwurf
  */
 
 /**
@@ -328,14 +329,15 @@ export class Kasse {
   }
 
   /**
-   * Nicht gelöschte Buchungen der Reise, neuester Tag zuerst, am selben Tag zuletzt erfasste zuerst.
+   * Nicht gelöschte Buchungen der Reise, neuester Tag zuerst, am selben Tag die späteste Uhrzeit zuerst;
+   * ohne Uhrzeit darunter. Bei gleicher Uhrzeit die zuletzt erfasste zuerst.
    * @param {string} reiseId
    * @returns {Buchung[]}
    */
   buchungenDerReise(reiseId) {
     return [...this.alleBuchungen.values()]
       .filter((b) => b.reiseId === reiseId && !b.deleted)
-      .sort((a, b) => vergleiche(b.datum, a.datum) || vergleiche(b.createdAt, a.createdAt));
+      .sort((a, b) => vergleiche(b.datum, a.datum) || vergleiche(b.zeit ?? '', a.zeit ?? '') || vergleiche(b.createdAt, a.createdAt));
   }
 
   /**
@@ -377,7 +379,7 @@ export class Kasse {
   }
 
   /**
-   * Vorbelegung für eine neue Ausgabe (R9): heute, alle Personen und als Zahler zuerst der zuletzt Zahlende,
+   * Vorbelegung für eine neue Ausgabe (R9): heute und jetzt, alle Personen und als Zahler zuerst der zuletzt Zahlende,
    * sonst „ich bin“, sonst die erste Person.
    * @param {string} reiseId
    * @param {Date} jetzt
@@ -388,7 +390,7 @@ export class Kasse {
     const bezahltVon =
       (zuletzt && reise.personenIds.includes(zuletzt) ? zuletzt : undefined) ?? this.ichBin(reiseId)?.id ?? reise.personenIds[0] ?? '';
     const waehrung = this.einstellungen.zuletztWaehrung[reiseId] ?? reise.basiswaehrung;
-    return { bezahltVon, fuerPersonen: [...reise.personenIds], datum: heute(jetzt), waehrung };
+    return { bezahltVon, fuerPersonen: [...reise.personenIds], datum: heute(jetzt), zeit: uhrzeit(jetzt), waehrung };
   }
 
   /**
@@ -426,7 +428,7 @@ export class Kasse {
   }
 
   /**
-   * Hält eine vorgeschlagene Überweisung als Zahlung von heute fest (R7).
+   * Hält eine vorgeschlagene Überweisung als Zahlung von jetzt fest (R7).
    * @param {string} reiseId
    * @param {import('./berechnung.js').Ueberweisung} ueberweisung
    * @param {Date} jetzt
@@ -436,6 +438,7 @@ export class Kasse {
       reiseId,
       art: 'zahlung',
       datum: heute(jetzt),
+      zeit: uhrzeit(jetzt),
       beschreibung: '',
       betrag: ueberweisung.betrag,
       bezahltVon: ueberweisung.von,
@@ -543,6 +546,8 @@ function pruefeEntwurf(e, reise) {
   if (!Number.isSafeInteger(e.betrag)) throw new KassenFehler('Der Betrag ist ungültig.');
   if (e.betrag <= 0) throw new KassenFehler('Der Betrag muss größer als 0 sein.');
   if (!istKalendertag(e.datum)) throw new KassenFehler('Das Datum ist ungültig.');
+  const zeit = e.zeit ?? '';
+  if (zeit !== '' && !istUhrzeit(zeit)) throw new KassenFehler('Die Uhrzeit ist ungültig.');
   const beschreibung = e.beschreibung.replace(/\s+/g, ' ').trim();
   if (beschreibung.length > 100) throw new KassenFehler('Die Beschreibung ist zu lang (höchstens 100 Zeichen).');
   if (!reise.personenIds.includes(e.bezahltVon)) throw new KassenFehler('Wer bezahlt hat, gehört nicht zur Reise.');
@@ -561,6 +566,7 @@ function pruefeEntwurf(e, reise) {
     reiseId: reise.id,
     art: e.art,
     datum: e.datum,
+    zeit,
     beschreibung,
     betrag: e.betrag,
     waehrung,

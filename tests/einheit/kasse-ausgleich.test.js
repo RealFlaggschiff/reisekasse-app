@@ -27,5 +27,5 @@ test('Abrechnung: Salden, Vorschläge und „als bezahlt erfassen“ bis alle qu
   assert.equal(nachher.summe, 3000, 'Zahlungen zählen nicht als Ausgaben');
   const zahlungen = kasse.buchungenDerReise(reise.id).filter((b) => b.art === 'zahlung');
   assert.equal(zahlungen.length, 2);
-  assert.ok(zahlungen.every((z) => z.datum === '2026-12-20'));
+  assert.ok(zahlungen.every((z) => z.datum === '2026-12-20' && z.zeit === '18:00'));
 });

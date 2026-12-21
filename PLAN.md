@@ -6,7 +6,7 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4, Punkt 4c
+- Aktuell: Stufe 4, Punkt 4d
 - Nächster Schritt: Rückmeldungen aus dem Klicktest umsetzen (4b bis 4e), danach Hochladen und Handytest
 - Letzter grüner Stand: 20.12.2026, 242 Tests samt Oberflächentests
 
@@ -203,11 +203,13 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Die App startet weiter in der zuletzt genutzten Reise; die Reisenliste in den Einstellungen fällt weg
   - *Rückmeldung (21.12.2026):* aus dem ersten Klicktest im Browser
   - *Festgelegt (21.12.2026):* Die Auswahlliste zum Wechseln der Reise im Kopf der Ausgaben fällt weg; gewechselt wird nur über die Übersicht.
-- ⬜ 4c Uhrzeit bei Ausgaben
+- ✅ 4c Uhrzeit bei Ausgaben
   - Feld „Uhrzeit“ neben dem Datum, vorbelegt mit jetzt, änderbar
   - Innerhalb eines Tages nach Uhrzeit sortieren, die neueste oben, Uhrzeit klein in der Liste
   - Alte Ausgaben ohne Uhrzeit bleiben in ihrer bisherigen Reihenfolge
   - *Rückmeldung (21.12.2026):* aus dem ersten Klicktest im Browser
+  - *Festgelegt (21.12.2026):* Die Uhrzeit ist freiwillig; Einträge ohne Uhrzeit stehen am selben Tag unter denen mit Uhrzeit.
+    „Als bezahlt erfassen“ trägt die aktuelle Uhrzeit ein.
 - ⬜ 4d Währungen je Reise
   - In den Einstellungen der Reise weitere Währungen neben der Basiswährung festlegen
   - Je Währung optional ein fester Kurs für die ganze Reise, sonst gilt der Tageskurs

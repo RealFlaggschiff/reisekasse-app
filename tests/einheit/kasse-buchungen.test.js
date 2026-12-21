@@ -75,6 +75,45 @@ describe('Ausgaben speichern', () => {
     assert.deepEqual(kasse.buchungenDerReise(reise.id).map((b) => b.beschreibung), ['d', 'b', 'a', 'c']);
   });
 
+  test('Liste: am selben Tag nach Uhrzeit, die neueste oben; ohne Uhrzeit darunter, zuletzt erfasste zuerst', async () => {
+    const { kasse, umgebung, reise, anna } = await kasseMitReise();
+    /** @param {string} beschreibung @param {string} datum @param {string} [zeit] */
+    const neu = async (beschreibung, datum, zeit) => {
+      umgebung.weiter(1000);
+      await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum, zeit, beschreibung, betrag: 100, bezahltVon: anna, fuerPersonen: [anna] });
+    };
+    await neu('a', '2026-12-20', '09:15');
+    await neu('b', '2026-12-20', '18:00');
+    await neu('c', '2026-12-20');
+    await neu('d', '2026-12-20');
+    await neu('e', '2026-12-21', '07:00');
+    await neu('f', '2026-12-20', '18:00');
+    await neu('g', '2026-12-20', '00:00');
+    assert.deepEqual(kasse.buchungenDerReise(reise.id).map((b) => b.beschreibung), ['e', 'f', 'b', 'a', 'g', 'd', 'c']);
+  });
+
+  test('Uhrzeit wird gespeichert, ist freiwillig und lässt sich beim Bearbeiten wieder entfernen', async () => {
+    const { db, kasse, reise, anna } = await kasseMitReise();
+    const entwurf = { reiseId: reise.id, art: /** @type {const} */ ('ausgabe'), datum: '2026-12-20', beschreibung: '', betrag: 100, bezahltVon: anna, fuerPersonen: [anna] };
+    const mit = await kasse.buchungSpeichern({ ...entwurf, zeit: '23:59' });
+    assert.equal(mit.zeit, '23:59');
+    assert.equal(/** @type {any} */ (db.daten.buchungen.get(mit.id)).zeit, '23:59');
+    const ohne = await kasse.buchungSpeichern({ ...entwurf, zeit: '' }, mit.id);
+    assert.equal(ohne.zeit, '');
+    assert.equal((await kasse.buchungSpeichern(entwurf)).zeit, '');
+  });
+
+  test('ungültige Uhrzeiten werden abgelehnt', async () => {
+    const { kasse, reise, anna } = await kasseMitReise();
+    for (const zeit of ['7:05', '24:00', '12:60', '12:5', 'ab:cd', '12:00:00']) {
+      await assert.rejects(
+        kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', zeit, beschreibung: '', betrag: 100, bezahltVon: anna, fuerPersonen: [anna] }),
+        (f) => f instanceof KassenFehler && /Uhrzeit ist ungültig/.test(f.message),
+        zeit,
+      );
+    }
+  });
+
   test('Person mit Ausgaben lässt sich nicht aus der Reise entfernen', async () => {
     const { kasse, reise, anna, ben } = await kasseMitReise();
     await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 100, bezahltVon: anna, fuerPersonen: [ben] });
@@ -122,7 +161,7 @@ describe('Vorbelegung', () => {
   test('heute, alle Personen und zuerst „ich bin“, dann der zuletzt Zahlende', async () => {
     const { db, kasse, reise, anna, ben, carla } = await kasseMitReise();
     const jetzt = new Date(2026, 11, 20, 12, 0);
-    assert.deepEqual(kasse.vorbelegung(reise.id, jetzt), { bezahltVon: anna, fuerPersonen: [anna, ben, carla], datum: '2026-12-20', waehrung: 'EUR' });
+    assert.deepEqual(kasse.vorbelegung(reise.id, jetzt), { bezahltVon: anna, fuerPersonen: [anna, ben, carla], datum: '2026-12-20', zeit: '12:00', waehrung: 'EUR' });
     await kasse.ichBinSetzen(reise.id, carla);
     assert.equal(kasse.vorbelegung(reise.id, jetzt).bezahltVon, carla);
     await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 100, bezahltVon: ben, fuerPersonen: [anna] });

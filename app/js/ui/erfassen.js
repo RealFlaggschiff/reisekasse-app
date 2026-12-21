@@ -187,6 +187,7 @@ export function erfassenAnsicht(kontext, parameter) {
       if (!vonHand && waehrung !== code) kursLaden();
     },
   });
+  const zeit = h('input', { id: 'zeit', type: 'time', value: vorhanden ? (vorhanden.zeit ?? '') : vorbelegung.zeit });
   const zahlerChips = h('div', { class: 'chips', id: 'bezahlt-von', role: 'group', 'aria-label': art === 'zahlung' ? 'Von' : 'Bezahlt von' });
   const fuerChips = h('div', { class: 'chips', id: 'fuer', role: 'group', 'aria-label': art === 'zahlung' ? 'An' : 'Für wen' });
   const vorschau = h('p', { class: 'leise', id: 'vorschau', 'aria-live': 'polite' });
@@ -332,7 +333,7 @@ export function erfassenAnsicht(kontext, parameter) {
             throw f;
           }
           await kasse.buchungSpeichern(
-            { reiseId: reise.id, art, datum: datum.value, beschreibung: beschreibung.value, betrag: cent, waehrung, kurs: k, bezahltVon, fuerPersonen: [...fuer] },
+            { reiseId: reise.id, art, datum: datum.value, zeit: zeit.value, beschreibung: beschreibung.value, betrag: cent, waehrung, kurs: k, bezahltVon, fuerPersonen: [...fuer] },
             vorhanden?.id,
           );
           kontext.melde('Gespeichert.');
@@ -366,8 +367,12 @@ export function erfassenAnsicht(kontext, parameter) {
           ),
     ),
     fuerChips,
-    h('label', { for: 'datum' }, 'Datum'),
-    datum,
+    h(
+      'div',
+      { class: 'zeile datum-zeit' },
+      h('div', {}, h('label', { for: 'datum' }, 'Datum'), datum),
+      h('div', { class: 'zeit-feld' }, h('label', { for: 'zeit' }, 'Uhrzeit'), zeit),
+    ),
     fehler,
     h(
       'div',

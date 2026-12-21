@@ -30,7 +30,7 @@ after(async () => {
   await server?.schliessen();
 });
 
-const ZEILEN = '[...document.querySelectorAll("#ausgaben .buchung")].map((e) => e.innerText.replace(/\\s+/g, " ").trim())';
+const ZEILEN = '[...document.querySelectorAll("#ausgaben .buchung")].map((e) => e.innerText.replace(/\\s+/g, " ").replace(/\\b\\d{2}:\\d{2} · /, "").trim())';
 
 test('Fremdwährung: Kurs wird geholt, angezeigt und umgerechnet gespeichert', async () => {
   const { seite } = edge;

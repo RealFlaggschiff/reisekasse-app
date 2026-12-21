@@ -21,7 +21,8 @@ after(async () => {
   await server?.schliessen();
 });
 
-const BUCHUNGEN = '[...document.querySelectorAll("#ausgaben .buchung")].map((e) => e.innerText.replace(/\\s+/g, " ").trim())';
+/** Zeilen der Liste ohne die Uhrzeit, die vom Zeitpunkt des Testlaufs abhängt. */
+const BUCHUNGEN = '[...document.querySelectorAll("#ausgaben .buchung")].map((e) => e.innerText.replace(/\\s+/g, " ").replace(/\\b\\d{2}:\\d{2} · /, "").trim())';
 
 test('neue Ausgabe: Betrag hat den Fokus, alles andere ist vorbelegt, Vorschau zeigt die Anteile', async () => {
   const { seite } = edge;
@@ -30,6 +31,7 @@ test('neue Ausgabe: Betrag hat den Fokus, alles andere ist vorbelegt, Vorschau z
   assert.deepEqual(await gewaehlt(seite, '#bezahlt-von'), ['Anna']);
   assert.deepEqual(await gewaehlt(seite, '#fuer'), ['Anna', 'Ben', 'Carla']);
   assert.match(await seite.werte('document.querySelector("#datum").value'), /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(await seite.werte('document.querySelector("#zeit").value'), /^\d{2}:\d{2}$/);
 
   await seite.fuelle('#betrag', '10');
   assert.equal(await seite.text('#vorschau'), 'Je Person 3,33 € (Anna 3,34 €)');
@@ -96,5 +98,25 @@ test('bearbeiten und löschen mit Rückfrage', async () => {
   assert.match(await seite.text('.meldung'), /gelöscht/);
   assert.equal(await seite.text('#gesamt'), '10,00 €');
   assert.ok(await seite.werte('document.documentElement.scrollWidth <= innerWidth'));
+  assert.deepEqual(seite.konsolenfehler, []);
+});
+
+test('Uhrzeit: in der Liste sichtbar, frühere Uhrzeit am selben Tag steht weiter unten', async () => {
+  const { seite } = edge;
+  await seite.tippe('#neue-ausgabe');
+  await seite.fuelle('#betrag', '4');
+  await seite.fuelle('#beschreibung', 'Frühstück');
+  await seite.werte('(() => { const z = document.querySelector("#zeit"); z.value = "00:01"; z.dispatchEvent(new Event("change")); })()');
+  await seite.tippe('#speichern');
+  await seite.warte(`${BUCHUNGEN}.length === 2`);
+  const zeilen = await seite.werte('[...document.querySelectorAll("#ausgaben .buchung")].map((e) => e.innerText.replace(/\\s+/g, " ").trim())');
+  assert.equal(zeilen.at(-1), 'Frühstück 00:01 · Ben · für alle 4,00 €');
+  assert.match(zeilen[0] ?? '', /^Abendessen \d{2}:\d{2} · Anna/);
+
+  await seite.tippe('#ausgaben li:last-child .buchung');
+  await seite.warteAufText('h1', 'Ausgabe bearbeiten');
+  assert.equal(await seite.werte('document.querySelector("#zeit").value'), '00:01');
+  await seite.tippe('.kopf .link');
+  await seite.warteAufElement('#neue-ausgabe');
   assert.deepEqual(seite.konsolenfehler, []);
 });

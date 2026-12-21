@@ -40,10 +40,12 @@ export function ausgabenAnsicht(kontext) {
       eintraege.map((b) => {
         const fuerAlle = b.fuerPersonen.length === reise.personenIds.length;
         const titel = b.art === 'zahlung' ? 'Zahlung' : b.beschreibung || 'Ohne Beschreibung';
+        const uhrzeit = b.zeit ? `${b.zeit} · ` : '';
         const unterzeile =
-          b.art === 'zahlung'
+          uhrzeit +
+          (b.art === 'zahlung'
             ? `${name(b.bezahltVon)} → ${b.fuerPersonen.map(name).join(', ')}${b.beschreibung ? ` · ${b.beschreibung}` : ''}`
-            : `${name(b.bezahltVon)} · ${fuerAlle ? 'für alle' : `für ${b.fuerPersonen.map(name).join(', ')}`}`;
+            : `${name(b.bezahltVon)} · ${fuerAlle ? 'für alle' : `für ${b.fuerPersonen.map(name).join(', ')}`}`);
         return h(
           'li',
           {},

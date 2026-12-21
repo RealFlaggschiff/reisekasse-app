@@ -1,7 +1,7 @@
 // @ts-check
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { geaendert, geloescht, neuerEintrag } from '../../app/js/eintraege.js';
+import { geaendert, geloescht, istBuchung, neuerEintrag } from '../../app/js/eintraege.js';
 import { testUmgebung } from './hilfen.js';
 
 const GERAET = 'geraet-a';
@@ -50,4 +50,16 @@ test('Änderung darf Kopffelder nicht überschreiben', () => {
   const neu = geaendert(original, /** @type {any} */ ({ id: 'fremd', createdAt: '1999-01-01T00:00:00.000Z' }), umgebung, GERAET);
   assert.equal(neu.id, original.id);
   assert.equal(neu.createdAt, original.createdAt);
+});
+
+test('Buchung: Uhrzeit darf fehlen (ältere Einträge) oder leer sein, sonst SS:MM', () => {
+  const umgebung = testUmgebung();
+  const buchung = neuerEintrag(
+    { reiseId: 'r', art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 100, waehrung: 'EUR', kurs: '1', betragBasis: 100, bezahltVon: 'a', fuerPersonen: ['a'] },
+    umgebung,
+    GERAET,
+  );
+  assert.ok(istBuchung(buchung), 'ohne Uhrzeit');
+  for (const zeit of ['', '00:00', '23:59']) assert.ok(istBuchung({ ...buchung, zeit }), zeit);
+  for (const zeit of ['24:00', '9:00', 900, null]) assert.ok(!istBuchung({ ...buchung, zeit }), String(zeit));
 });

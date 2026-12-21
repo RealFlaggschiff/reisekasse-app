@@ -80,3 +80,19 @@ export function zeitraumAnzeigen(von, bis) {
   const monat = a.monat === b.monat ? '' : `${zweistellig(a.monat)}.`;
   return `${zweistellig(a.tagImMonat)}.${monat}–${tagKurz(bis)}`;
 }
+
+/**
+ * Uhrzeit `SS:MM` in der Ortszeit, z. B. als Vorbelegung beim Erfassen.
+ * @param {Date} jetzt
+ */
+export function uhrzeit(jetzt) {
+  return `${zweistellig(jetzt.getHours())}:${zweistellig(jetzt.getMinutes())}`;
+}
+
+/**
+ * Prüft eine Uhrzeit `SS:MM` von 00:00 bis 23:59.
+ * @param {string} text
+ */
+export function istUhrzeit(text) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(text);
+}

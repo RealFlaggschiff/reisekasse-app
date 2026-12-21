@@ -31,6 +31,7 @@
  *   reiseId: string,
  *   art: 'ausgabe' | 'zahlung',
  *   datum: string,
+ *   zeit?: string,
  *   beschreibung: string,
  *   betrag: number,
  *   waehrung: string,
@@ -39,7 +40,7 @@
  *   bezahltVon: string,
  *   fuerPersonen: string[],
  * }} Buchung
- * `datum` ist ein Kalendertag `JJJJ-MM-TT`. `betrag` ist in der kleinsten Einheit von `waehrung`,
+ * `datum` ist ein Kalendertag `JJJJ-MM-TT`, `zeit` die Uhrzeit `SS:MM` oder leer; ältere Buchungen haben kein `zeit`. `betrag` ist in der kleinsten Einheit von `waehrung`,
  * `betragBasis` in der Basiswährung der Reise. `kurs` ist eine Dezimalzahl als Text mit Punkt und sagt,
  * wie viele Einheiten von `waehrung` eine Einheit der Basiswährung kostet („1 EUR = 36.608 THB“); in der Basiswährung „1“ (R2, R3).
  */
@@ -92,6 +93,7 @@ export function geloescht(eintrag, umgebung, geraetId) {
 
 const ISO_ZEIT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
 const KALENDERTAG = /^\d{4}-\d{2}-\d{2}$/;
+const UHRZEIT_ODER_LEER = /^(([01]\d|2[0-3]):[0-5]\d)?$/;
 const WAEHRUNG = /^[A-Z]{3}$/;
 const DEZIMAL = /^\d+(\.\d+)?$/;
 
@@ -150,6 +152,7 @@ export function istBuchung(o) {
     (o.art === 'ausgabe' || o.art === 'zahlung') &&
     istText(o.datum) &&
     KALENDERTAG.test(String(o.datum)) &&
+    (o.zeit === undefined || (istText(o.zeit) && UHRZEIT_ODER_LEER.test(String(o.zeit)))) &&
     istText(o.beschreibung) &&
     Number.isSafeInteger(o.betrag) &&
     istText(o.waehrung) &&
