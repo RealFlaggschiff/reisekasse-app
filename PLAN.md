@@ -6,8 +6,9 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4, Punkt 4f, und Stufe 5 parallel; 5a und 5b sind fertig
-- Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch, dann Handytest nach `ANLEITUNG-Handytest.md`
+- Aktuell: Stufe 4 und Stufe 5 parallel; 5a und 5b sind fertig
+- Nächster Schritt: 4f Einfache Sicherung, dann lädt der Nutzer nach `ANLEITUNG-Hochladen.md` hoch
+  und testet nach `ANLEITUNG-Handytest.md` (4g)
 - Danach 5c, sobald die Rückmeldungen vom Handy da sind (Auswertung bringt die meiste neue Oberfläche)
 - Letzter grüner Stand: 21.12.2026, 312 Tests ohne Oberfläche, betroffene Oberflächentests grün
 
@@ -38,7 +39,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Bundle für den Privatrechner: `npm run bundle` (legt `reisekasse.bundle` und `reisekasse-hochladen.bat` neben den Projektordner)
 - Stand von zu Hause zurückholen: `reisekasse-zurueck.bundle` neben den Projektordner legen, dann `npm run zurueck`
 - Anleitungen: `ANLEITUNG-Hochladen.md` (Bundle, Batch-Datei, GitHub Pages), `ANLEITUNG-Handytest.md` (Installieren, Prüfliste);
-  in Stufe 7 kommt eine für Token und Passphrase
+  in Stufe 8 kommt eine für Token und Passphrase
 - Die App liegt nach dem Hochladen unter https://realflaggschiff.github.io/reisekasse-app/
 
 ## Projektregeln
@@ -235,10 +236,21 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (21.12.2026):* „Mit allen Ausgaben“ ersetzt die Listen „Ausgaben“ und „Zahlungen“ durch die Rechnung je Person;
     jede Ausgabe steht dort beim Zahler und bei allen, die sie verbraucht haben. Personen ohne Posten fallen weg.
   - *Festgelegt (21.12.2026):* Antippen eines Postens auf „Saldo von …“ öffnet die Buchung zum Bearbeiten.
-- ⬜ 4f Installation und Test auf den Handys
+- ⬜ 4f Einfache Sicherung
+  - In den Einstellungen „Sicherung speichern“: alle Reisen, Personen und Buchungen in einer Datei
+  - Am Handy über den Teilen-Dialog, z. B. in „Dateien“ oder per Mail an sich selbst, am Rechner als Download
+  - Vorher Hinweis, dass die Datei unverschlüsselt ist
+  - „Sicherung einlesen“: Datei wählen, prüfen, Zusammenfassung zeigen, dann übernehmen
+  - Beim Einlesen nach `id` zusammenführen, das neuere `updatedAt` gewinnt, nichts wird gelöscht
+  - Geräte-Einstellungen wie „Ich bin“ und Kurse bleiben draußen
+  - Kaputte oder fremde Dateien verständlich ablehnen
+  - Leeres Gerät, gleiche Datei zweimal, ältere und neuere Stände sowie kaputte Dateien testen
+  - *Entschieden (21.12.2026):* Vorerst unverschlüsselt, nur auf Knopfdruck und mit Hinweis; als Ausnahme in der
+    Sicherheitsregel. Grund: Echte Daten sollen ab dem ersten Handytest gesichert sein, Verschlüsselung kommt erst in Stufe 8.
+- ⬜ 4g Installation und Test auf den Handys
   - iPhone über Safari „Zum Home-Bildschirm“ installieren
   - Android über Chrome „App installieren“
-  - Offline-Start, Erfassen, Fremdwährung und Teilen prüfen
+  - Offline-Start, Erfassen, Fremdwährung, Teilen und Sicherung prüfen
   - Rückmeldungen als neue Punkte aufnehmen
 
 ### Stufe 5 – Kategorien und Auswertung 🔄
@@ -264,7 +276,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Jede Ausgabe bekommt ein Feld für die Kategorie, gespeichert als feste Kennung, nicht als Anzeigename
   - Ältere Ausgaben ohne Kategorie zählen als „Sonstiges“
   - Zahlungen haben keine Kategorie
-  - Jede Ausgabe merkt sich, ob die Kategorie automatisch oder selbst gewählt wurde (für 6c)
+  - Jede Ausgabe merkt sich, ob die Kategorie automatisch oder selbst gewählt wurde (für 7c)
   - *Entschieden (21.12.2026):* Feste Liste, eigene Kategorien stehen als Idee unter „Offen“. Grund: einfach vor vollständig.
   - *Entschieden (21.12.2026):* Anreise (Flug, Bahn, Fernbus, Fähre) und Transport vor Ort getrennt.
     Grund: Die Anreise ist auf Reisen oft der größte Einzelposten.
@@ -300,13 +312,34 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - „Mit allen Ausgaben“ bekommt einen Abschnitt „Nach Kategorien“ mit den Summen
   - *Rückmeldung (21.12.2026):* Kategorien und Auswertung kamen als Idee des Nutzers nach dem Klicktest
 
-### Stufe 6 – CSV-Import ⬜
+### Stufe 6 – Reise abschließen, Rückgängig und Suche ⬜
+**Ziel:** Fertige Reisen erkennen, Versehen beim Löschen zurücknehmen und Ausgaben schnell finden.
+
+- ⬜ 6a Reise abschließen
+  - In der Übersicht je Reise ein Status-Schild: „Läuft“, „Ausgeglichen“ (alle Salden auf 0) oder „Abgeschlossen“
+  - „Reise abschließen“ im Saldo und in den Einstellungen der Reise, bei offenen Salden mit Rückfrage
+  - Abgeschlossene Reisen lassen sich ansehen und teilen, aber nicht mehr ändern
+  - „Wieder öffnen“ hebt den Abschluss auf
+  - Der Abschluss gehört zur Reise und wird später mit abgeglichen
+  - *Entschieden (21.12.2026):* Status-Schild statt Stempel (Variante B). Grund: zeigt auch „Ausgeglichen“.
+- ⬜ 6b Rückgängig nach dem Löschen
+  - Nach dem Löschen einer Buchung einige Sekunden „Gelöscht · Rückgängig“ zeigen
+  - Rückgängig hebt die Löschmarkierung auf (R8), die Buchung ist unverändert zurück
+  - Aussehen vor dem Bauen als Bild zeigen
+- ⬜ 6c Suche in der Ausgabenliste
+  - Suchfeld in der Ausgabenliste der Reise
+  - Sucht in Beschreibung, Betrag, Personen und Kategorie
+  - Schreibweise und Umlaute egal, wie bei den Kategorien
+  - Treffer nach Tagen wie in der Liste, mit Summe der Treffer
+  - Aussehen vor dem Bauen als Bild zeigen
+
+### Stufe 7 – CSV-Import ⬜
 **Ziel:** Alte Reisen und fremde Listen übernehmen, nur lokal verarbeitet.
 
-- ⬜ 6a Format der alten App klären
+- ⬜ 7a Format der alten App klären
   - Vor Beginn nachfragen: Der Nutzer legt eine erfundene Beispielreise an und gibt die Exportdatei (CSV oder HTML)
   - Spalten, Datumsformat und Darstellung von Ausgleichszahlungen festhalten
-- ⬜ 6b Import-Assistent
+- ⬜ 7b Import-Assistent
   - Datei wählen und die ersten Zeilen zeigen
   - Spalten zuordnen: Datum, Uhrzeit, Betrag, Währung, Beschreibung, Kategorie, bezahlt von, für wen
   - Datumsformat und Dezimaltrennzeichen wählen
@@ -316,9 +349,10 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Duplikate erkennen
   - Kaputte Zeilen überspringen und melden
   - Zusammenfassung zeigen, dann importieren
+  - Am Ende auf Wunsch die Reise gleich abschließen (6a)
   - Nur mit erfundenen Testdaten testen
   - *Zu entscheiden:* Kurs bei importierten Fremdwährungen aus der Datei, abrufen oder von Hand?
-- ⬜ 6c Reisen nachkategorisieren
+- ⬜ 7c Reisen nachkategorisieren
   - Gleich beim Import: am Ende des Assistenten „Jetzt Kategorien prüfen“ oder „Später“
   - Später jederzeit: „Kategorien prüfen“ in der Auswertung jeder Reise, auch für Reisen von vor Stufe 5
   - Gezeigt werden Ausgaben ohne Kategorie und solche, deren Kategorie automatisch gewählt wurde
@@ -328,17 +362,17 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Fortschritt bleibt erhalten, wenn man zwischendurch aufhört
   - *Wunsch des Nutzers (21.12.2026):* alte Reisen gleich beim Import oder später nachkategorisieren
 
-### Stufe 7 – Verschlüsselung und Abgleich ⬜
+### Stufe 8 – Verschlüsselung und Abgleich ⬜
 **Ziel:** Mehrere Geräte erfassen in derselben Reise, ohne gleichzeitig online sein zu müssen.
 
-- ⬜ 7a Verschlüsselung
+- ⬜ 8a Verschlüsselung
   - Schlüssel mit PBKDF2-SHA-256 und mindestens 600.000 Runden ableiten, Salt aus der Metadatei
   - Mit AES-256-GCM und neuer zufälliger IV je Vorgang verschlüsseln
   - Schlüssel nicht exportierbar in IndexedDB ablegen, Passphrase nur einmal je Gerät eingeben
   - Dateiformat mit Versionsfeld festlegen
   - Auf dem iPhone prüfen, ob der Schlüssel erhalten bleibt und wie lange die Ableitung dauert
   - Hin und zurück, falsche Passphrase und beschädigte Datei testen
-- ⬜ 7b Abgleich über GitHub
+- ⬜ 8b Abgleich über GitHub
   - Jedes Gerät schreibt nur seine eigene Datei
   - Metadatei mit Salt und Formatversion vom ersten Gerät anlegen
   - Alle Dateien laden, entschlüsseln und nach `id` zusammenführen
@@ -350,42 +384,45 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - CSP um die GitHub-API erweitern
   - Zwei Geräte offline geändert, drei Geräte, Löschen gegen Bearbeiten und veraltetes `sha` testen
   - *Zu entscheiden:* Abgleich je Reise oder für alle Reisen gemeinsam (siehe „Offen“)
-- ⬜ 7c Einrichtung in den Einstellungen
+- ⬜ 8c Einrichtung in den Einstellungen
   - Token und Passphrase eingeben
   - Vor Ablauf des Tokens rechtzeitig warnen
   - Deutlich hinweisen: Passphrase vergessen heißt Daten auf GitHub verloren
   - Anleitung für Token und Daten-Repository schreiben
 
-### Stufe 8 – Backup, Export und App-Sperre ⬜
+### Stufe 9 – Backup, Export und App-Sperre ⬜
 **Ziel:** Daten sichern und mitnehmen, App vor neugierigen Blicken schützen.
 
-- ⬜ 8a Backup und Export
+- ⬜ 9a Backup und Export
   - Verschlüsseltes Backup im Format des Abgleichs speichern
+  - Die einfache Sicherung aus 4f wird damit verschlüsselt
   - Backup wieder einlesen
   - CSV-Export unverschlüsselt mit Warnhinweis
-- ⬜ 8b App-Sperre
+- ⬜ 9b App-Sperre
   - Optionale PIN beim Öffnen als Sichtschutz
-- ⬜ 8c Feinschliff
+- ⬜ 9c Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
-### Stufe 9 – Sicherheitsprüfung ⬜
+### Stufe 10 – Sicherheitsprüfung ⬜
 **Ziel:** Nachweisen, dass die App nur das tut, was sie soll.
 
-- ⬜ 9a Netzwerk und CSP prüfen
+- ⬜ 10a Netzwerk und CSP prüfen
   - Alle Netzwerkzugriffe auflisten und mit den Sicherheitsregeln vergleichen
   - CSP gegen die tatsächlichen Zugriffe prüfen
-- ⬜ 9b Abhängigkeiten prüfen → R13
+- ⬜ 10b Abhängigkeiten prüfen → R13
   - Prüfen, dass keine Pakete und keine fremden Dateien dazugekommen sind
 
 ## Offen
 ### Fragen
-- Abgleich je Reise oder für alle Reisen gemeinsam? Vor Stufe 7 klären.
+- Abgleich je Reise oder für alle Reisen gemeinsam? Vor Stufe 8 klären.
   - Gemeinsam: eine Passphrase für alles, einfach, aber jedes Gerät mit Zugang sieht alle Reisen
   - Je Reise: eigene Passphrase und eigener Ordner je Reise, Mitreisende sehen nur ihre gemeinsame Reise
 ### Ideen und Weiterentwicklungen
 - Aufteilung nach Anteilen, zum Beispiel ein Paar zählt doppelt (20.12.2026, von Claude)
 - Eigene Kategorien neben der festen Liste, z. B. „Tauchen“ (21.12.2026, vom Nutzer angeregt)
 - Budget je Kategorie (21.12.2026, von Claude)
+- Beträge je Person statt gleich aufteilen, z. B. jeder zahlt sein eigenes Essen (21.12.2026, von Claude, später)
+- Gemeinsame Kasse: alle zahlen in einen Topf, Ausgaben werden daraus bezahlt (21.12.2026, von Claude)
 - Neues Gerät per QR-Code einrichten, ohne die Passphrase zu übertragen (20.12.2026, von Claude)
 ### Risiken und Grenzen
 - Wer auf dem iPhone das Symbol der App löscht, löscht alle lokalen Daten; schützen kann nur Abgleich oder Backup

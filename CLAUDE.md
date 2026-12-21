@@ -96,7 +96,7 @@ Prüfbarer Code-Stil steht zusätzlich in der `.editorconfig`.
 - Keine Tracker, Analytics, externen Schriftarten oder CDNs. Alles, was die App lädt, liegt im Projekt.
 - Die Content-Security-Policy erlaubt nur diese Ziele und wird nie gelockert, ohne zu fragen.
 - Unverschlüsselte Daten verlassen das Gerät nie durch die App selbst.
-  - Ausnahme: Teilen der Abrechnung und CSV-Export, nur auf Knopfdruck des Nutzers und mit Hinweis.
+  - Ausnahme: Teilen der Abrechnung, CSV-Export und die einfache Sicherung (4f), nur auf Knopfdruck des Nutzers und mit Hinweis.
 - Kryptografie nur über die Web Crypto API mit Standardverfahren, nichts Eigenes.
 - Die Passphrase wird nie gespeichert, protokolliert oder hochgeladen.
 - Token und Passphrase nie in Code, Tests, Protokollen, Chat oder Commits.
