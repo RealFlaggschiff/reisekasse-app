@@ -62,7 +62,7 @@ test('Zahlungen stehen in der Liste, zählen aber nicht zur Gesamtsumme', async 
   await seite.warteAufElement('#ausgaben');
   assert.equal(await seite.text('#gesamt'), '30,00 €');
   const zeilen = await seite.werte('[...document.querySelectorAll("#ausgaben .buchung")].map((e) => e.innerText.replace(/\\s+/g, " ").replace(/\\b\\d{2}:\\d{2} · /, "").trim())');
-  assert.deepEqual(zeilen.slice(0, 2).sort(), ['Zahlung Ben → Anna 10,00 €', 'Zahlung Carla → Anna 10,00 €']);
+  assert.deepEqual(zeilen.slice(0, 2).sort(), ['⇄ Zahlung Ben → Anna 10,00 €', '⇄ Zahlung Carla → Anna 10,00 €']);
 
   await seite.tippe('#ausgaben .buchung.zahlung');
   await seite.warteAufText('h1', 'Zahlung bearbeiten');

@@ -53,7 +53,7 @@ export function ausgabenAnsicht(kontext) {
           h(
             'button',
             { type: 'button', class: `zeilenknopf buchung ${b.art}`, onclick: () => kontext.gehe(`bearbeiten/${b.id}`) },
-            h('span', {}, h('span', { class: 'titel' }, symbol(b), titel), h('span', { class: 'unterzeile' }, unterzeile)),
+            h('span', { class: 'buchung-text' }, symbol(b), h('span', {}, h('span', { class: 'titel' }, titel), h('span', { class: 'unterzeile' }, unterzeile))),
             h(
               'span',
               { class: 'betrag-spalte' },
@@ -80,12 +80,11 @@ export function ausgabenAnsicht(kontext) {
 }
 
 /**
- * Symbol der Kategorie vor der Beschreibung (5d); Zahlungen haben keine Kategorie, behalten aber den Platz,
- * damit alle Beschreibungen untereinander stehen.
+ * Symbol der Kategorie als eigene Spalte links (5d, Variante B); Zahlungen haben keine Kategorie und bekommen „⇄“.
  * @param {import('../eintraege.js').Buchung} b
  */
 function symbol(b) {
-  if (b.art === 'zahlung') return h('span', { class: 'kategorie-symbol', 'aria-hidden': 'true' });
+  if (b.art === 'zahlung') return h('span', { class: 'kategorie-symbol zahlung-symbol', 'aria-hidden': 'true' }, '⇄');
   const k = kategorie(b.kategorie);
   return h('span', { class: 'kategorie-symbol', title: k.name, role: 'img', 'aria-label': k.name }, k.symbol);
 }

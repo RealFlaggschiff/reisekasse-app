@@ -49,7 +49,7 @@ test('Fremdwährung: Kurs wird geholt, angezeigt und umgerechnet gespeichert', a
   await seite.fuelle('#beschreibung', 'Tuk-Tuk');
   await seite.tippe('#speichern');
   await seite.warteAufElement('#ausgaben');
-  assert.deepEqual(await seite.werte(ZEILEN), ['🚕Tuk-Tuk Anna · für alle 1.200,00 ฿ 32,78 €']);
+  assert.deepEqual(await seite.werte(ZEILEN), ['🚕 Tuk-Tuk Anna · für alle 1.200,00 ฿ 32,78 €']);
   assert.equal(await seite.text('#gesamt'), '32,78 €');
 });
 
@@ -67,7 +67,7 @@ test('die Währung bleibt vorbelegt, der Kurs lässt sich von Hand ändern', asy
   await seite.fuelle('#beschreibung', 'Massage');
   await seite.tippe('#speichern');
   await seite.warte(`${ZEILEN}.length === 2`);
-  assert.equal((await seite.werte(ZEILEN))[0], '🎟Massage Anna · für alle 400,00 ฿ 10,00 €');
+  assert.equal((await seite.werte(ZEILEN))[0], '🎟 Massage Anna · für alle 400,00 ฿ 10,00 €');
 });
 
 test('Kursdienst gestört: verständliche Meldung, ohne Kurs kein Speichern', async () => {
@@ -137,7 +137,7 @@ test('Speichern während der Kurs noch geholt wird: gesperrt, und mehrfaches Tip
   await pause(300);
   const zeilen = await seite.werte(ZEILEN);
   assert.equal(zeilen.length, vorher + 1);
-  assert.equal(zeilen[0], '📦Fondue Anna · für alle 9,00 CHF 10,00 €');
+  assert.equal(zeilen[0], '📦 Fondue Anna · für alle 9,00 CHF 10,00 €');
 });
 
 test('Einstellungen: Währungen der Reise; benutzte lassen sich nicht entfernen, neue schon', async () => {
@@ -171,7 +171,7 @@ test('fester Kurs der Reise gilt beim Erfassen, ohne Abruf', async () => {
   await seite.fuelle('#beschreibung', 'Taxi');
   await seite.tippe('#speichern');
   await seite.warteAufElement('#ausgaben');
-  assert.equal((await seite.werte(ZEILEN))[0], '🚕Taxi Anna · für alle 12,00 $ 10,00 €');
+  assert.equal((await seite.werte(ZEILEN))[0], '🚕 Taxi Anna · für alle 12,00 $ 10,00 €');
   assert.equal(seite.kursAnfragen.length, anfragen, 'kein Abruf für USD');
   assert.deepEqual(seite.konsolenfehler.filter((f) => !/status of 503/.test(f)), []);
 });

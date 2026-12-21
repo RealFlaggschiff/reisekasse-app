@@ -39,7 +39,7 @@ test('neue Ausgabe: Betrag hat den Fokus, alles andere ist vorbelegt, Vorschau z
   await seite.tippe('#speichern');
 
   await seite.warteAufElement('#ausgaben');
-  assert.deepEqual(await seite.werte(BUCHUNGEN), ['🍽Abendessen Anna · für alle 10,00 €']);
+  assert.deepEqual(await seite.werte(BUCHUNGEN), ['🍽 Abendessen Anna · für alle 10,00 €']);
   assert.equal(await seite.text('.tag'), 'Heute');
   assert.equal(await seite.text('#gesamt'), '10,00 €');
 });
@@ -56,7 +56,7 @@ test('Zahler und Personen wählen; der Zahler bleibt für die nächste Ausgabe v
   await seite.fuelle('#beschreibung', 'Tuk-Tuk');
   await seite.tippe('#speichern');
   await seite.warte(`${BUCHUNGEN}.length === 2`);
-  assert.deepEqual(await seite.werte(BUCHUNGEN), ['🚕Tuk-Tuk Ben · für Carla 7,90 €', '🍽Abendessen Anna · für alle 10,00 €']);
+  assert.deepEqual(await seite.werte(BUCHUNGEN), ['🚕 Tuk-Tuk Ben · für Carla 7,90 €', '🍽 Abendessen Anna · für alle 10,00 €']);
 
   await seite.tippe('#neue-ausgabe');
   assert.deepEqual(await gewaehlt(seite, '#bezahlt-von'), ['Ben']);
@@ -87,7 +87,7 @@ test('bearbeiten und löschen mit Rückfrage', async () => {
   assert.equal(await seite.werte('document.querySelector("#betrag").value'), '7,90');
   await seite.fuelle('#betrag', '8,10');
   await seite.tippe('#speichern');
-  await seite.warte(`${BUCHUNGEN}[0] === "🚕Tuk-Tuk Ben · für Carla 8,10 €"`);
+  await seite.warte(`${BUCHUNGEN}[0] === "🚕 Tuk-Tuk Ben · für Carla 8,10 €"`);
   assert.equal(await seite.text('#gesamt'), '18,10 €');
 
   await seite.tippe('#ausgaben .buchung');
@@ -110,8 +110,8 @@ test('Uhrzeit: in der Liste sichtbar, frühere Uhrzeit am selben Tag steht weite
   await seite.tippe('#speichern');
   await seite.warte(`${BUCHUNGEN}.length === 2`);
   const zeilen = await seite.werte('[...document.querySelectorAll("#ausgaben .buchung")].map((e) => e.innerText.replace(/\\s+/g, " ").trim())');
-  assert.equal(zeilen.at(-1), '🍽Frühstück 00:01 · Ben · für alle 4,00 €');
-  assert.match(zeilen[0] ?? '', /^🍽Abendessen \d{2}:\d{2} · Anna/);
+  assert.equal(zeilen.at(-1), '🍽 Frühstück 00:01 · Ben · für alle 4,00 €');
+  assert.match(zeilen[0] ?? '', /^🍽 Abendessen \d{2}:\d{2} · Anna/);
 
   await seite.tippe('#ausgaben li:last-child .buchung');
   await seite.warteAufText('h1', 'Ausgabe bearbeiten');

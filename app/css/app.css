@@ -274,5 +274,7 @@ button.zurueck { margin-left: -4px; min-height: 32px; }
 .sicherung-reisen { margin: 4px 0 8px; padding-left: 20px; }
 #sicherung-uebersicht > button.haupt { margin-top: 4px; }
 
-/* Symbol der Kategorie in der Ausgabenliste */
-.kategorie-symbol { display: inline-block; width: 1.6em; }
+/* Symbol der Kategorie als eigene Spalte in der Ausgabenliste */
+.buchung-text { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.kategorie-symbol { flex: 0 0 28px; text-align: center; font-size: 1.3rem; line-height: 1; }
+.kategorie-symbol.zahlung-symbol { color: var(--akzent); font-size: 1.1rem; }
