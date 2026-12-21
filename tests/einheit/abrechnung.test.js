@@ -16,9 +16,9 @@ async function beispiel() {
 /** @param {string} text */
 const normal = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
 
-test('Abrechnung als Text: Summe, Salden, Überweisungen und alle Buchungen in zeitlicher Reihenfolge', async () => {
+test('Abrechnung als Text: Summe, Salden, Überweisungen und je Person die Rechnung in zeitlicher Reihenfolge', async () => {
   const { kasse, reise, anna, ben, carla } = await beispiel();
-  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: 'Tuk-Tuk', betrag: 790, bezahltVon: ben, fuerPersonen: [ben, carla] });
+  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', zeit: '14:30', beschreibung: 'Tuk-Tuk', betrag: 790, bezahltVon: ben, fuerPersonen: [ben, carla] });
   await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-19', beschreibung: 'Hotel', betrag: 18600, bezahltVon: anna, fuerPersonen: [anna, ben, carla] });
   await kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 1000, bezahltVon: carla, fuerPersonen: [anna] });
 
@@ -37,12 +37,30 @@ test('Abrechnung als Text: Summe, Salden, Überweisungen und alle Buchungen in z
       'Ben → Anna: 58,05 €',
       'Carla → Anna: 55,95 €',
       '',
-      'Ausgaben',
-      '19.12.2026 Hotel: 186,00 € (Anna für alle)',
-      '20.12.2026 Tuk-Tuk: 7,90 € (Ben für Ben, Carla)',
+      'Anna',
+      'Bezahlt: 186,00 €',
+      '• 19.12.2026 Hotel: 186,00 €',
+      'Verbraucht: 62,00 €',
+      '• 19.12.2026 Hotel: 62,00 € (186,00 € für 3)',
+      'Zahlungen: -10,00 €',
+      '• 20.12.2026 von Carla: -10,00 €',
+      'Rechnung: 186,00 € - 62,00 € - 10,00 € = +114,00 €',
       '',
-      'Zahlungen',
-      '20.12.2026 Carla → Anna: 10,00 €',
+      'Ben',
+      'Bezahlt: 7,90 €',
+      '• 20.12.2026 14:30 Tuk-Tuk: 7,90 €',
+      'Verbraucht: 65,95 €',
+      '• 19.12.2026 Hotel: 62,00 € (186,00 € für 3)',
+      '• 20.12.2026 14:30 Tuk-Tuk: 3,95 € (7,90 € für 2)',
+      'Rechnung: 7,90 € - 65,95 € = -58,05 €',
+      '',
+      'Carla',
+      'Verbraucht: 65,95 €',
+      '• 19.12.2026 Hotel: 62,00 € (186,00 € für 3)',
+      '• 20.12.2026 14:30 Tuk-Tuk: 3,95 € (7,90 € für 2)',
+      'Zahlungen: +10,00 €',
+      '• 20.12.2026 an Anna: +10,00 €',
+      'Rechnung: 0,00 € - 65,95 € + 10,00 € = -55,95 €',
     ].join('\n'),
   );
 });
@@ -61,7 +79,7 @@ test('eine Ausgabe ohne Beschreibung und Sonderzeichen bleiben lesbar', async ()
   await kasse.personUmbenennen(anna, 'Zoë *fett*');
   const text = normal(abrechnungsText(kasse, reise.id, 'ausfuehrlich'));
   assert.match(text, /Gesamt: 3,00 € \(1 Ausgabe\)/);
-  assert.match(text, /20\.12\.2026 Ohne Beschreibung: 3,00 € \(Zoë \*fett\* für Zoë \*fett\*\)/);
+  assert.match(text, /\nZoë \*fett\*\nBezahlt: 3,00 €\n• 20\.12\.2026 Ohne Beschreibung: 3,00 €\nVerbraucht: 3,00 €\n• 20\.12\.2026 Ohne Beschreibung: 3,00 € \(allein\)\n/);
 });
 
 test('kurze Abrechnung: nur Summe, Salden und Überweisungen, keine einzelnen Buchungen', async () => {
@@ -86,11 +104,13 @@ test('kurze Abrechnung: nur Summe, Salden und Überweisungen, keine einzelnen Bu
   );
 });
 
-test('ausführliche Abrechnung nennt bei Fremdwährung auch den Originalbetrag', async () => {
+test('ausführliche Abrechnung nennt bei Fremdwährung auch den Originalbetrag, bei Zahlungen auch die Notiz', async () => {
   const { kasse, reise, anna, ben, carla } = await beispiel();
   await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-19', beschreibung: 'Tuk-Tuk', betrag: 120000, waehrung: 'THB', kurs: '36.608', bezahltVon: anna, fuerPersonen: [anna, ben, carla] });
-  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 40000, waehrung: 'THB', kurs: '40', bezahltVon: ben, fuerPersonen: [anna] });
+  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: 'bar', betrag: 40000, waehrung: 'THB', kurs: '40', bezahltVon: ben, fuerPersonen: [anna] });
   const text = normal(abrechnungsText(kasse, reise.id, 'ausfuehrlich'));
-  assert.match(text, /\n19\.12\.2026 Tuk-Tuk: 32,78 € \(1\.200,00 ฿, Anna für alle\)\n/);
-  assert.match(text, /\n20\.12\.2026 Ben → Anna: 10,00 € \(400,00 ฿\)$/);
+  assert.match(text, /\n• 19\.12\.2026 Tuk-Tuk: 32,78 € \(1\.200,00 ฿\)\n/);
+  assert.match(text, /\n• 19\.12\.2026 Tuk-Tuk: 10,93 € \(32,78 € für 3\)\n/);
+  assert.match(text, /\n• 20\.12\.2026 von Ben: -10,00 € \(400,00 ฿, bar\)\n/);
+  assert.match(text, /\n• 20\.12\.2026 an Anna: \+10,00 € \(400,00 ฿, bar\)\n/);
 });

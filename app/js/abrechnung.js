@@ -7,7 +7,8 @@ import { tagKurz } from './datum.js';
 import { betragAnzeigen } from './geld.js';
 
 /**
- * Kurz: Summe, Salden und Überweisungen. Ausführlich: zusätzlich jede Ausgabe und Zahlung.
+ * Kurz: Summe, Salden und Überweisungen. Ausführlich: zusätzlich je Person, was sie bezahlt und verbraucht hat
+ * und welche Zahlungen sie geleistet oder bekommen hat, mit der Rechnung bis zum Saldo.
  * @typedef {'kurz' | 'ausfuehrlich'} Umfang
  */
 
@@ -41,35 +42,61 @@ export function abrechnungsText(kasse, reiseId, umfang) {
     zeilen.push('So wird ausgeglichen', ...ueberweisungen.map((u) => `${name(u.von)} → ${name(u.an)}: ${geld(u.betrag)}`));
   }
   if (umfang === 'kurz') return zeilen.join('\n');
-  if (ausgaben.length > 0) {
-    zeilen.push(
-      '',
-      'Ausgaben',
-      ...ausgaben.map((b) => {
-        const fuer = b.fuerPersonen.length === reise.personenIds.length ? 'alle' : b.fuerPersonen.map(name).join(', ');
-        const zusatz = [...original(b), `${name(b.bezahltVon)} für ${fuer}`].join(', ');
-        return `${tagKurz(b.datum)} ${b.beschreibung || 'Ohne Beschreibung'}: ${geld(b.betragBasis)} (${zusatz})`;
-      }),
-    );
-  }
-  if (zahlungen.length > 0) {
-    zeilen.push(
-      '',
-      'Zahlungen',
-      ...zahlungen.map((b) => {
-        const zusatz = [...original(b), ...(b.beschreibung ? [b.beschreibung] : [])].join(', ');
-        return `${tagKurz(b.datum)} ${name(b.bezahltVon)} → ${b.fuerPersonen.map(name).join(', ')}: ${geld(b.betragBasis)}${zusatz ? ` (${zusatz})` : ''}`;
-      }),
-    );
+  for (const id of reise.personenIds) {
+    const rechnung = personenRechnung(kasse, reiseId, id);
+    if (rechnung.length > 0) zeilen.push('', ...rechnung);
   }
   return zeilen.join('\n');
+}
 
-  /**
-   * Originalbetrag, wenn die Buchung in einer anderen Währung war.
-   * @param {import('./eintraege.js').Buchung} b
-   * @returns {string[]}
-   */
-  function original(b) {
-    return b.waehrung === code ? [] : [betragAnzeigen(b.betrag, b.waehrung)];
+/**
+ * Rechnung einer Person zum Nachvollziehen: Bezahlt, Verbraucht und Zahlungen mit Einzelposten, dann der Saldo.
+ * Leere Abschnitte fallen weg; ohne jeden Posten bleibt die Rechnung leer.
+ * @param {import('./kasse.js').Kasse} kasse
+ * @param {string} reiseId
+ * @param {string} personId
+ * @returns {string[]}
+ */
+function personenRechnung(kasse, reiseId, personId) {
+  const code = kasse.reise(reiseId).basiswaehrung;
+  const geld = (/** @type {number} */ betrag) => betragAnzeigen(betrag, code);
+  const mitVorzeichen = (/** @type {number} */ betrag) => `${betrag > 0 ? '+' : ''}${geld(betrag)}`;
+  const name = (/** @type {string} */ id) => kasse.personen.get(id)?.name ?? '?';
+  const r = kasse.saldoNachvollziehen(reiseId, personId);
+  /** @param {import('./eintraege.js').Buchung} b */
+  const wann = (b) => `${tagKurz(b.datum)}${b.zeit ? ` ${b.zeit}` : ''}`;
+  /** @param {import('./eintraege.js').Buchung} b */
+  const original = (b) => (b.waehrung === code ? [] : [betragAnzeigen(b.betrag, b.waehrung)]);
+  /** @param {string[]} zusatz */
+  const klammer = (zusatz) => (zusatz.length > 0 ? ` (${zusatz.join(', ')})` : '');
+
+  if (r.bezahlt.length + r.verbraucht.length + r.zahlungen.length === 0) return [];
+  const zeilen = [name(personId)];
+  if (r.bezahlt.length > 0) {
+    zeilen.push(
+      `Bezahlt: ${geld(r.summeBezahlt)}`,
+      ...r.bezahlt.map(({ buchung: b, betrag }) => `• ${wann(b)} ${b.beschreibung || 'Ohne Beschreibung'}: ${geld(betrag)}${klammer(original(b))}`),
+    );
   }
+  if (r.verbraucht.length > 0) {
+    zeilen.push(
+      `Verbraucht: ${geld(r.summeVerbraucht)}`,
+      ...r.verbraucht.map(({ buchung: b, betrag }) => {
+        const anteil = b.fuerPersonen.length === 1 ? 'allein' : `${geld(b.betragBasis)} für ${b.fuerPersonen.length}`;
+        return `• ${wann(b)} ${b.beschreibung || 'Ohne Beschreibung'}: ${geld(betrag)} (${anteil})`;
+      }),
+    );
+  }
+  if (r.zahlungen.length > 0) {
+    zeilen.push(
+      `Zahlungen: ${mitVorzeichen(r.summeZahlungen)}`,
+      ...r.zahlungen.map(({ buchung: b, betrag }) => {
+        const richtung = b.bezahltVon === personId ? `an ${b.fuerPersonen.map(name).join(', ')}` : `von ${name(b.bezahltVon)}`;
+        return `• ${wann(b)} ${richtung}: ${mitVorzeichen(betrag)}${klammer([...original(b), ...(b.beschreibung ? [b.beschreibung] : [])])}`;
+      }),
+    );
+  }
+  const zahlungsTeil = r.summeZahlungen === 0 ? '' : ` ${r.summeZahlungen > 0 ? '+' : '-'} ${geld(Math.abs(r.summeZahlungen))}`;
+  zeilen.push(`Rechnung: ${geld(r.summeBezahlt)} - ${geld(r.summeVerbraucht)}${zahlungsTeil} = ${mitVorzeichen(r.saldo)}`);
+  return zeilen;
 }

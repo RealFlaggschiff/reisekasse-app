@@ -9,6 +9,7 @@ import { erfassenAnsicht } from './erfassen.js';
 import { saldoAnsicht } from './saldo.js';
 import { reiseNeuAnsicht } from './reise-neu.js';
 import { reisenAnsicht } from './reisen.js';
+import { personAnsicht } from './person.js';
 
 /**
  * Was jede Ansicht zum Arbeiten bekommt.
@@ -33,6 +34,7 @@ const ANSICHTEN = {
   neu: { ansicht: erfassenAnsicht, leiste: null },
   bearbeiten: { ansicht: erfassenAnsicht, leiste: null },
   saldo: { ansicht: saldoAnsicht, leiste: 'saldo' },
+  person: { ansicht: personAnsicht, leiste: 'saldo' },
   einstellungen: { ansicht: einstellungenAnsicht, leiste: 'einstellungen' },
   'reise-neu': { ansicht: reiseNeuAnsicht, leiste: null },
   reisen: { ansicht: reisenAnsicht, leiste: null },

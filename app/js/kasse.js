@@ -3,7 +3,7 @@
  * Zustand der App und alle Änderungen daran. Jede Änderung wird sofort gespeichert.
  * Kennt weder Oberfläche noch IndexedDB direkt, damit Tests sie mit einem Speicher im Arbeitsspeicher prüfen können.
  */
-import { ausgabenSumme, ausgleichBerechnen, saldenBerechnen } from './berechnung.js';
+import { ausgabenSumme, ausgleichBerechnen, RechenFehler, saldenBerechnen, saldoZerlegen } from './berechnung.js';
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
 import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
@@ -475,6 +475,21 @@ export class Kasse {
     const buchungen = this.buchungenDerReise(reiseId);
     const salden = saldenBerechnen(reise, buchungen);
     return { summe: ausgabenSumme(reise, buchungen), salden, ueberweisungen: ausgleichBerechnen(salden, reise.personenIds) };
+  }
+
+  /**
+   * Einzelposten zum Saldo einer Person, älteste Buchung zuerst, zum Nachrechnen.
+   * @param {string} reiseId
+   * @param {string} personId
+   */
+  saldoNachvollziehen(reiseId, personId) {
+    const reise = this.reise(reiseId);
+    try {
+      return saldoZerlegen(reise, [...this.buchungenDerReise(reiseId)].reverse(), personId);
+    } catch (fehler) {
+      if (fehler instanceof RechenFehler) throw new KassenFehler(fehler.message);
+      throw fehler;
+    }
   }
 
   /**

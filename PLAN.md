@@ -6,8 +6,8 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4, Punkt 4e
-- Nächster Schritt: Rückmeldungen aus dem Klicktest umsetzen (4b bis 4e), danach Hochladen und Handytest
+- Aktuell: Stufe 4, Punkt 4f
+- Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch, dann Handytest nach `ANLEITUNG-Handytest.md`
 - Letzter grüner Stand: 20.12.2026, 242 Tests samt Oberflächentests
 
 ## Technik
@@ -222,13 +222,16 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (21.12.2026):* Eine Währung lässt sich nur entfernen, solange keine Buchung sie nutzt (wie bei Personen).
   - *Festgelegt (21.12.2026):* Ein gespeicherter Kurs einer Ausgabe geht beim Bearbeiten dem festen Kurs vor (R3);
     ändert sich der feste Kurs, bleiben alte Ausgaben unverändert.
-- ⬜ 4e Saldo je Person nachvollziehen
+- ✅ 4e Saldo je Person nachvollziehen
   - Im Saldo jede Person antippbar, eigene Seite „Saldo von …“
   - Bezahlt, Verbraucht und Zahlungen je Eintrag mit Summen, unten die Rechnung bis zum Saldo
   - „Mit allen Ausgaben“ im geteilten Text mit derselben Gliederung je Person
   - *Rückmeldung (21.12.2026):* aus dem ersten Klicktest; Vorbild ist die Abrechnung der alten App
   - *Entschieden (21.12.2026):* Überweisungen nur in der Basiswährung, nicht zusätzlich in jeder Fremdwährung.
     Grund: Abgerechnet wird in der Basiswährung.
+  - *Festgelegt (21.12.2026):* „Mit allen Ausgaben“ ersetzt die Listen „Ausgaben“ und „Zahlungen“ durch die Rechnung je Person;
+    jede Ausgabe steht dort beim Zahler und bei allen, die sie verbraucht haben. Personen ohne Posten fallen weg.
+  - *Festgelegt (21.12.2026):* Antippen eines Postens auf „Saldo von …“ öffnet die Buchung zum Bearbeiten.
 - ⬜ 4f Installation und Test auf den Handys
   - iPhone über Safari „Zum Home-Bildschirm“ installieren
   - Android über Chrome „App installieren“

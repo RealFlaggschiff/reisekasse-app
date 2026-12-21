@@ -87,6 +87,47 @@ export function saldenBerechnen(reise, buchungen) {
 }
 
 /**
+ * Ein Einzelposten zum Saldo einer Person.
+ * @template {Buchung} B
+ * @typedef {{ buchung: B, betrag: number }} Posten
+ */
+
+/**
+ * Zerlegt den Saldo einer Person in Einzelposten, damit er sich nachrechnen lässt (R5):
+ * bezahlte Ausgaben, ihr Anteil an Ausgaben und Zahlungen (geleistet positiv, erhalten negativ).
+ * Die Posten behalten die Reihenfolge der übergebenen Buchungen. Anteile wie in `saldenBerechnen` (R4).
+ * @template {Buchung} B
+ * @param {{ id: string, personenIds: readonly string[] }} reise
+ * @param {readonly B[]} buchungen
+ * @param {string} personId
+ */
+export function saldoZerlegen(reise, buchungen, personId) {
+  if (!reise.personenIds.includes(personId)) throw new RechenFehler('Die Person gehört nicht zur Reise.');
+  /** @type {Posten<B>[]} */
+  const bezahlt = [];
+  /** @type {Posten<B>[]} */
+  const verbraucht = [];
+  /** @type {Posten<B>[]} */
+  const zahlungen = [];
+  for (const b of buchungen) {
+    if (b.deleted || b.reiseId !== reise.id) continue;
+    pruefeBetrag(b.betragBasis);
+    const anteil = anteileBerechnen(b.betragBasis, b.fuerPersonen, reise.personenIds).get(personId) ?? 0;
+    if (b.art === 'ausgabe') {
+      if (b.bezahltVon === personId) bezahlt.push({ buchung: b, betrag: b.betragBasis });
+      if (anteil > 0) verbraucht.push({ buchung: b, betrag: anteil });
+    } else {
+      const betrag = (b.bezahltVon === personId ? b.betragBasis : 0) - anteil;
+      if (betrag !== 0) zahlungen.push({ buchung: b, betrag });
+    }
+  }
+  /** @param {Posten<B>[]} posten */
+  const summe = (posten) => posten.reduce((s, p) => s + p.betrag, 0);
+  const [summeBezahlt, summeVerbraucht, summeZahlungen] = [summe(bezahlt), summe(verbraucht), summe(zahlungen)];
+  return { bezahlt, verbraucht, zahlungen, summeBezahlt, summeVerbraucht, summeZahlungen, saldo: summeBezahlt - summeVerbraucht + summeZahlungen };
+}
+
+/**
  * Summe aller Ausgaben der Reise ohne Zahlungen und ohne Gelöschtes.
  * @param {{ id: string }} reise
  * @param {readonly Buchung[]} buchungen

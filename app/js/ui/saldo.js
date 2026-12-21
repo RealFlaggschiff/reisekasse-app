@@ -29,8 +29,12 @@ export function saldoAnsicht(kontext) {
       h(
         'li',
         { class: 'zeile-saldo' },
-        h('span', {}, name(id), id === ich?.id ? h('span', { class: 'leise' }, ' (du)') : null),
-        h('span', { class: `betrag-spalte ${saldo > 0 ? 'plus' : saldo < 0 ? 'minus' : ''}` }, `${saldo > 0 ? '+' : ''}${betragAnzeigen(saldo, code)}`),
+        h(
+          'button',
+          { type: 'button', class: 'zeilenknopf mehr', 'aria-label': `Saldo von ${name(id)} nachvollziehen`, onclick: () => kontext.gehe(`person/${id}`) },
+          h('span', {}, name(id), id === ich?.id ? h('span', { class: 'leise' }, ' (du)') : null),
+          h('span', { class: `betrag-spalte ${saldo > 0 ? 'plus' : saldo < 0 ? 'minus' : ''}` }, `${saldo > 0 ? '+' : ''}${betragAnzeigen(saldo, code)}`),
+        ),
       ),
     ),
   );
@@ -120,7 +124,7 @@ export function saldoAnsicht(kontext) {
     'div',
     { class: 'inhalt' },
     h('h1', {}, 'Saldo'),
-    h('p', { class: 'leise' }, 'Plus: bekommt Geld zurück. Minus: muss noch zahlen.'),
+    h('p', { class: 'leise' }, 'Plus: bekommt Geld zurück. Minus: muss noch zahlen. Antippen zeigt, wie der Saldo zustande kommt.'),
     saldenListe,
     h(
       'h2',
@@ -132,7 +136,7 @@ export function saldoAnsicht(kontext) {
     fehler,
     h('p', { class: 'leise' }, `Alle Beträge in ${code}, der Basiswährung der Reise.`),
     h('h2', {}, 'Abrechnung teilen'),
-    h('p', { class: 'leise' }, 'Kurz: Salden und Überweisungen. Mit allen Ausgaben: zusätzlich jede Ausgabe und Zahlung.'),
+    h('p', { class: 'leise' }, 'Kurz: Salden und Überweisungen. Mit allen Ausgaben: zusätzlich je Person, was sie bezahlt und verbraucht hat.'),
     umfangWahl,
     h('p', { class: 'leise' }, 'Beim Teilen verlässt die Abrechnung das Gerät unverschlüsselt, zum Beispiel über WhatsApp oder Mail.'),
     status,

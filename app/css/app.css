@@ -231,6 +231,9 @@ nav.leiste button[aria-current="page"] { color: var(--akzent); font-weight: 600;
 .reise-waehrung .waehrung-name { flex: 1; display: flex; gap: 8px; align-items: baseline; }
 .reise-waehrung .waehrung-code { font-weight: 600; }
 .reise-waehrung .kurs-eingabe { margin: 0; color: var(--text); font-size: 0.95rem; }
+.zeilenknopf.mehr .betrag-spalte::after { content: " ›"; color: var(--text-leise); }
+.zeile-rechnung { display: flex; justify-content: space-between; padding: 2px 0; }
+.zeile-rechnung.summe { border-top: 1px solid var(--linie); margin-top: 6px; padding-top: 8px; font-weight: 600; font-size: 1.1rem; }
 button.zurueck { margin-left: -4px; min-height: 32px; }
 .buchung.zahlung .titel { font-style: italic; }
 .kennzahl.rechts { text-align: right; }

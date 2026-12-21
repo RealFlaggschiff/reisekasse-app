@@ -91,8 +91,8 @@ test('Abrechnung teilen: kurz ist vorgewählt, mit allen Ausgaben auf Wunsch', a
   await seite.tippe('#teilen');
   await seite.warte('window.geteilt !== undefined');
   const ausfuehrlich = await seite.werte('window.geteilt');
-  assert.match(ausfuehrlich.text, /\nAusgaben\n.*Hotel/);
-  assert.match(ausfuehrlich.text, /\nZahlungen\n/);
+  assert.match(ausfuehrlich.text, /\nAnna\nBezahlt: 30,00\s€\n• \d{2}\.\d{2}\.\d{4} \d{2}:\d{2} Hotel: 30,00\s€\n/);
+  assert.match(ausfuehrlich.text, /\nZahlungen: -20,00\s€\n/);
 });
 
 test('ohne Teilen-Dialog landet die Abrechnung in der Zwischenablage', async () => {
@@ -105,5 +105,23 @@ test('ohne Teilen-Dialog landet die Abrechnung in der Zwischenablage', async () 
   await seite.warte('window.kopiert !== undefined');
   assert.match(await seite.text('#teilen-status'), /kopiert/);
   assert.match(await seite.werte('window.kopiert'), /^Reisekasse: Rom/);
+  assert.deepEqual(seite.konsolenfehler, []);
+});
+
+test('Saldo je Person nachvollziehen: Antippen zeigt Bezahlt, Verbraucht, Zahlungen und die Rechnung', async () => {
+  const { seite } = edge;
+  await seite.tippe('#salden li:first-child button');
+  await seite.warteAufText('h1', 'Saldo von Anna');
+  const zeilen = (/** @type {string} */ s) => seite.werte(`[...document.querySelectorAll(${JSON.stringify(s)})].map((e) => e.innerText.replace(/\\s+/g, " ").replace(/^.*?\\d{2}:\\d{2} · /, "").trim())`);
+  assert.deepEqual(await zeilen('#rechnung .zeile-rechnung'), ['Bezahlt +30,00 €', 'Verbraucht -10,00 €', 'Zahlungen -20,00 €', 'Saldo 0,00 €']);
+  assert.deepEqual(await seite.texte('#bezahlt .titel:first-child'), ['Hotel']);
+  assert.equal(await seite.werte('document.querySelectorAll("#verbraucht li").length'), 1);
+  assert.match(await seite.text('#verbraucht .unterzeile'), /Anteil an 30,00\s€ für 3$/);
+  assert.deepEqual((await seite.texte('#zahlungen .titel:first-child')).sort(), ['von Ben', 'von Carla']);
+  assert.ok(await seite.werte('document.documentElement.scrollWidth <= innerWidth'));
+
+  await seite.tippe('#zu-saldo');
+  await seite.warteAufText('h1', 'Saldo');
+  assert.deepEqual(await seite.werte(SALDEN), ['Anna 0,00 €', 'Ben 0,00 €', 'Carla 0,00 €']);
   assert.deepEqual(seite.konsolenfehler, []);
 });
