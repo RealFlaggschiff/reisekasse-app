@@ -8,7 +8,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ## Stand
 - Aktuell: Stufe 4, Punkt 4f
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch, dann Handytest nach `ANLEITUNG-Handytest.md`
-- Letzter grüner Stand: 20.12.2026, 242 Tests samt Oberflächentests
+- Letzter grüner Stand: 21.12.2026, 264 Tests samt Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar

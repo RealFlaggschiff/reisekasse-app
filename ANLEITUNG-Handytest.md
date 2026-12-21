@@ -26,14 +26,19 @@ Jeden Punkt auf beiden Handys abhaken.
 - [ ] Die App startet über das Symbol ohne Adressleiste, mit grünem Symbol und dem Namen „Reisekasse“.
 - [ ] Erste Reise anlegen: Name, Basiswährung EUR, drei Personen.
 - [ ] Ausgabe in EUR: Betrag tippen geht ohne Umweg (Zahlentastatur mit Komma), Beschreibung, Speichern.
-- [ ] Vorschau „Je Person …“ stimmt, Liste zeigt „Heute“, Gesamtsumme stimmt.
-- [ ] Ausgabe in Fremdwährung (z. B. THB): Kurszeile „1 EUR = … THB · EZB, …“ erscheint, umgerechneter Betrag stimmt ungefähr.
+- [ ] Vorschau „Je Person …“ stimmt, Liste zeigt „Heute“ und die Uhrzeit, Gesamtsumme stimmt.
+- [ ] Uhrzeit ändern über den Zeitwähler des Handys; die Ausgabe rückt am selben Tag an die richtige Stelle.
+- [ ] Ausgabe in Fremdwährung (z. B. THB) über „EUR ▾“: Kurszeile „1 EUR = … THB · EZB, …“ erscheint, umgerechneter Betrag stimmt ungefähr.
+- [ ] In der Liste steht der Betrag in THB groß, der in EUR klein darunter.
+- [ ] Einstellungen → Weitere Währungen: THB steht dort; festen Kurs eintragen, danach zeigt das Erfassen „fester Kurs der Reise“.
 - [ ] „Kurs ändern“: eigener Kurs wird übernommen.
 - [ ] Datum einer Ausgabe ändern über den Datumswähler des Handys.
 - [ ] Ausgabe bearbeiten und löschen (zweimal tippen).
 - [ ] Saldo: Plus und Minus stimmen, Überweisungen werden vorgeschlagen, „Als bezahlt erfassen“ gleicht aus.
+- [ ] Saldo: Person antippen zeigt „Saldo von …“ mit Bezahlt, Verbraucht und Zahlungen; die Rechnung ergibt den Saldo.
 - [ ] „Abrechnung teilen“ kurz und „Mit allen Ausgaben“: Teilen-Dialog öffnet sich, Text in WhatsApp oder Mail ist gut lesbar.
-- [ ] Einstellungen: Person umbenennen, „Ich bin“ setzen, zweite Reise anlegen und zwischen Reisen wechseln.
+- [ ] Einstellungen: Person umbenennen, „Ich bin“ setzen.
+- [ ] „‹ Reisen“: Übersicht mit Zeitraum, Personen, Summe und eigenem Saldo; zweite Reise anlegen und zwischen Reisen wechseln.
 - [ ] App ganz schließen und neu öffnen: alle Daten sind noch da.
 - [ ] Flugmodus an, App neu öffnen: startet trotzdem, Ausgaben in EUR lassen sich erfassen.
 - [ ] Im Flugmodus Fremdwährung: letzter bekannter Kurs oder Bitte um Eingabe von Hand, keine Fehlermeldung ohne Ausweg.
