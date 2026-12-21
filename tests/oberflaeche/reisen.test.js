@@ -63,8 +63,12 @@ test('Einstellungen: Person hinzufügen, umbenennen, „ich bin“ und entfernen
   assert.ok(await seite.werte(PASST_IN_DIE_BREITE));
 });
 
-test('zweite Reise mit Person aus früherer Reise; Auswahl bleibt nach dem Neuladen', async () => {
+test('zweite Reise über die Reisenübersicht, mit Person aus früherer Reise', async () => {
   const { seite } = edge;
+  await seite.tippe('nav.leiste button:first-child');
+  await seite.warteAufElement('#zu-reisen');
+  await seite.tippe('#zu-reisen');
+  await seite.warteAufText('h1', 'Reisen');
   await seite.tippe('#neue-reise');
   await seite.warteAufText('h1', 'Neue Reise');
   await seite.fuelle('#reise-name', 'Wien <img src=x onerror=alert(1)>');
@@ -72,14 +76,29 @@ test('zweite Reise mit Person aus früherer Reise; Auswahl bleibt nach dem Neula
   await seite.fuelle('#person-name', 'Dora');
   await seite.tippe('#reise-anlegen');
 
-  await seite.warteAufElement('#reise-wahl');
-  assert.equal(await seite.werte('document.querySelector("#reise-wahl").selectedOptions[0].textContent'), 'Wien <img src=x onerror=alert(1)>');
+  await seite.warteAufText('#reise-titel', 'Wien <img src=x onerror=alert(1)>');
   assert.equal(await seite.werte('document.querySelectorAll("img").length'), 0);
-
-  await seite.neuLaden();
-  await seite.warteAufElement('#reise-wahl');
-  assert.equal(await seite.werte('document.querySelector("#reise-wahl").options.length'), 2);
   await seite.tippe('nav.leiste button:last-child');
   await seite.warte('[...document.querySelectorAll("#personen input")].map((e) => e.value).join() === "Anna,Dora"');
+  assert.equal(await seite.werte('document.querySelector("#reisen")'), null, 'Reisenliste gehört nicht mehr in die Einstellungen');
+});
+
+test('Reisenübersicht: neueste oben, mit Personen und Summe; Antippen wechselt die Reise, auch nach dem Neuladen', async () => {
+  const { seite } = edge;
+  await seite.neuLaden();
+  await seite.warteAufText('h1', 'Einstellungen');
+  await seite.tippe('nav.leiste button:first-child');
+  await seite.warteAufText('#reise-titel', 'Wien <img src=x onerror=alert(1)>');
+  await seite.tippe('#zu-reisen');
+  await seite.warteAufText('h1', 'Reisen');
+  assert.deepEqual(await seite.texte('#reisen-liste .reise-name'), ['Wien <img src=x onerror=alert(1)>', 'Thailand 2027']);
+  assert.deepEqual(await seite.texte('#reisen-liste .reise-info'), ['Noch keine Ausgaben · 2 Personen', 'Noch keine Ausgaben · 2 Personen']);
+  assert.deepEqual(await seite.texte('#reisen-liste .reise-summe'), ['0,00\u00a0€', '0,00\u00a0€']);
+  assert.ok(await seite.werte(PASST_IN_DIE_BREITE));
+
+  await seite.tippe('#reisen-liste li:nth-child(2) button');
+  await seite.warteAufText('#reise-titel', 'Thailand 2027');
+  await seite.neuLaden();
+  await seite.warteAufText('#reise-titel', 'Thailand 2027');
   assert.deepEqual(seite.konsolenfehler, []);
 });

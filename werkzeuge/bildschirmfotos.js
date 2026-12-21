@@ -47,8 +47,8 @@ try {
   await seite.warteAufElement('h1');
   await seite.werte(BEISPIELDATEN);
   await seite.neuLaden();
-  await seite.warteAufElement('h1, #reise-wahl');
-  for (const ansicht of ['ausgaben', 'neu', 'saldo', 'einstellungen', 'reise-neu']) {
+  await seite.warteAufElement('#reise-titel');
+  for (const ansicht of ['reisen', 'ausgaben', 'neu', 'saldo', 'einstellungen', 'reise-neu']) {
     await seite.werte(`location.hash = '${ansicht}'`);
     await seite.warte(`location.hash === '#${ansicht}'`);
     await seite.warteAufElement('#app > *');

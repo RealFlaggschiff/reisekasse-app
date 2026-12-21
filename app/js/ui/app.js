@@ -8,6 +8,7 @@ import { einstellungenAnsicht } from './einstellungen.js';
 import { erfassenAnsicht } from './erfassen.js';
 import { saldoAnsicht } from './saldo.js';
 import { reiseNeuAnsicht } from './reise-neu.js';
+import { reisenAnsicht } from './reisen.js';
 
 /**
  * Was jede Ansicht zum Arbeiten bekommt.
@@ -34,6 +35,7 @@ const ANSICHTEN = {
   saldo: { ansicht: saldoAnsicht, leiste: 'saldo' },
   einstellungen: { ansicht: einstellungenAnsicht, leiste: 'einstellungen' },
   'reise-neu': { ansicht: reiseNeuAnsicht, leiste: null },
+  reisen: { ansicht: reisenAnsicht, leiste: null },
 };
 
 const LEISTE = [
@@ -84,7 +86,7 @@ export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
       meldung = null;
     }
     teile.push(inhalt);
-    if (eintrag.leiste) teile.push(leiste(eintrag.leiste, kontext, fuss));
+    if (eintrag.leiste || fuss) teile.push(leiste(eintrag.leiste, kontext, fuss));
     wurzel.replaceChildren(...teile);
     window.scrollTo(0, 0);
   }
@@ -94,12 +96,14 @@ export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
 }
 
 /**
- * Untere Leiste mit den Bereichen, darüber auf Wunsch ein großer Knopf.
- * @param {string} aktiv
+ * Untere Leiste mit den Bereichen einer Reise, darüber auf Wunsch ein großer Knopf.
+ * Ohne aktiven Bereich (z. B. in der Reisenübersicht) nur der Knopf.
+ * @param {string | null} aktiv
  * @param {Kontext} kontext
  * @param {HTMLElement | null} fuss
  */
 function leiste(aktiv, kontext, fuss) {
+  if (aktiv === null) return h('div', { class: 'fuss' }, fuss);
   return h(
     'div',
     { class: 'fuss' },

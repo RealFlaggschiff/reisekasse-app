@@ -66,3 +66,17 @@ export function tagKurz(tag) {
   const t = zerlegen(tag);
   return t ? `${zweistellig(t.tagImMonat)}.${zweistellig(t.monat)}.${t.jahr}` : tag;
 }
+
+/**
+ * Zeitraum zum Anzeigen ohne doppelte Angaben: „18.–22.12.2026“, „28.11.–03.12.2026“ oder „28.12.2026–03.01.2027“.
+ * @param {string} von
+ * @param {string} bis
+ */
+export function zeitraumAnzeigen(von, bis) {
+  const a = zerlegen(von);
+  const b = zerlegen(bis);
+  if (!a || !b || von === bis) return tagKurz(von);
+  if (a.jahr !== b.jahr) return `${tagKurz(von)}–${tagKurz(bis)}`;
+  const monat = a.monat === b.monat ? '' : `${zweistellig(a.monat)}.`;
+  return `${zweistellig(a.tagImMonat)}.${monat}–${tagKurz(bis)}`;
+}

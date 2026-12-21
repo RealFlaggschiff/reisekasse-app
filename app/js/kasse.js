@@ -403,6 +403,29 @@ export class Kasse {
   }
 
   /**
+   * Kurzinfo für die Reisenübersicht. Der Zeitraum reicht von der ersten bis zur letzten Ausgabe (ohne Zahlungen);
+   * der eigene Saldo ist `null`, solange auf diesem Gerät „ich bin“ nicht gesetzt ist.
+   * @param {string} reiseId
+   * @returns {{ von: string | null, bis: string | null, personen: number, summe: number, eigenerSaldo: number | null }}
+   */
+  reiseKurzinfo(reiseId) {
+    const reise = this.reise(reiseId);
+    const tage = this.buchungenDerReise(reiseId)
+      .filter((b) => b.art === 'ausgabe')
+      .map((b) => b.datum)
+      .sort();
+    const { summe, salden } = this.abrechnung(reiseId);
+    const ich = this.ichBin(reiseId);
+    return {
+      von: tage[0] ?? null,
+      bis: tage.at(-1) ?? null,
+      personen: reise.personenIds.length,
+      summe,
+      eigenerSaldo: ich ? (salden.get(ich.id) ?? 0) : null,
+    };
+  }
+
+  /**
    * Hält eine vorgeschlagene Überweisung als Zahlung von heute fest (R7).
    * @param {string} reiseId
    * @param {import('./berechnung.js').Ueberweisung} ueberweisung

@@ -140,3 +140,56 @@ describe('Personen einer Reise', () => {
     assert.equal(kasse.ichBin(reise.id), undefined);
   });
 });
+
+describe('Kurzinfo für die Reisenübersicht', () => {
+  /**
+   * @param {import('../../app/js/kasse.js').Kasse} kasse
+   * @param {import('../../app/js/eintraege.js').Reise} reise
+   * @param {Partial<import('../../app/js/kasse.js').Entwurf>} angaben
+   */
+  const buchen = (kasse, reise, angaben) =>
+    kasse.buchungSpeichern({
+      reiseId: reise.id,
+      art: 'ausgabe',
+      datum: '2026-12-20',
+      beschreibung: '',
+      betrag: 1000,
+      bezahltVon: reise.personenIds[0] ?? '',
+      fuerPersonen: [...reise.personenIds],
+      ...angaben,
+    });
+
+  test('leere Reise: kein Zeitraum, Summe 0, ohne „ich bin“ kein eigener Saldo', async () => {
+    const { kasse } = await neueKasse();
+    const reise = await kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }, { name: 'Ben' }] });
+    assert.deepEqual(kasse.reiseKurzinfo(reise.id), { von: null, bis: null, personen: 2, summe: 0, eigenerSaldo: null });
+  });
+
+  test('Zeitraum aus erster und letzter Ausgabe, unsortiert erfasst; Zahlungen zählen nicht', async () => {
+    const { kasse } = await neueKasse();
+    const reise = await kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }, { name: 'Ben' }, { name: 'Carla' }] });
+    const [anna, ben] = reise.personenIds;
+    await buchen(kasse, reise, { datum: '2026-12-22', betrag: 3000 });
+    await buchen(kasse, reise, { datum: '2026-12-18', betrag: 900, bezahltVon: ben });
+    await buchen(kasse, reise, { art: 'zahlung', datum: '2026-12-30', betrag: 500, bezahltVon: ben, fuerPersonen: [anna ?? ''] });
+    await kasse.ichBinSetzen(reise.id, ben ?? '');
+
+    const info = kasse.reiseKurzinfo(reise.id);
+    assert.equal(info.von, '2026-12-18');
+    assert.equal(info.bis, '2026-12-22');
+    assert.equal(info.personen, 3);
+    assert.equal(info.summe, 3900);
+    // Ben: bezahlt 900 + Zahlung 500, Anteil 1300 → +100
+    assert.equal(info.eigenerSaldo, 100);
+  });
+
+  test('gelöschte Ausgaben zählen nicht, eine gelöschte Reise wirft', async () => {
+    const { kasse } = await neueKasse();
+    const reise = await kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }] });
+    const weg = await buchen(kasse, reise, { datum: '2026-11-01' });
+    await buchen(kasse, reise, { datum: '2026-12-01' });
+    await kasse.buchungLoeschen(weg.id);
+    assert.equal(kasse.reiseKurzinfo(reise.id).von, '2026-12-01');
+    assert.throws(() => kasse.reiseKurzinfo('gibt-es-nicht'), KassenFehler);
+  });
+});

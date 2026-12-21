@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Ansicht „Einstellungen“: aktuelle Reise, ihre Personen, „Ich bin …“ und alle Reisen.
+ * Ansicht „Einstellungen“: aktuelle Reise, ihre Personen und „Ich bin …“. Alle Reisen stehen in der Reisenübersicht.
  */
 import { waehrungen } from '../geld.js';
 import { ausfuehren, waehrungsAuswahl } from './bausteine.js';
@@ -126,33 +126,5 @@ export function einstellungenAnsicht(kontext) {
     h('h2', {}, 'Ich bin'),
     ichBinAuswahl,
     h('p', { class: 'leise' }, 'Dann zeigt die Ausgabenliste deinen eigenen Saldo.'),
-
-    h('h2', {}, 'Reisen'),
-    h(
-      'ul',
-      { class: 'liste', id: 'reisen' },
-      kasse.reisen().map((r) =>
-        h(
-          'li',
-          {},
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'zeilenknopf',
-              'aria-current': r.id === reise.id ? 'true' : false,
-              onclick: () =>
-                ausfuehren(fehler, async () => {
-                  await kasse.reiseWaehlen(r.id);
-                  kontext.gehe('ausgaben');
-                }),
-            },
-            h('span', {}, r.name),
-            h('span', { class: 'leise' }, r.id === reise.id ? 'aktuell' : r.basiswaehrung),
-          ),
-        ),
-      ),
-    ),
-    h('button', { type: 'button', id: 'neue-reise', class: 'abstand', onclick: () => kontext.gehe('reise-neu') }, '+ Neue Reise'),
   );
 }

@@ -6,8 +6,8 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4, Punkt 4a
-- Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch, dann Handytest nach `ANLEITUNG-Handytest.md`
+- Aktuell: Stufe 4, Punkt 4c
+- Nächster Schritt: Rückmeldungen aus dem Klicktest umsetzen (4b bis 4e), danach Hochladen und Handytest
 - Letzter grüner Stand: 20.12.2026, 242 Tests samt Oberflächentests
 
 ## Technik
@@ -67,7 +67,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - **R9** Einfach vor vollständig (20.12.2026, aus 1b)
   - Eine Ausgabe ist in unter 10 Sekunden erfasst: Betrag, Beschreibung, Speichern
   - Vorbelegung: zuletzt genutzte Währung, zuletzt Zahlender, alle Personen, heute
-  - Vier Bildschirme: Ausgaben, Ausgabe erfassen, Saldo, Einstellungen
+  - Fünf Bildschirme: Reisen, Ausgaben, Ausgabe erfassen, Saldo, Einstellungen (Reisen seit 21.12.2026, aus 4b)
   - Große Schaltflächen, keine versteckten Gesten, verständliche Begriffe statt Fachsprache
   - Selten Gebrauchtes gehört in die Einstellungen
   - Oberfläche auf Deutsch, mobil zuerst
@@ -196,7 +196,33 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (20.12.2026):* Ein Workflow mit den offiziellen Aktionen von GitHub liefert nur den Ordner `app` aus,
     nach grünen Tests ohne Oberfläche. Grund: `app` behält seinen Namen, nichts anderes wird ausgeliefert.
   - *Entschieden (20.12.2026):* Auf dem Privatrechner erledigt eine Batch-Datei das Hochladen, auch beim ersten Mal.
-- ⬜ 4b Installation und Test auf den Handys
+- ✅ 4b Reisenübersicht
+  - Eigene Seite mit allen Reisen, die neueste oben
+  - Je Reise Name, Zeitraum, Anzahl Personen, Gesamtausgaben und, wenn „Ich bin“ gesetzt ist, der eigene Saldo
+  - Erreichbar über „‹ Reisen“ in der Ausgabenliste, Antippen öffnet die Reise, „+ Neue Reise“ auch dort
+  - Die App startet weiter in der zuletzt genutzten Reise; die Reisenliste in den Einstellungen fällt weg
+  - *Rückmeldung (21.12.2026):* aus dem ersten Klicktest im Browser
+  - *Festgelegt (21.12.2026):* Die Auswahlliste zum Wechseln der Reise im Kopf der Ausgaben fällt weg; gewechselt wird nur über die Übersicht.
+- ⬜ 4c Uhrzeit bei Ausgaben
+  - Feld „Uhrzeit“ neben dem Datum, vorbelegt mit jetzt, änderbar
+  - Innerhalb eines Tages nach Uhrzeit sortieren, die neueste oben, Uhrzeit klein in der Liste
+  - Alte Ausgaben ohne Uhrzeit bleiben in ihrer bisherigen Reihenfolge
+  - *Rückmeldung (21.12.2026):* aus dem ersten Klicktest im Browser
+- ⬜ 4d Währungen je Reise
+  - In den Einstellungen der Reise weitere Währungen neben der Basiswährung festlegen
+  - Je Währung optional ein fester Kurs für die ganze Reise, sonst gilt der Tageskurs
+  - Beim Erfassen sichtbare Auswahl „EUR ▾“ mit den Währungen der Reise und „Andere Währung …“, die zur Reise dazukommt
+  - In der Liste die Fremdwährung groß, die Basiswährung klein darunter
+  - Abgerechnet wird immer in der Basiswährung
+  - *Rückmeldung (21.12.2026):* aus dem ersten Klicktest; Vorbild sind die Reisewährungen der alten App
+- ⬜ 4e Saldo je Person nachvollziehen
+  - Im Saldo jede Person antippbar, eigene Seite „Saldo von …“
+  - Bezahlt, Verbraucht und Zahlungen je Eintrag mit Summen, unten die Rechnung bis zum Saldo
+  - „Mit allen Ausgaben“ im geteilten Text mit derselben Gliederung je Person
+  - *Rückmeldung (21.12.2026):* aus dem ersten Klicktest; Vorbild ist die Abrechnung der alten App
+  - *Entschieden (21.12.2026):* Überweisungen nur in der Basiswährung, nicht zusätzlich in jeder Fremdwährung.
+    Grund: Abgerechnet wird in der Basiswährung.
+- ⬜ 4f Installation und Test auf den Handys
   - iPhone über Safari „Zum Home-Bildschirm“ installieren
   - Android über Chrome „App installieren“
   - Offline-Start, Erfassen, Fremdwährung und Teilen prüfen

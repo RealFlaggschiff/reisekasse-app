@@ -4,7 +4,6 @@
  */
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
-import { ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
 
 /**
@@ -92,30 +91,15 @@ function eigenerSaldo(saldo, code) {
 }
 
 /**
- * Kopf mit dem Namen der Reise; bei mehreren Reisen als Auswahl zum Wechseln.
+ * Kopf mit dem Namen der Reise und dem Weg zur Reisenübersicht.
  * @param {import('./app.js').Kontext} kontext
  * @param {import('../eintraege.js').Reise} reise
  */
-export function reiseKopf(kontext, reise) {
-  const reisen = kontext.kasse.reisen();
-  if (reisen.length < 2) return h('h1', { id: 'reise-titel' }, reise.name);
-  const fehler = h('p', { class: 'fehler', role: 'alert' });
+function reiseKopf(kontext, reise) {
   return h(
     'div',
-    { class: 'kopf' },
-    h(
-      'select',
-      {
-        id: 'reise-wahl',
-        'aria-label': 'Reise wählen',
-        onchange: (/** @type {Event} */ e) =>
-          ausfuehren(fehler, async () => {
-            await kontext.kasse.reiseWaehlen(/** @type {HTMLSelectElement} */ (e.target).value);
-            kontext.neuZeichnen();
-          }),
-      },
-      reisen.map((r) => h('option', { value: r.id, selected: r.id === reise.id }, r.name)),
-    ),
-    fehler,
+    {},
+    h('button', { type: 'button', class: 'link zurueck', id: 'zu-reisen', onclick: () => kontext.gehe('reisen') }, '‹ Reisen'),
+    h('h1', { id: 'reise-titel' }, reise.name),
   );
 }
