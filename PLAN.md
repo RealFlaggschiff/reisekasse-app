@@ -263,6 +263,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Jede Ausgabe bekommt ein Feld für die Kategorie, gespeichert als feste Kennung, nicht als Anzeigename
   - Ältere Ausgaben ohne Kategorie zählen als „Sonstiges“
   - Zahlungen haben keine Kategorie
+  - Jede Ausgabe merkt sich, ob die Kategorie automatisch oder selbst gewählt wurde (für 6c)
   - *Entschieden (21.12.2026):* Feste Liste, eigene Kategorien stehen als Idee unter „Offen“. Grund: einfach vor vollständig.
   - *Entschieden (21.12.2026):* Anreise (Flug, Bahn, Fernbus, Fähre) und Transport vor Ort getrennt.
     Grund: Die Anreise ist auf Reisen oft der größte Einzelposten.
@@ -308,6 +309,15 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Zusammenfassung zeigen, dann importieren
   - Nur mit erfundenen Testdaten testen
   - *Zu entscheiden:* Kurs bei importierten Fremdwährungen aus der Datei, abrufen oder von Hand?
+- ⬜ 6c Reisen nachkategorisieren
+  - Gleich beim Import: am Ende des Assistenten „Jetzt Kategorien prüfen“ oder „Später“
+  - Später jederzeit: „Kategorien prüfen“ in der Auswertung jeder Reise, auch für Reisen von vor Stufe 5
+  - Gezeigt werden Ausgaben ohne Kategorie und solche, deren Kategorie automatisch gewählt wurde
+  - Je Ausgabe der Vorschlag aus 5b, ein Tippen bestätigt oder ändert ihn
+  - Gleiche Beschreibungen gemeinsam ändern, z. B. alle „Tuk-Tuk“ auf Transport
+  - Selbst gewählte Kategorien werden nie überschrieben
+  - Fortschritt bleibt erhalten, wenn man zwischendurch aufhört
+  - *Wunsch des Nutzers (21.12.2026):* alte Reisen gleich beim Import oder später nachkategorisieren
 
 ### Stufe 7 – Verschlüsselung und Abgleich ⬜
 **Ziel:** Mehrere Geräte erfassen in derselben Reise, ohne gleichzeitig online sein zu müssen.
