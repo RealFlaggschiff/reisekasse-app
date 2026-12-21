@@ -10,6 +10,8 @@
  * @typedef {object} Datenbank
  * @property {(speicher: Speichername) => Promise<unknown[]>} alle
  * @property {(speicher: Speichername, objekt: object) => Promise<void>} schreibe
+ * @property {(eintraege: { speicher: Speichername, objekt: object }[]) => Promise<void>} schreibeMehrere
+ *   Schreibt alles in einem Schritt: ganz oder gar nicht.
  */
 
 const NAME = 'reisekasse';
@@ -47,6 +49,17 @@ export async function datenbankOeffnen() {
       return new Promise((fertig, fehler) => {
         const transaktion = db.transaction(speicher, 'readwrite');
         transaktion.objectStore(speicher).put(objekt);
+        transaktion.oncomplete = () => fertig();
+        transaktion.onerror = () => fehler(new Error('Speichern fehlgeschlagen.'));
+        transaktion.onabort = () => fehler(new Error('Speichern abgebrochen, vielleicht ist der Speicher voll.'));
+      });
+    },
+    schreibeMehrere(eintraege) {
+      const speicher = [...new Set(eintraege.map((e) => e.speicher))];
+      if (speicher.length === 0) return Promise.resolve();
+      return new Promise((fertig, fehler) => {
+        const transaktion = db.transaction(speicher, 'readwrite');
+        for (const { speicher: name, objekt } of eintraege) transaktion.objectStore(name).put(objekt);
         transaktion.oncomplete = () => fertig();
         transaktion.onerror = () => fehler(new Error('Speichern fehlgeschlagen.'));
         transaktion.onabort = () => fehler(new Error('Speichern abgebrochen, vielleicht ist der Speicher voll.'));

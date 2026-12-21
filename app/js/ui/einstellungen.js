@@ -1,11 +1,12 @@
 // @ts-check
 /**
- * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen und Personen sowie „Ich bin …“. Alle Reisen stehen in der Reisenübersicht.
+ * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen und Personen, „Ich bin …“ und die Sicherung aller Reisen. Alle Reisen stehen in der Reisenübersicht.
  */
 import { GeldFehler, kursAnzeigen, kursLesen, waehrungen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
 import { ausfuehren, waehrungsAuswahl } from './bausteine.js';
 import { h } from './dom.js';
+import { sicherungsBereich } from './sicherung.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
@@ -189,5 +190,8 @@ export function einstellungenAnsicht(kontext) {
     h('h2', {}, 'Ich bin'),
     ichBinAuswahl,
     h('p', { class: 'leise' }, 'Dann zeigt die Ausgabenliste deinen eigenen Saldo.'),
+
+    h('h2', {}, 'Sicherung'),
+    sicherungsBereich(kontext, { speichern: true }),
   );
 }

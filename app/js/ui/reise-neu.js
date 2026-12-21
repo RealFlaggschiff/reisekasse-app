@@ -5,6 +5,7 @@
 import { waehrungen } from '../geld.js';
 import { ausfuehren, waehrungsAuswahl } from './bausteine.js';
 import { h } from './dom.js';
+import { sicherungsBereich } from './sicherung.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
@@ -115,6 +116,7 @@ export function reiseNeuAnsicht(kontext) {
     h('div', { class: 'abstand' }, gewaehlteListe),
     fruehereBereich,
     fehler,
+    ersteReise ? h('div', { class: 'abstand' }, sicherungsBereich(kontext, { speichern: false })) : null,
     h(
       'div',
       { class: 'unten-fest' },

@@ -268,3 +268,8 @@ button.zurueck { margin-left: -4px; min-height: 32px; }
 .kurs-eingabe input { width: 9rem; flex: none; }
 .umgerechnet { margin: 6px 0 0; font-weight: 600; }
 .umgerechnet:empty { display: none; }
+
+/* Sicherung */
+.versteckt { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.sicherung-reisen { margin: 4px 0 8px; padding-left: 20px; }
+#sicherung-uebersicht > button.haupt { margin-top: 4px; }

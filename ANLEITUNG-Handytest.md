@@ -40,6 +40,10 @@ Jeden Punkt auf beiden Handys abhaken.
 - [ ] Einstellungen: Person umbenennen, „Ich bin“ setzen.
 - [ ] „‹ Reisen“: Übersicht mit Zeitraum, Personen, Summe und eigenem Saldo; zweite Reise anlegen und zwischen Reisen wechseln.
 - [ ] App ganz schließen und neu öffnen: alle Daten sind noch da.
+- [ ] Einstellungen → Sicherung → „Speichern“: Am iPhone öffnet sich der Teilen-Dialog, dort „In Dateien sichern“ oder Mail an dich selbst.
+  Am Android landet die Datei meist direkt unter „Downloads“. Der Hinweis „nicht verschlüsselt“ ist zu sehen.
+- [ ] Auf dem jeweils anderen Handy beim ersten Start „Sicherung einlesen …“ (oder später unter Einstellungen → Sicherung → „Einlesen …“):
+  Datei auswählen, die Übersicht zeigt die Reisen, „Übernehmen“ → Reisen und Ausgaben sind da, die Salden stimmen.
 - [ ] Flugmodus an, App neu öffnen: startet trotzdem, Ausgaben in EUR lassen sich erfassen.
 - [ ] Im Flugmodus Fremdwährung: letzter bekannter Kurs oder Bitte um Eingabe von Hand, keine Fehlermeldung ohne Ausweg.
 - [ ] Dunkler Modus des Handys: alles lesbar.

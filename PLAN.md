@@ -6,11 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4 und Stufe 5 parallel; 5a und 5b sind fertig
-- Nächster Schritt: 4f Einfache Sicherung, dann lädt der Nutzer nach `ANLEITUNG-Hochladen.md` hoch
-  und testet nach `ANLEITUNG-Handytest.md` (4g)
+- Aktuell: Stufe 4 und Stufe 5 parallel; 4f, 5a und 5b sind fertig
+- Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und testet nach `ANLEITUNG-Handytest.md` (4g)
 - Danach 5c, sobald die Rückmeldungen vom Handy da sind (Auswertung bringt die meiste neue Oberfläche)
-- Letzter grüner Stand: 21.12.2026, 312 Tests ohne Oberfläche, betroffene Oberflächentests grün
+- Letzter grüner Stand: 21.12.2026, 341 Tests ohne Oberfläche, betroffene Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -236,7 +235,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (21.12.2026):* „Mit allen Ausgaben“ ersetzt die Listen „Ausgaben“ und „Zahlungen“ durch die Rechnung je Person;
     jede Ausgabe steht dort beim Zahler und bei allen, die sie verbraucht haben. Personen ohne Posten fallen weg.
   - *Festgelegt (21.12.2026):* Antippen eines Postens auf „Saldo von …“ öffnet die Buchung zum Bearbeiten.
-- ⬜ 4f Einfache Sicherung
+- ✅ 4f Einfache Sicherung
   - In den Einstellungen „Sicherung speichern“: alle Reisen, Personen und Buchungen in einer Datei
   - Am Handy über den Teilen-Dialog, z. B. in „Dateien“ oder per Mail an sich selbst, am Rechner als Download
   - Vorher Hinweis, dass die Datei unverschlüsselt ist
@@ -247,6 +246,12 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Leeres Gerät, gleiche Datei zweimal, ältere und neuere Stände sowie kaputte Dateien testen
   - *Entschieden (21.12.2026):* Vorerst unverschlüsselt, nur auf Knopfdruck und mit Hinweis; als Ausnahme in der
     Sicherheitsregel. Grund: Echte Daten sollen ab dem ersten Handytest gesichert sein, Verschlüsselung kommt erst in Stufe 8.
+  - *Festgelegt (21.12.2026):* Einlesen auch beim ersten Start, damit ein neues Handy keine Reise anlegen muss.
+  - *Festgelegt (21.12.2026):* Die Sicherung enthält auch gelöschte Einträge; eine neuere Löschung aus der Sicherung gilt wie beim Abgleich.
+    Bei gleicher Zeit entscheidet die Gerätekennung.
+  - *Festgelegt (21.12.2026):* Ist ein Eintrag ungültig, wird die ganze Datei abgelehnt; übernommen wird in einem Schritt, ganz oder gar nicht.
+  - *Festgelegt (21.12.2026):* Geteilt wird nur, wo der Browser Dateien teilen kann (iPhone); sonst kommt die Datei als Download
+    (Android und Rechner kennen JSON-Dateien im Teilen-Dialog nicht).
 - ⬜ 4g Installation und Test auf den Handys
   - iPhone über Safari „Zum Home-Bildschirm“ installieren
   - Android über Chrome „App installieren“

@@ -27,15 +27,24 @@ export function testUmgebung(start = '2026-12-20T10:00:00.000Z') {
 export function speicherImArbeitsspeicher() {
   /** @type {Record<string, Map<string, object>>} */
   const daten = { personen: new Map(), reisen: new Map(), buchungen: new Map(), einstellungen: new Map() };
+  /** @param {object} objekt */
+  const schluesselVon = (objekt) => {
+    const schluessel = 'schluessel' in objekt ? objekt.schluessel : 'id' in objekt ? objekt.id : undefined;
+    if (typeof schluessel !== 'string') throw new Error('Objekt ohne Schlüssel');
+    return schluessel;
+  };
   return {
     daten,
     async alle(speicher) {
       return [...(daten[speicher]?.values() ?? [])].map((o) => structuredClone(o));
     },
     async schreibe(speicher, objekt) {
-      const schluessel = 'schluessel' in objekt ? objekt.schluessel : 'id' in objekt ? objekt.id : undefined;
-      if (typeof schluessel !== 'string') throw new Error('Objekt ohne Schlüssel');
-      daten[speicher]?.set(schluessel, structuredClone(objekt));
+      daten[speicher]?.set(schluesselVon(objekt), structuredClone(objekt));
+    },
+    async schreibeMehrere(eintraege) {
+      // Erst alle Schlüssel prüfen, dann schreiben: wie eine Transaktion ganz oder gar nicht.
+      const schluessel = eintraege.map(({ objekt }) => schluesselVon(objekt));
+      eintraege.forEach(({ speicher, objekt }, i) => daten[speicher]?.set(/** @type {string} */ (schluessel[i]), structuredClone(objekt)));
     },
   };
 }

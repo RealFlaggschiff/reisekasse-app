@@ -7,6 +7,7 @@ import { ausgabenSumme, ausgleichBerechnen, RechenFehler, saldenBerechnen, saldo
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
 import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
+import { neuerAls, SicherungsFehler, sicherungDateiname, sicherungErstellen as sicherungBauen, sicherungLesen } from './sicherung.js';
 import { beschreibungVergleichbar, istKategorie, kategorieAusWoertern, SONSTIGES } from './kategorien.js';
 
 /** @typedef {import('./eintraege.js').Person} Person */
@@ -15,6 +16,18 @@ import { beschreibungVergleichbar, istKategorie, kategorieAusWoertern, SONSTIGES
 /** @typedef {import('./eintraege.js').Buchung} Buchung */
 /** @typedef {import('./eintraege.js').Umgebung} Umgebung */
 /** @typedef {import('./datenbank.js').Datenbank} Datenbank */
+/** @typedef {import('./sicherung.js').Sicherung} Sicherung */
+
+/**
+ * Was eine Sicherung beim Übernehmen ändert: neue Einträge, neuere Fassungen und Einträge, die schon gleich oder neuer da sind.
+ * @typedef {{ neu: number, aktualisiert: number, vorhanden: number }} SicherungsZaehlung
+ */
+
+/**
+ * Was vor dem Übernehmen einer Sicherung angezeigt wird. `reisen` sind die nicht gelöschten Reisen der Sicherung, neueste zuerst,
+ * mit der Anzahl ihrer Buchungen.
+ * @typedef {SicherungsZaehlung & { erstellt: string, reisen: { name: string, buchungen: number }[] }} SicherungsUebersicht
+ */
 
 /**
  * Was die Oberfläche zum Speichern einer Buchung angibt; den Basisbetrag rechnet die Kasse aus.
@@ -555,6 +568,96 @@ export class Kasse {
       bezahltVon: ueberweisung.von,
       fuerPersonen: [ueberweisung.an],
     });
+  }
+
+  /**
+   * Sicherung aller Reisen, Personen und Buchungen, auch gelöschter, ohne die Einstellungen dieses Geräts (4f).
+   * @returns {{ dateiname: string, text: string }}
+   */
+  sicherungErstellen() {
+    const jetzt = this.umgebung.jetzt();
+    const daten = { personen: [...this.personen.values()], reisen: [...this.alleReisen.values()], buchungen: [...this.alleBuchungen.values()] };
+    return { dateiname: sicherungDateiname(jetzt), text: JSON.stringify(sicherungBauen(daten, jetzt)) };
+  }
+
+  /**
+   * Liest eine Sicherung und sagt, was das Übernehmen ändern würde. Speichert nichts.
+   * @param {string} text
+   * @returns {{ sicherung: Sicherung, uebersicht: SicherungsUebersicht }}
+   */
+  sicherungPruefen(text) {
+    /** @type {Sicherung} */
+    let sicherung;
+    try {
+      sicherung = sicherungLesen(text);
+    } catch (fehler) {
+      if (fehler instanceof SicherungsFehler) throw new KassenFehler(fehler.message);
+      throw fehler;
+    }
+    const reisen = sicherung.reisen
+      .filter((r) => !r.deleted)
+      .sort((a, b) => vergleiche(b.createdAt, a.createdAt))
+      .map((r) => ({ name: r.name, buchungen: sicherung.buchungen.filter((b) => b.reiseId === r.id && !b.deleted).length }));
+    return { sicherung, uebersicht: { erstellt: sicherung.erstellt, reisen, ...this.sicherungVergleichen(sicherung).zaehlung } };
+  }
+
+  /**
+   * Übernimmt aus der Sicherung alles, was auf dem Gerät fehlt oder dort älter ist, in einem Schritt.
+   * Einträge nur auf dem Gerät bleiben; eine neuere Löschung aus der Sicherung gilt wie beim Abgleich.
+   * @param {Sicherung} sicherung
+   * @returns {Promise<SicherungsZaehlung>}
+   */
+  async sicherungUebernehmen(sicherung) {
+    const { zaehlung, personen, reisen, buchungen } = this.sicherungVergleichen(sicherung);
+    await this.db.schreibeMehrere([
+      ...personen.map((objekt) => ({ speicher: /** @type {const} */ ('personen'), objekt })),
+      ...reisen.map((objekt) => ({ speicher: /** @type {const} */ ('reisen'), objekt })),
+      ...buchungen.map((objekt) => ({ speicher: /** @type {const} */ ('buchungen'), objekt })),
+    ]);
+    for (const p of personen) this.personen.set(p.id, p);
+    for (const r of reisen) this.alleReisen.set(r.id, r);
+    for (const b of buchungen) this.alleBuchungen.set(b.id, b);
+    return zaehlung;
+  }
+
+  /**
+   * Vergleicht eine Sicherung mit dem Gerät: was neu ist, was neuer ist und was schon (gleich oder neuer) da ist.
+   * @private
+   * @param {Sicherung} sicherung
+   */
+  sicherungVergleichen(sicherung) {
+    /** @type {SicherungsZaehlung} */
+    const zaehlung = { neu: 0, aktualisiert: 0, vorhanden: 0 };
+    /**
+     * @template {import('./eintraege.js').Kopf} T
+     * @param {T[]} eintraege
+     * @param {Map<string, T>} hier
+     * @returns {T[]}
+     */
+    const zuUebernehmen = (eintraege, hier) => {
+      /** @type {Map<string, T>} Kommt eine ID mehrfach vor, zählt ihre neueste Fassung. */
+      const neueste = new Map();
+      for (const e of eintraege) {
+        const bisher = neueste.get(e.id);
+        if (!bisher || neuerAls(e, bisher)) neueste.set(e.id, e);
+      }
+      return [...neueste.values()].filter((e) => {
+        const vorhanden = hier.get(e.id);
+        if (!vorhanden) zaehlung.neu++;
+        else if (neuerAls(e, vorhanden)) zaehlung.aktualisiert++;
+        else {
+          zaehlung.vorhanden++;
+          return false;
+        }
+        return true;
+      });
+    };
+    return {
+      zaehlung,
+      personen: zuUebernehmen(sicherung.personen, this.personen),
+      reisen: zuUebernehmen(sicherung.reisen, this.alleReisen),
+      buchungen: zuUebernehmen(sicherung.buchungen, this.alleBuchungen),
+    };
   }
 
   /**
