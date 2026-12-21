@@ -38,6 +38,9 @@ Jeden Punkt auf beiden Handys abhaken.
 - [ ] Saldo: Person antippen zeigt „Saldo von …“ mit Bezahlt, Verbraucht und Zahlungen; die Rechnung ergibt den Saldo.
 - [ ] „Abrechnung teilen“ kurz und „Mit allen Ausgaben“: Teilen-Dialog öffnet sich, Text in WhatsApp oder Mail ist gut lesbar.
 - [ ] Einstellungen: Person umbenennen, „Ich bin“ setzen.
+- [ ] Kategorie: Beim Tippen der Beschreibung (z. B. „Pizza“, „Taxi“) wechselt „· automatisch“ passend; antippen öffnet alle Kategorien.
+  In der Liste steht das Symbol links neben jeder Ausgabe.
+- [ ] Auswertung: Kennzahlen, Balken je Kategorie (antippen klappt die Ausgaben auf), je Person und je Tag sind gut lesbar.
 - [ ] „‹ Reisen“: Übersicht mit Zeitraum, Personen, Summe und eigenem Saldo; zweite Reise anlegen und zwischen Reisen wechseln.
 - [ ] App ganz schließen und neu öffnen: alle Daten sind noch da.
 - [ ] Einstellungen → Sicherung → „Speichern“: Am iPhone öffnet sich der Teilen-Dialog, dort „In Dateien sichern“ oder Mail an dich selbst.

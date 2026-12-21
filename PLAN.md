@@ -6,10 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4 und Stufe 5 parallel; 4f, 5a, 5b und 5d sind fertig, von 5c die Rechnung
+- Aktuell: Stufe 4 (4a und 4g beim Nutzer); Stufe 5 ist fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und testet nach `ANLEITUNG-Handytest.md` (4g)
-- Parallel: Aussehen der Auswertung (5c) entscheidet der Nutzer am Bild, dann Oberfläche bauen
-- Letzter grüner Stand: 21.12.2026, 359 Tests ohne Oberfläche, betroffene Oberflächentests grün
+- Parallel möglich: Stufe 6, Aussehen von Rückgängig und Suche vorher als Bild
+- Letzter grüner Stand: 21.12.2026, 359 Tests ohne Oberfläche und alle 37 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -258,7 +258,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Offline-Start, Erfassen, Fremdwährung, Teilen und Sicherung prüfen
   - Rückmeldungen als neue Punkte aufnehmen
 
-### Stufe 5 – Kategorien und Auswertung 🔄
+### Stufe 5 – Kategorien und Auswertung ✅ 21.12.2026
 **Ziel:** Sehen, wofür wie viel ausgegeben wurde, ohne dass das Erfassen länger dauert.
 
 - ✅ 5a Kategorien festlegen
@@ -302,7 +302,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     Buchstabe fehlen oder falsch sein. Umlaute gelten in jeder Schreibweise („Hütte“, „Huette“, „Hutte“).
   - *Festgelegt (21.12.2026):* Frühere Ausgaben zählen nur, wenn die Kategorie selbst gewählt wurde, bei gleicher Beschreibung
     (Schreibweise egal), über alle Reisen; die zuletzt geänderte gewinnt.
-- 🔄 5c Auswertung
+- ✅ 5c Auswertung
   - Neuer Bereich „Auswertung“ in der unteren Leiste
   - Je Kategorie Summe, Anteil in Prozent und Balken, die teuerste oben
   - Antippen einer Kategorie zeigt ihre Ausgaben
@@ -315,6 +315,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (21.12.2026):* Die Prozente ergeben zusammen genau 100; nach dem Abrunden bekommen die größten Reste je einen Punkt.
   - *Festgelegt (21.12.2026):* Der Durchschnitt pro Tag zählt alle Tage von der ersten bis zur letzten Ausgabe, auch Tage ohne Ausgaben;
     der pro Person zählt alle Personen der Reise. Bei mehr als 400 Tagen (meist ein Tippfehler im Jahr) zeigen die Balken nur Tage mit Ausgaben.
+  - *Entschieden (21.12.2026):* Aussehen wie im Bild: Kennzahlen oben, Kategorien mit Balken zum Aufklappen, je Person die drei größten
+    Kategorien als Symbole, je Tag Säulen. Grund: 15 Kategorien lassen sich in Farben nicht auseinanderhalten.
+  - *Festgelegt (21.12.2026):* „Je Tag“ erscheint erst ab zwei Tagen; ein Tippen auf eine aufgeklappte Ausgabe öffnet sie zum Bearbeiten.
 - ✅ 5d Kategorien in Liste und geteiltem Text
   - Symbol der Kategorie vor der Beschreibung in der Ausgabenliste
   - „Mit allen Ausgaben“ bekommt einen Abschnitt „Nach Kategorien“ mit den Summen
