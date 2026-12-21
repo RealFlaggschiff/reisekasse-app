@@ -6,10 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4 und Stufe 5 parallel; 4f, 5a und 5b sind fertig
+- Aktuell: Stufe 4 und Stufe 5 parallel; 4f, 5a und 5b sind fertig, von 5c die Rechnung, 5d bis auf das Aussehen
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und testet nach `ANLEITUNG-Handytest.md` (4g)
-- Danach 5c, sobald die Rückmeldungen vom Handy da sind (Auswertung bringt die meiste neue Oberfläche)
-- Letzter grüner Stand: 21.12.2026, 341 Tests ohne Oberfläche, betroffene Oberflächentests grün
+- Parallel: Aussehen der Auswertung (5c) und des Symbols in der Liste (5d) entscheidet der Nutzer am Bild, dann Oberfläche bauen
+- Letzter grüner Stand: 21.12.2026, 359 Tests ohne Oberfläche, betroffene Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -302,7 +302,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     Buchstabe fehlen oder falsch sein. Umlaute gelten in jeder Schreibweise („Hütte“, „Huette“, „Hutte“).
   - *Festgelegt (21.12.2026):* Frühere Ausgaben zählen nur, wenn die Kategorie selbst gewählt wurde, bei gleicher Beschreibung
     (Schreibweise egal), über alle Reisen; die zuletzt geänderte gewinnt.
-- ⬜ 5c Auswertung
+- 🔄 5c Auswertung
   - Neuer Bereich „Auswertung“ in der unteren Leiste
   - Je Kategorie Summe, Anteil in Prozent und Balken, die teuerste oben
   - Antippen einer Kategorie zeigt ihre Ausgaben
@@ -312,10 +312,15 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Nur Ausgaben, keine Zahlungen, alles in der Basiswährung
   - Balken als einfache Flächen, ohne Bibliothek
   - *Entschieden (21.12.2026):* Eigener Bereich in der Leiste statt Tippen auf „Gesamt“. Grund: so findet man sie.
-- ⬜ 5d Kategorien in Liste und geteiltem Text
+  - *Festgelegt (21.12.2026):* Die Prozente ergeben zusammen genau 100; nach dem Abrunden bekommen die größten Reste je einen Punkt.
+  - *Festgelegt (21.12.2026):* Der Durchschnitt pro Tag zählt alle Tage von der ersten bis zur letzten Ausgabe, auch Tage ohne Ausgaben;
+    der pro Person zählt alle Personen der Reise. Bei mehr als 400 Tagen (meist ein Tippfehler im Jahr) zeigen die Balken nur Tage mit Ausgaben.
+- 🔄 5d Kategorien in Liste und geteiltem Text
   - Symbol der Kategorie vor der Beschreibung in der Ausgabenliste
   - „Mit allen Ausgaben“ bekommt einen Abschnitt „Nach Kategorien“ mit den Summen
   - *Rückmeldung (21.12.2026):* Kategorien und Auswertung kamen als Idee des Nutzers nach dem Klicktest
+  - *Festgelegt (21.12.2026):* „Nach Kategorien“ steht nach dem Ausgleich und nennt auch den Anteil in Prozent, z. B. „🏨 Unterkunft: 186,00 € (96 %)“.
+  - *Festgelegt (21.12.2026):* Zahlungen haben kein Symbol, behalten aber seinen Platz, damit die Beschreibungen untereinander stehen.
 
 ### Stufe 6 – Reise abschließen, Rückgängig und Suche ⬜
 **Ziel:** Fertige Reisen erkennen, Versehen beim Löschen zurücknehmen und Ausgaben schnell finden.

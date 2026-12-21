@@ -16,7 +16,7 @@ async function beispiel() {
 /** @param {string} text */
 const normal = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
 
-test('Abrechnung als Text: Summe, Salden, Überweisungen und je Person die Rechnung in zeitlicher Reihenfolge', async () => {
+test('Abrechnung als Text: Summe, Salden, Überweisungen, Kategorien und je Person die Rechnung in zeitlicher Reihenfolge', async () => {
   const { kasse, reise, anna, ben, carla } = await beispiel();
   await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', zeit: '14:30', beschreibung: 'Tuk-Tuk', betrag: 790, bezahltVon: ben, fuerPersonen: [ben, carla] });
   await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-19', beschreibung: 'Hotel', betrag: 18600, bezahltVon: anna, fuerPersonen: [anna, ben, carla] });
@@ -36,6 +36,10 @@ test('Abrechnung als Text: Summe, Salden, Überweisungen und je Person die Rechn
       'So wird ausgeglichen',
       'Ben → Anna: 58,05 €',
       'Carla → Anna: 55,95 €',
+      '',
+      'Nach Kategorien',
+      '🏨 Unterkunft: 186,00 € (96 %)',
+      '🚕 Transport: 7,90 € (4 %)',
       '',
       'Anna',
       'Bezahlt: 186,00 €',
@@ -113,4 +117,24 @@ test('ausführliche Abrechnung nennt bei Fremdwährung auch den Originalbetrag, 
   assert.match(text, /\n• 19\.12\.2026 Tuk-Tuk: 10,93 € \(32,78 € für 3\)\n/);
   assert.match(text, /\n• 20\.12\.2026 von Ben: -10,00 € \(400,00 ฿, bar\)\n/);
   assert.match(text, /\n• 20\.12\.2026 an Anna: \+10,00 € \(400,00 ฿, bar\)\n/);
+});
+
+test('„Nach Kategorien“ nur in der ausführlichen Abrechnung; ältere Ausgaben ohne Kategorie zählen als Sonstiges', async () => {
+  const db = speicherImArbeitsspeicher();
+  const umgebung = testUmgebung();
+  const erste = await kasseLaden(db, umgebung);
+  const reise = await erste.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }, { name: 'Ben' }] });
+  const [anna, ben] = reise.personenIds;
+  assert.ok(anna && ben);
+  const alt = await erste.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-19', beschreibung: 'Pizza', betrag: 3000, bezahltVon: anna, fuerPersonen: [anna, ben] });
+  // Wie eine Ausgabe von vor Stufe 5: ohne Kategorie im Speicher.
+  const { kategorie, kategorieVonHand, ...ohneKategorie } = alt;
+  await db.schreibe('buchungen', ohneKategorie);
+  const kasse = await kasseLaden(db, umgebung);
+  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: 'Pizza', betrag: 1000, bezahltVon: anna, fuerPersonen: [anna, ben] });
+  await kasse.buchungSpeichern({ reiseId: reise.id, art: 'zahlung', datum: '2026-12-20', beschreibung: '', betrag: 500, bezahltVon: ben, fuerPersonen: [anna] });
+
+  assert.doesNotMatch(abrechnungsText(kasse, reise.id, 'kurz'), /Nach Kategorien/);
+  const text = normal(abrechnungsText(kasse, reise.id, 'ausfuehrlich'));
+  assert.match(text, /\n\nNach Kategorien\n📦 Sonstiges: 30,00 € \(75 %\)\n🍽 Essen gehen: 10,00 € \(25 %\)\n\n/);
 });

@@ -4,6 +4,7 @@
  * Kennt weder Oberfläche noch IndexedDB direkt, damit Tests sie mit einem Speicher im Arbeitsspeicher prüfen können.
  */
 import { ausgabenSumme, ausgleichBerechnen, RechenFehler, saldenBerechnen, saldoZerlegen } from './berechnung.js';
+import { auswertungBerechnen } from './auswertung.js';
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
 import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
@@ -522,6 +523,20 @@ export class Kasse {
     const reise = this.reise(reiseId);
     try {
       return saldoZerlegen(reise, [...this.buchungenDerReise(reiseId)].reverse(), personId);
+    } catch (fehler) {
+      if (fehler instanceof RechenFehler) throw new KassenFehler(fehler.message);
+      throw fehler;
+    }
+  }
+
+  /**
+   * Auswertung der Reise nach Kategorien, Personen und Tagen (5c).
+   * @param {string} reiseId
+   */
+  auswertung(reiseId) {
+    const reise = this.reise(reiseId);
+    try {
+      return auswertungBerechnen(reise, this.buchungenDerReise(reiseId));
     } catch (fehler) {
       if (fehler instanceof RechenFehler) throw new KassenFehler(fehler.message);
       throw fehler;

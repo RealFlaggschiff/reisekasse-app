@@ -5,10 +5,11 @@
  */
 import { tagKurz } from './datum.js';
 import { betragAnzeigen } from './geld.js';
+import { kategorie } from './kategorien.js';
 
 /**
- * Kurz: Summe, Salden und Überweisungen. Ausführlich: zusätzlich je Person, was sie bezahlt und verbraucht hat
- * und welche Zahlungen sie geleistet oder bekommen hat, mit der Rechnung bis zum Saldo.
+ * Kurz: Summe, Salden und Überweisungen. Ausführlich: zusätzlich die Summen nach Kategorien und je Person,
+ * was sie bezahlt und verbraucht hat und welche Zahlungen sie geleistet oder bekommen hat, mit der Rechnung bis zum Saldo.
  * @typedef {'kurz' | 'ausfuehrlich'} Umfang
  */
 
@@ -42,6 +43,17 @@ export function abrechnungsText(kasse, reiseId, umfang) {
     zeilen.push('So wird ausgeglichen', ...ueberweisungen.map((u) => `${name(u.von)} → ${name(u.an)}: ${geld(u.betrag)}`));
   }
   if (umfang === 'kurz') return zeilen.join('\n');
+  const { kategorien } = kasse.auswertung(reiseId);
+  if (kategorien.length > 0) {
+    zeilen.push(
+      '',
+      'Nach Kategorien',
+      ...kategorien.map((k) => {
+        const { symbol, name: kategorieName } = kategorie(k.id);
+        return `${symbol} ${kategorieName}: ${geld(k.summe)} (${k.prozent} %)`;
+      }),
+    );
+  }
   for (const id of reise.personenIds) {
     const rechnung = personenRechnung(kasse, reiseId, id);
     if (rechnung.length > 0) zeilen.push('', ...rechnung);

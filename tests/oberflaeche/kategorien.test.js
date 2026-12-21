@@ -44,6 +44,9 @@ test('die Kategorie folgt der Beschreibung, bis man selbst eine wählt', async (
   await seite.fuelle('#betrag', '20');
   await seite.tippe('#speichern');
   await seite.warteAufElement('#ausgaben');
+  // 5d: Symbol der Kategorie vor der Beschreibung in der Liste.
+  assert.equal(await seite.text('#ausgaben .buchung .kategorie-symbol'), '🍻');
+  assert.equal(await seite.werte('document.querySelector("#ausgaben .buchung .kategorie-symbol").title'), 'Getränke');
 
   await seite.tippe('#ausgaben .buchung');
   await seite.warteAufText('h1', 'Ausgabe bearbeiten');
