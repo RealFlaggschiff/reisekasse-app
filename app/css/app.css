@@ -227,6 +227,10 @@ nav.leiste button[aria-current="page"] { color: var(--akzent); font-weight: 600;
 .fuss > button.haupt:last-child { margin-bottom: calc(env(safe-area-inset-bottom) + 12px); }
 .datum-zeit { align-items: flex-end; }
 .datum-zeit > .zeit-feld { flex: 0 0 8.5rem; }
+.reise-waehrung { flex-wrap: wrap; padding: 6px 0 10px; }
+.reise-waehrung .waehrung-name { flex: 1; display: flex; gap: 8px; align-items: baseline; }
+.reise-waehrung .waehrung-code { font-weight: 600; }
+.reise-waehrung .kurs-eingabe { margin: 0; color: var(--text); font-size: 0.95rem; }
 button.zurueck { margin-left: -4px; min-height: 32px; }
 .buchung.zahlung .titel { font-style: italic; }
 .kennzahl.rechts { text-align: right; }

@@ -1,8 +1,9 @@
 // @ts-check
 /**
- * Ansicht „Einstellungen“: aktuelle Reise, ihre Personen und „Ich bin …“. Alle Reisen stehen in der Reisenübersicht.
+ * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen und Personen sowie „Ich bin …“. Alle Reisen stehen in der Reisenübersicht.
  */
-import { waehrungen } from '../geld.js';
+import { GeldFehler, kursAnzeigen, kursLesen, waehrungen } from '../geld.js';
+import { KassenFehler } from '../kasse.js';
 import { ausfuehren, waehrungsAuswahl } from './bausteine.js';
 import { h } from './dom.js';
 
@@ -35,6 +36,63 @@ export function einstellungenAnsicht(kontext) {
   waehrung.disabled = hatBuchungen;
   waehrung.addEventListener('change', () => aendern(() => kasse.reiseAendern(reise.id, { basiswaehrung: waehrung.value })));
 
+  const reiseWaehrungen = kasse.reiseWaehrungen(reise.id);
+  const alleWaehrungen = waehrungen();
+  const waehrungsListe = h(
+    'ul',
+    { class: 'liste', id: 'reise-waehrungen' },
+    reiseWaehrungen.map((w) => {
+      const kursFeld = h('input', {
+        type: 'text',
+        inputMode: 'decimal',
+        autocomplete: 'off',
+        placeholder: 'Tageskurs',
+        value: w.kurs === '' ? '' : kursAnzeigen(w.kurs),
+        'aria-label': `Fester Kurs für ${w.code}`,
+        onchange: () =>
+          aendern(async () => {
+            const text = kursFeld.value.trim();
+            let kurs = '';
+            try {
+              if (text !== '') kurs = kursLesen(text);
+            } catch (f) {
+              if (f instanceof GeldFehler) throw new KassenFehler(f.message);
+              throw f;
+            }
+            await kasse.waehrungKursSetzen(reise.id, w.code, kurs);
+          }),
+      });
+      return h(
+        'li',
+        { class: 'reise-waehrung' },
+        h(
+          'span',
+          { class: 'waehrung-name' },
+          h('span', { class: 'waehrung-code' }, w.code),
+          h('span', { class: 'leise' }, alleWaehrungen.find((a) => a.code === w.code)?.name ?? ''),
+        ),
+        h(
+          'button',
+          { type: 'button', class: 'fest gefahr', 'aria-label': `${w.code} entfernen`, onclick: () => aendern(() => kasse.waehrungEntfernen(reise.id, w.code)) },
+          'Entfernen',
+        ),
+        h('label', { class: 'kurs-eingabe' }, `1 ${reise.basiswaehrung} =`, kursFeld, w.code),
+      );
+    }),
+  );
+  const neueWaehrung = h(
+    'select',
+    {
+      id: 'waehrung-neu',
+      'aria-label': 'Währung hinzufügen',
+      onchange: () => aendern(() => kasse.waehrungHinzufuegen(reise.id, neueWaehrung.value)),
+    },
+    h('option', { value: '', selected: true, disabled: true }, '+ Währung hinzufügen …'),
+    alleWaehrungen
+      .filter((a) => a.code !== reise.basiswaehrung && !reiseWaehrungen.some((w) => w.code === a.code))
+      .map((a) => h('option', { value: a.code }, `${a.code} – ${a.name}`)),
+  );
+
   const personen = kasse.personenDerReise(reise);
   const neuePerson = h('input', { id: 'person-name', type: 'text', autocomplete: 'off', placeholder: 'Name' });
   const ichBin = kasse.ichBin(reise.id);
@@ -64,6 +122,11 @@ export function einstellungenAnsicht(kontext) {
     h('label', { for: 'reise-waehrung' }, 'Basiswährung'),
     waehrung,
     hatBuchungen ? h('p', { class: 'leise' }, 'Lässt sich nur ändern, solange die Reise keine Ausgaben hat.') : null,
+
+    h('h2', {}, 'Weitere Währungen'),
+    h('p', { class: 'leise' }, 'Ohne festen Kurs gilt der Tageskurs zum Datum der Ausgabe. Ein fester Kurs passt z. B. für Bargeld, das einmal getauscht wurde.'),
+    waehrungsListe,
+    h('div', { class: 'abstand' }, neueWaehrung),
 
     h('h2', {}, 'Personen'),
     h('p', { class: 'leise' }, 'Zum Umbenennen auf einen Namen tippen.'),

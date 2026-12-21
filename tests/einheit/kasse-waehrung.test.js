@@ -93,3 +93,72 @@ describe('zuletzt genutzte Währung', () => {
     assert.deepEqual(kasse.einstellungen.zuletztWaehrung, {});
   });
 });
+
+describe('Währungen der Reise', () => {
+  test('neue Reise hat nur die Basiswährung; hinzufügen in Reihenfolge, doppelt ändert nichts, bleibt nach dem Laden', async () => {
+    const { db, kasse, reise } = await kasseMitReise();
+    assert.deepEqual(kasse.reiseWaehrungen(reise.id), []);
+    await kasse.waehrungHinzufuegen(reise.id, 'THB');
+    await kasse.waehrungHinzufuegen(reise.id, 'USD');
+    await kasse.waehrungHinzufuegen(reise.id, 'THB');
+    const erwartet = [{ code: 'THB', kurs: '' }, { code: 'USD', kurs: '' }];
+    assert.deepEqual(kasse.reiseWaehrungen(reise.id), erwartet);
+    assert.deepEqual((await kasseLaden(db, testUmgebung())).reiseWaehrungen(reise.id), erwartet);
+  });
+
+  test('Basiswährung und unbekannte Codes werden abgelehnt', async () => {
+    const { kasse, reise } = await kasseMitReise();
+    await assert.rejects(kasse.waehrungHinzufuegen(reise.id, 'EUR'), kassenFehler(/schon die Basiswährung/));
+    for (const code of ['XYZ', 'usd', '', 'EURO']) {
+      await assert.rejects(kasse.waehrungHinzufuegen(reise.id, code), kassenFehler(/unbekannt/), code);
+    }
+  });
+
+  test('fester Kurs: setzen, zurück auf Tageskurs, ungültige Kurse abgelehnt', async () => {
+    const { kasse, reise } = await kasseMitReise();
+    await kasse.waehrungHinzufuegen(reise.id, 'USD');
+    await kasse.waehrungKursSetzen(reise.id, 'USD', '1.2');
+    assert.deepEqual(kasse.reiseWaehrungen(reise.id), [{ code: 'USD', kurs: '1.2' }]);
+    await kasse.waehrungKursSetzen(reise.id, 'USD', '');
+    assert.deepEqual(kasse.reiseWaehrungen(reise.id), [{ code: 'USD', kurs: '' }]);
+    for (const kurs of ['0', '0.000', '-1', '1,2', 'abc', '1e3']) {
+      await assert.rejects(kasse.waehrungKursSetzen(reise.id, 'USD', kurs), kassenFehler(/Kurs/), kurs);
+    }
+    await assert.rejects(kasse.waehrungKursSetzen(reise.id, 'EUR', '2'), kassenFehler(/Basiswährung/));
+  });
+
+  test('eine Ausgabe in neuer Währung nimmt sie in die Reise auf; Zahlungen auch', async () => {
+    const { kasse, reise, anna, ben, entwurf } = await kasseMitReise();
+    await kasse.buchungSpeichern(entwurf({ waehrung: 'THB', kurs: '36.608' }));
+    await kasse.buchungSpeichern(entwurf({ art: 'zahlung', waehrung: 'JPY', kurs: '160', betrag: 1000, bezahltVon: ben, fuerPersonen: [anna] }));
+    await kasse.buchungSpeichern(entwurf({ waehrung: 'EUR' }));
+    assert.deepEqual(kasse.reiseWaehrungen(reise.id).map((w) => w.code), ['THB', 'JPY']);
+  });
+
+  test('entfernen nur, solange keine Buchung sie nutzt; gelöschte zählen nicht', async () => {
+    const { kasse, reise, entwurf } = await kasseMitReise();
+    await kasse.waehrungHinzufuegen(reise.id, 'USD');
+    const b = await kasse.buchungSpeichern(entwurf({ waehrung: 'THB', kurs: '36.608' }));
+    await assert.rejects(kasse.waehrungEntfernen(reise.id, 'THB'), kassenFehler(/kommt in Ausgaben vor/));
+    await kasse.waehrungEntfernen(reise.id, 'USD');
+    await kasse.buchungLoeschen(b.id);
+    await kasse.waehrungEntfernen(reise.id, 'THB');
+    assert.deepEqual(kasse.reiseWaehrungen(reise.id), []);
+  });
+
+  test('ältere Reisen ohne Liste zeigen die Währungen ihrer Buchungen', async () => {
+    const { db, kasse, reise, entwurf } = await kasseMitReise();
+    await kasse.buchungSpeichern(entwurf({ waehrung: 'THB', kurs: '36.608' }));
+    const gespeichert = /** @type {Record<string, unknown>} */ (db.daten.reisen.get(reise.id));
+    delete gespeichert.waehrungen;
+    assert.deepEqual((await kasseLaden(db, testUmgebung())).reiseWaehrungen(reise.id), [{ code: 'THB', kurs: '' }]);
+  });
+
+  test('wird eine Reisewährung zur Basiswährung, fällt sie aus der Liste', async () => {
+    const { kasse, reise } = await kasseMitReise();
+    await kasse.waehrungHinzufuegen(reise.id, 'USD');
+    await kasse.waehrungHinzufuegen(reise.id, 'THB');
+    await kasse.reiseAendern(reise.id, { basiswaehrung: 'USD' });
+    assert.deepEqual(kasse.reiseWaehrungen(reise.id).map((w) => w.code), ['THB']);
+  });
+});

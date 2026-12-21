@@ -17,12 +17,19 @@
 /** @typedef {Kopf & { name: string }} Person */
 
 /**
+ * Weitere Währung einer Reise neben der Basiswährung. `kurs` ist ein fester Kurs für die ganze Reise
+ * („1 EUR = 1.2 USD“, Dezimalzahl mit Punkt) oder leer; leer heißt: Tageskurs zum Datum der Ausgabe.
+ * @typedef {{ code: string, kurs: string }} ReiseWaehrung
+ */
+
+/**
  * @typedef {Kopf & {
  *   name: string,
  *   basiswaehrung: string,
  *   personenIds: string[],
+ *   waehrungen?: ReiseWaehrung[],
  * }} Reise
- * `personenIds` legt auch die Reihenfolge für Restcents fest (R4).
+ * `personenIds` legt auch die Reihenfolge für Restcents fest (R4). Ältere Reisen haben keine `waehrungen`.
  */
 
 /**
@@ -131,6 +138,11 @@ export function istPerson(o) {
   return istObjekt(o) && hatKopf(o) && istText(o.name);
 }
 
+/** @param {unknown} wert */
+function istReiseWaehrung(wert) {
+  return istObjekt(wert) && istText(wert.code) && WAEHRUNG.test(String(wert.code)) && istText(wert.kurs) && (wert.kurs === '' || DEZIMAL.test(String(wert.kurs)));
+}
+
 /** @param {unknown} o @returns {o is Reise} */
 export function istReise(o) {
   return (
@@ -139,7 +151,8 @@ export function istReise(o) {
     istText(o.name) &&
     istText(o.basiswaehrung) &&
     WAEHRUNG.test(String(o.basiswaehrung)) &&
-    istTextliste(o.personenIds)
+    istTextliste(o.personenIds) &&
+    (o.waehrungen === undefined || (Array.isArray(o.waehrungen) && o.waehrungen.every(istReiseWaehrung)))
   );
 }
 

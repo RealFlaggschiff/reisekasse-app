@@ -8,7 +8,7 @@ import { tagKurz } from '../datum.js';
 import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, kursAnzeigen, kursLesen, umrechnen, waehrungen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
 import { KursFehler } from '../kurse.js';
-import { ausfuehren, waehrungsAuswahl } from './bausteine.js';
+import { ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
 
 /**
@@ -52,10 +52,18 @@ export function erfassenAnsicht(kontext, parameter) {
     'aria-label': 'Betrag',
     oninput: () => vorschauZeichnen(),
   });
-  const waehrungWahl = waehrungsAuswahl('waehrung', waehrung, [
-    ...waehrungen().filter((w) => w.code === code),
-    ...waehrungen().filter((w) => w.code !== code),
-  ]);
+  // Oben die Währungen der Reise, darunter alle anderen; eine davon kommt beim Speichern zur Reise dazu.
+  const reiseWaehrungen = kasse.reiseWaehrungen(reise.id);
+  const reiseCodes = [code, ...reiseWaehrungen.map((w) => w.code)];
+  /** @param {{ code: string, name: string }} w */
+  const option = (w) => h('option', { value: w.code, selected: w.code === waehrung }, `${w.code} – ${w.name}`);
+  const alle = waehrungen();
+  const waehrungWahl = h(
+    'select',
+    { id: 'waehrung' },
+    h('optgroup', { label: 'Währungen der Reise' }, reiseCodes.map((c) => option(alle.find((w) => w.code === c) ?? { code: c, name: c }))),
+    h('optgroup', { label: 'Weitere Währungen' }, alle.filter((w) => !reiseCodes.includes(w.code)).map(option)),
+  );
   waehrungWahl.setAttribute('aria-label', 'Währung');
   // Sichtbar ist nur der Code; die unsichtbare Auswahl darüber öffnet die Liste mit den Namen.
   const waehrungCode = h('span', { 'aria-hidden': 'true' }, waehrung);
@@ -131,6 +139,12 @@ export function erfassenAnsicht(kontext, parameter) {
       kursInfo.textContent = `1 ${code} = ${kursAnzeigen(kurs)} ${waehrung} · mit der Ausgabe gespeichert`;
       kursAendern.hidden = false;
       kursHolen.hidden = false;
+    }
+    const fest = reiseWaehrungen.find((w) => w.code === waehrung)?.kurs;
+    if (kurs === null && fest) {
+      kurs = fest;
+      kursInfo.textContent = `1 ${code} = ${kursAnzeigen(fest)} ${waehrung} · fester Kurs der Reise`;
+      kursAendern.hidden = false;
     }
     vorschauZeichnen();
     if (waehrung === code || kurs !== null) return;

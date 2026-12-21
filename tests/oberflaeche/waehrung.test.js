@@ -49,7 +49,7 @@ test('Fremdwährung: Kurs wird geholt, angezeigt und umgerechnet gespeichert', a
   await seite.fuelle('#beschreibung', 'Tuk-Tuk');
   await seite.tippe('#speichern');
   await seite.warteAufElement('#ausgaben');
-  assert.deepEqual(await seite.werte(ZEILEN), ['Tuk-Tuk Anna · für alle 32,78 € 1.200,00 ฿']);
+  assert.deepEqual(await seite.werte(ZEILEN), ['Tuk-Tuk Anna · für alle 1.200,00 ฿ 32,78 €']);
   assert.equal(await seite.text('#gesamt'), '32,78 €');
 });
 
@@ -67,7 +67,7 @@ test('die Währung bleibt vorbelegt, der Kurs lässt sich von Hand ändern', asy
   await seite.fuelle('#beschreibung', 'Massage');
   await seite.tippe('#speichern');
   await seite.warte(`${ZEILEN}.length === 2`);
-  assert.equal((await seite.werte(ZEILEN))[0], 'Massage Anna · für alle 10,00 € 400,00 ฿');
+  assert.equal((await seite.werte(ZEILEN))[0], 'Massage Anna · für alle 400,00 ฿ 10,00 €');
 });
 
 test('Kursdienst gestört: verständliche Meldung, ohne Kurs kein Speichern', async () => {
@@ -84,7 +84,7 @@ test('Kursdienst gestört: verständliche Meldung, ohne Kurs kein Speichern', as
   assert.equal(await seite.text('#umgerechnet'), '= 8,00 €');
   await seite.tippe('#speichern');
   await seite.warte(`${ZEILEN}.length === 3`);
-  assert.match((await seite.werte(ZEILEN))[0], /8,00 € 10,00 \$/);
+  assert.match((await seite.werte(ZEILEN))[0], /10,00 \$ 8,00 €/);
 });
 
 test('bearbeiten zeigt den gespeicherten Kurs und fragt nicht neu', async () => {
@@ -137,5 +137,41 @@ test('Speichern während der Kurs noch geholt wird: gesperrt, und mehrfaches Tip
   await pause(300);
   const zeilen = await seite.werte(ZEILEN);
   assert.equal(zeilen.length, vorher + 1);
-  assert.equal(zeilen[0], 'Fondue Anna · für alle 10,00 € 9,00 CHF');
+  assert.equal(zeilen[0], 'Fondue Anna · für alle 9,00 CHF 10,00 €');
+});
+
+test('Einstellungen: Währungen der Reise; benutzte lassen sich nicht entfernen, neue schon', async () => {
+  const { seite } = edge;
+  await seite.tippe('nav.leiste button:last-child');
+  await seite.warteAufText('h1', 'Einstellungen');
+  assert.deepEqual(await seite.texte('#reise-waehrungen .waehrung-code'), ['THB', 'USD', 'CHF']);
+  await seite.waehle('#waehrung-neu', 'JPY');
+  await seite.warte('document.querySelectorAll("#reise-waehrungen li").length === 4');
+  await seite.tippe('[aria-label="THB entfernen"]');
+  assert.match(await seite.text('.fehler'), /kommt in Ausgaben vor/);
+  await seite.tippe('[aria-label="JPY entfernen"]');
+  await seite.warte('document.querySelectorAll("#reise-waehrungen li").length === 3');
+  assert.ok(await seite.werte('document.documentElement.scrollWidth <= innerWidth'));
+});
+
+test('fester Kurs der Reise gilt beim Erfassen, ohne Abruf', async () => {
+  const { seite } = edge;
+  await seite.fuelle('[aria-label="Fester Kurs für USD"]', '1,2');
+  await seite.warte('document.querySelector(\'[aria-label="Fester Kurs für USD"]\').value === "1,2"');
+  await seite.tippe('nav.leiste button:first-child');
+  const anfragen = seite.kursAnfragen.length;
+  await seite.tippe('#neue-ausgabe');
+  await seite.warteAufElement('#waehrung');
+  assert.equal(await seite.werte('document.querySelector("#waehrung optgroup").label'), 'Währungen der Reise');
+  assert.deepEqual(await seite.werte('[...document.querySelectorAll("#waehrung optgroup:first-child option")].map((o) => o.value)'), ['EUR', 'THB', 'USD', 'CHF']);
+  await seite.waehle('#waehrung', 'USD');
+  await seite.warteAufText('#kurs-info', '1 EUR = 1,2 USD · fester Kurs der Reise');
+  await seite.fuelle('#betrag', '12');
+  assert.equal(await seite.text('#umgerechnet'), '= 10,00 €');
+  await seite.fuelle('#beschreibung', 'Taxi');
+  await seite.tippe('#speichern');
+  await seite.warteAufElement('#ausgaben');
+  assert.equal((await seite.werte(ZEILEN))[0], 'Taxi Anna · für alle 12,00 $ 10,00 €');
+  assert.equal(seite.kursAnfragen.length, anfragen, 'kein Abruf für USD');
+  assert.deepEqual(seite.konsolenfehler.filter((f) => !/status of 503/.test(f)), []);
 });

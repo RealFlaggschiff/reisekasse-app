@@ -6,7 +6,7 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4, Punkt 4d
+- Aktuell: Stufe 4, Punkt 4e
 - Nächster Schritt: Rückmeldungen aus dem Klicktest umsetzen (4b bis 4e), danach Hochladen und Handytest
 - Letzter grüner Stand: 20.12.2026, 242 Tests samt Oberflächentests
 
@@ -210,13 +210,18 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Rückmeldung (21.12.2026):* aus dem ersten Klicktest im Browser
   - *Festgelegt (21.12.2026):* Die Uhrzeit ist freiwillig; Einträge ohne Uhrzeit stehen am selben Tag unter denen mit Uhrzeit.
     „Als bezahlt erfassen“ trägt die aktuelle Uhrzeit ein.
-- ⬜ 4d Währungen je Reise
+- ✅ 4d Währungen je Reise
   - In den Einstellungen der Reise weitere Währungen neben der Basiswährung festlegen
   - Je Währung optional ein fester Kurs für die ganze Reise, sonst gilt der Tageskurs
   - Beim Erfassen sichtbare Auswahl „EUR ▾“ mit den Währungen der Reise und „Andere Währung …“, die zur Reise dazukommt
   - In der Liste die Fremdwährung groß, die Basiswährung klein darunter
   - Abgerechnet wird immer in der Basiswährung
   - *Rückmeldung (21.12.2026):* aus dem ersten Klicktest; Vorbild sind die Reisewährungen der alten App
+  - *Festgelegt (21.12.2026):* Die Auswahl beim Erfassen zeigt oben „Währungen der Reise“, darunter „Weitere Währungen“;
+    eine Buchung in einer weiteren Währung nimmt sie in die Reise auf.
+  - *Festgelegt (21.12.2026):* Eine Währung lässt sich nur entfernen, solange keine Buchung sie nutzt (wie bei Personen).
+  - *Festgelegt (21.12.2026):* Ein gespeicherter Kurs einer Ausgabe geht beim Bearbeiten dem festen Kurs vor (R3);
+    ändert sich der feste Kurs, bleiben alte Ausgaben unverändert.
 - ⬜ 4e Saldo je Person nachvollziehen
   - Im Saldo jede Person antippbar, eigene Seite „Saldo von …“
   - Bezahlt, Verbraucht und Zahlungen je Eintrag mit Summen, unten die Rechnung bis zum Saldo

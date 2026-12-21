@@ -1,7 +1,7 @@
 // @ts-check
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { geaendert, geloescht, istBuchung, neuerEintrag } from '../../app/js/eintraege.js';
+import { geaendert, geloescht, istBuchung, istReise, neuerEintrag } from '../../app/js/eintraege.js';
 import { testUmgebung } from './hilfen.js';
 
 const GERAET = 'geraet-a';
@@ -62,4 +62,14 @@ test('Buchung: Uhrzeit darf fehlen (ältere Einträge) oder leer sein, sonst SS:
   assert.ok(istBuchung(buchung), 'ohne Uhrzeit');
   for (const zeit of ['', '00:00', '23:59']) assert.ok(istBuchung({ ...buchung, zeit }), zeit);
   for (const zeit of ['24:00', '9:00', 900, null]) assert.ok(!istBuchung({ ...buchung, zeit }), String(zeit));
+});
+
+test('Reise: Währungsliste darf fehlen (ältere Reisen), sonst Codes mit leerem oder gültigem Kurs', () => {
+  const reise = neuerEintrag({ name: 'Rom', basiswaehrung: 'EUR', personenIds: ['a'] }, testUmgebung(), GERAET);
+  assert.ok(istReise(reise));
+  assert.ok(istReise({ ...reise, waehrungen: [] }));
+  assert.ok(istReise({ ...reise, waehrungen: [{ code: 'USD', kurs: '' }, { code: 'THB', kurs: '36.608' }] }));
+  for (const waehrungen of [[{ code: 'usd', kurs: '' }], [{ code: 'USD', kurs: '1,2' }], [{ code: 'USD' }], ['USD'], {}]) {
+    assert.ok(!istReise({ ...reise, waehrungen }), JSON.stringify(waehrungen));
+  }
 });

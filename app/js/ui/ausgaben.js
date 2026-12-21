@@ -56,8 +56,8 @@ export function ausgabenAnsicht(kontext) {
             h(
               'span',
               { class: 'betrag-spalte' },
-              h('span', { class: 'titel' }, betragAnzeigen(b.betragBasis, code)),
-              b.waehrung === code ? null : h('span', { class: 'unterzeile original' }, betragAnzeigen(b.betrag, b.waehrung)),
+              h('span', { class: 'titel' }, betragAnzeigen(b.betrag, b.waehrung)),
+              b.waehrung === code ? null : h('span', { class: 'unterzeile basis' }, betragAnzeigen(b.betragBasis, code)),
             ),
           ),
         );

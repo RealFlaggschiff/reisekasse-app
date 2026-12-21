@@ -10,6 +10,7 @@ import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
 
 /** @typedef {import('./eintraege.js').Person} Person */
 /** @typedef {import('./eintraege.js').Reise} Reise */
+/** @typedef {import('./eintraege.js').ReiseWaehrung} ReiseWaehrung */
 /** @typedef {import('./eintraege.js').Buchung} Buchung */
 /** @typedef {import('./eintraege.js').Umgebung} Umgebung */
 /** @typedef {import('./datenbank.js').Datenbank} Datenbank */
@@ -241,7 +242,7 @@ export class Kasse {
    */
   async reiseAendern(reiseId, aenderung) {
     const reise = this.reise(reiseId);
-    /** @type {{ name?: string, basiswaehrung?: string }} */
+    /** @type {{ name?: string, basiswaehrung?: string, waehrungen?: ReiseWaehrung[] }} */
     const neu = {};
     if (aenderung.name !== undefined) neu.name = pruefeName(aenderung.name, 'Die Reise', 60);
     if (aenderung.basiswaehrung !== undefined && aenderung.basiswaehrung !== reise.basiswaehrung) {
@@ -250,8 +251,77 @@ export class Kasse {
         throw new KassenFehler('Die Basiswährung lässt sich nur ändern, solange die Reise keine Ausgaben hat.');
       }
       neu.basiswaehrung = aenderung.basiswaehrung;
+      if (reise.waehrungen) neu.waehrungen = reise.waehrungen.filter((w) => w.code !== aenderung.basiswaehrung);
     }
     await this.reiseSpeichern(geaendert(reise, neu, this.umgebung, this.geraetId));
+  }
+
+  /**
+   * Weitere Währungen der Reise in ihrer Reihenfolge. Ältere Reisen ohne Liste und Währungen, die nur in Buchungen
+   * vorkommen, erscheinen mit Tageskurs dahinter.
+   * @param {string} reiseId
+   * @returns {ReiseWaehrung[]}
+   */
+  reiseWaehrungen(reiseId) {
+    const reise = this.reise(reiseId);
+    const liste = reise.waehrungen ?? [];
+    const benutzt = [...new Set(this.buchungenDerReise(reiseId).map((b) => b.waehrung))]
+      .filter((c) => c !== reise.basiswaehrung && !liste.some((w) => w.code === c))
+      .sort();
+    return [...liste, ...benutzt.map((code) => ({ code, kurs: '' }))];
+  }
+
+  /**
+   * Nimmt eine Währung in die Reise auf, zunächst mit Tageskurs. Ist sie schon dabei, ändert sich nichts.
+   * @param {string} reiseId
+   * @param {string} code
+   */
+  async waehrungHinzufuegen(reiseId, code) {
+    const reise = this.reise(reiseId);
+    pruefeWaehrung(code);
+    if (code === reise.basiswaehrung) throw new KassenFehler(`${code} ist schon die Basiswährung der Reise.`);
+    const liste = this.reiseWaehrungen(reiseId);
+    if (liste.some((w) => w.code === code) && reise.waehrungen?.some((w) => w.code === code)) return;
+    await this.waehrungenSpeichern(reise, [...liste.filter((w) => w.code !== code), { code, kurs: '' }]);
+  }
+
+  /**
+   * Setzt einen festen Kurs für die ganze Reise; leer heißt wieder Tageskurs.
+   * @param {string} reiseId
+   * @param {string} code
+   * @param {string} kurs Dezimalzahl mit Punkt, z. B. aus `kursLesen`, oder leer.
+   */
+  async waehrungKursSetzen(reiseId, code, kurs) {
+    const reise = this.reise(reiseId);
+    if (code === reise.basiswaehrung) throw new KassenFehler('In der Basiswährung ist der Kurs immer 1.');
+    if (kurs !== '' && (!/^\d+(\.\d+)?$/.test(kurs) || !/[1-9]/.test(kurs))) {
+      throw new KassenFehler('Der Kurs muss eine Zahl größer als 0 sein.');
+    }
+    await this.waehrungHinzufuegen(reiseId, code);
+    const liste = this.reiseWaehrungen(reiseId).map((w) => (w.code === code ? { code, kurs } : w));
+    await this.waehrungenSpeichern(this.reise(reiseId), liste);
+  }
+
+  /**
+   * Nimmt eine Währung aus der Reise. Geht nur, wenn keine Buchung der Reise sie nutzt.
+   * @param {string} reiseId
+   * @param {string} code
+   */
+  async waehrungEntfernen(reiseId, code) {
+    const reise = this.reise(reiseId);
+    if (this.buchungenDerReise(reiseId).some((b) => b.waehrung === code)) {
+      throw new KassenFehler('Die Währung kommt in Ausgaben vor und lässt sich deshalb nicht entfernen.');
+    }
+    await this.waehrungenSpeichern(reise, this.reiseWaehrungen(reiseId).filter((w) => w.code !== code));
+  }
+
+  /**
+   * @private
+   * @param {Reise} reise
+   * @param {ReiseWaehrung[]} waehrungen
+   */
+  async waehrungenSpeichern(reise, waehrungen) {
+    await this.reiseSpeichern(geaendert(reise, { waehrungen }, this.umgebung, this.geraetId));
   }
 
   /**
@@ -364,6 +434,9 @@ export class Kasse {
       ? geaendert(this.buchung(id), felder, this.umgebung, this.geraetId)
       : neuerEintrag(felder, this.umgebung, this.geraetId);
     await this.buchungAblegen(buchung);
+    if (buchung.waehrung !== reise.basiswaehrung && !reise.waehrungen?.some((w) => w.code === buchung.waehrung)) {
+      await this.waehrungHinzufuegen(reise.id, buchung.waehrung);
+    }
     if (buchung.art === 'ausgabe') {
       await this.einstellungenSpeichern({
         zuletztZahler: { ...this.einstellungen.zuletztZahler, [reise.id]: buchung.bezahltVon },
