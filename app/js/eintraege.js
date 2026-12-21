@@ -28,8 +28,10 @@
  *   basiswaehrung: string,
  *   personenIds: string[],
  *   waehrungen?: ReiseWaehrung[],
+ *   abgeschlossen?: string,
  * }} Reise
  * `personenIds` legt auch die Reihenfolge für Restcents fest (R4). Ältere Reisen haben keine `waehrungen`.
+ * `abgeschlossen` ist der Zeitpunkt des Abschlusses als ISO-Text in UTC (6a); fehlt, solange die Reise läuft.
  */
 
 /**
@@ -158,7 +160,8 @@ export function istReise(o) {
     istText(o.basiswaehrung) &&
     WAEHRUNG.test(String(o.basiswaehrung)) &&
     istTextliste(o.personenIds) &&
-    (o.waehrungen === undefined || (Array.isArray(o.waehrungen) && o.waehrungen.every(istReiseWaehrung)))
+    (o.waehrungen === undefined || (Array.isArray(o.waehrungen) && o.waehrungen.every(istReiseWaehrung))) &&
+    (o.abgeschlossen === undefined || (istText(o.abgeschlossen) && ISO_ZEIT.test(String(o.abgeschlossen))))
   );
 }
 

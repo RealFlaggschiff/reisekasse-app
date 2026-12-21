@@ -42,6 +42,7 @@ Jeden Punkt auf beiden Handys abhaken.
   In der Liste steht das Symbol links neben jeder Ausgabe.
 - [ ] Auswertung: Kennzahlen, Balken je Kategorie (antippen klappt die Ausgaben auf), je Person und je Tag sind gut lesbar.
 - [ ] „‹ Reisen“: Übersicht mit Zeitraum, Personen, Summe und eigenem Saldo; zweite Reise anlegen und zwischen Reisen wechseln.
+- [ ] Reise abschließen (Saldo, ganz unten): Übersicht zeigt „Abgeschlossen“, Ausgaben lassen sich nur ansehen; „Wieder öffnen“ macht sie wieder änderbar.
 - [ ] App ganz schließen und neu öffnen: alle Daten sind noch da.
 - [ ] Einstellungen → Sicherung → „Speichern“: Am iPhone öffnet sich der Teilen-Dialog, dort „In Dateien sichern“ oder Mail an dich selbst.
   Am Android landet die Datei meist direkt unter „Downloads“. Der Hinweis „nicht verschlüsselt“ ist zu sehen.

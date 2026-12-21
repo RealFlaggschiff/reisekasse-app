@@ -2,6 +2,7 @@
 /**
  * Bausteine, die mehrere Ansichten brauchen.
  */
+import { heute, tagKurz } from '../datum.js';
 import { KassenFehler } from '../kasse.js';
 import { h } from './dom.js';
 
@@ -36,5 +37,100 @@ export function waehrungsAuswahl(id, gewaehlt, liste) {
     'select',
     { id },
     liste.map(({ code, name }) => h('option', { value: code, selected: code === gewaehlt }, `${code} – ${name}`)),
+  );
+}
+
+/** @type {Record<import('../kasse.js').ReiseStatus, string>} */
+const STATUS_TEXT = { laeuft: 'Läuft', ausgeglichen: 'Ausgeglichen', abgeschlossen: 'Abgeschlossen' };
+
+/**
+ * Schild mit dem Status einer Reise (6a, Variante B).
+ * @param {import('../kasse.js').ReiseStatus} status
+ */
+export function statusSchild(status) {
+  return h('span', { class: `schild ${status}` }, STATUS_TEXT[status]);
+}
+
+/**
+ * Karte oben in einer abgeschlossenen Reise: seit wann, was noch geht, und „Wieder öffnen“.
+ * @param {import('./app.js').Kontext} kontext
+ * @param {import('../eintraege.js').Reise} reise
+ */
+export function abschlussKarte(kontext, reise) {
+  const fehler = h('p', { class: 'fehler', role: 'alert' });
+  const seit = reise.abgeschlossen ? ` am ${tagKurz(heute(new Date(reise.abgeschlossen)))}` : '';
+  return h(
+    'div',
+    { class: 'karte abschluss', id: 'abschluss' },
+    h('p', {}, statusSchild('abgeschlossen'), seit),
+    h('p', { class: 'leise' }, 'Ansehen und teilen geht weiter. Zum Ändern zuerst wieder öffnen.'),
+    wiederOeffnenKnopf(kontext, reise, fehler),
+    fehler,
+  );
+}
+
+/**
+ * @param {import('./app.js').Kontext} kontext
+ * @param {import('../eintraege.js').Reise} reise
+ * @param {HTMLElement} fehler
+ */
+function wiederOeffnenKnopf(kontext, reise, fehler) {
+  return h(
+    'button',
+    {
+      type: 'button',
+      class: 'link',
+      id: 'wieder-oeffnen',
+      onclick: () =>
+        ausfuehren(fehler, async () => {
+          await kontext.kasse.reiseWiederOeffnen(reise.id);
+          kontext.melde('Reise wieder geöffnet.');
+          kontext.neuZeichnen();
+        }),
+    },
+    'Wieder öffnen',
+  );
+}
+
+/**
+ * Bereich „Reise abschließen“ für eine laufende Reise. Sind noch Salden offen, fragt der Knopf erst nach.
+ * @param {import('./app.js').Kontext} kontext
+ * @param {import('../eintraege.js').Reise} reise
+ */
+export function abschliessenBereich(kontext, reise) {
+  const fehler = h('p', { class: 'fehler', role: 'alert' });
+  const offen = kontext.kasse.abrechnung(reise.id).ueberweisungen.length > 0;
+  let bestaetigen = false;
+  const knopf = h(
+    'button',
+    {
+      type: 'button',
+      id: 'reise-abschliessen',
+      onclick: () => {
+        if (offen && !bestaetigen) {
+          bestaetigen = true;
+          knopf.textContent = 'Trotzdem abschließen?';
+          return;
+        }
+        void ausfuehren(fehler, async () => {
+          await kontext.kasse.reiseAbschliessen(reise.id);
+          kontext.melde('Reise abgeschlossen.');
+          kontext.neuZeichnen();
+        });
+      },
+    },
+    'Reise abschließen',
+  );
+  return h(
+    'div',
+    { id: 'abschliessen-bereich' },
+    h('h2', {}, 'Reise abschließen'),
+    h(
+      'p',
+      { class: 'leise' },
+      `${offen ? 'Es sind noch Salden offen. ' : ''}Danach lässt sich die Reise ansehen und teilen, aber nicht mehr ändern. Wieder öffnen geht jederzeit.`,
+    ),
+    knopf,
+    fehler,
   );
 }

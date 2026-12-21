@@ -20,6 +20,11 @@ import { beschreibungVergleichbar, istKategorie, kategorieAusWoertern, SONSTIGES
 /** @typedef {import('./sicherung.js').Sicherung} Sicherung */
 
 /**
+ * Status einer Reise für die Reisenübersicht (6a).
+ * @typedef {'laeuft' | 'ausgeglichen' | 'abgeschlossen'} ReiseStatus
+ */
+
+/**
  * Was eine Sicherung beim Übernehmen ändert: neue Einträge, neuere Fassungen und Einträge, die schon gleich oder neuer da sind.
  * @typedef {{ neu: number, aktualisiert: number, vorhanden: number }} SicherungsZaehlung
  */
@@ -175,6 +180,53 @@ export class Kasse {
   }
 
   /**
+   * Die Reise, wenn sie sich ändern lässt. Eine abgeschlossene Reise lässt sich ansehen und teilen, aber nicht ändern (6a).
+   * @private
+   * @param {string} reiseId
+   * @returns {Reise}
+   */
+  offeneReise(reiseId) {
+    const reise = this.reise(reiseId);
+    if (reise.abgeschlossen) throw new KassenFehler(`„${reise.name}“ ist abgeschlossen. Zum Ändern zuerst wieder öffnen.`);
+    return reise;
+  }
+
+  /**
+   * Schließt die Reise ab; ist sie es schon, bleibt der erste Zeitpunkt. Offene Salden fragt die Oberfläche vorher nach.
+   * @param {string} reiseId
+   */
+  async reiseAbschliessen(reiseId) {
+    const reise = this.reise(reiseId);
+    if (reise.abgeschlossen) return;
+    await this.reiseSpeichern(geaendert(reise, { abgeschlossen: this.umgebung.jetzt().toISOString() }, this.umgebung, this.geraetId));
+  }
+
+  /**
+   * Hebt den Abschluss auf, als neue Fassung der Reise, damit der Abgleich sie weitergibt.
+   * @param {string} reiseId
+   */
+  async reiseWiederOeffnen(reiseId) {
+    const reise = this.reise(reiseId);
+    if (!reise.abgeschlossen) return;
+    const offen = { ...reise };
+    delete offen.abgeschlossen;
+    await this.reiseSpeichern(geaendert(offen, {}, this.umgebung, this.geraetId));
+  }
+
+  /**
+   * Status für das Schild in der Reisenübersicht: abgeschlossen geht vor; ausgeglichen heißt, es gibt Ausgaben
+   * und alle Salden sind 0; sonst läuft die Reise.
+   * @param {string} reiseId
+   * @returns {ReiseStatus}
+   */
+  reiseStatus(reiseId) {
+    const reise = this.reise(reiseId);
+    if (reise.abgeschlossen) return 'abgeschlossen';
+    if (!this.buchungenDerReise(reiseId).some((b) => b.art === 'ausgabe')) return 'laeuft';
+    return [...this.abrechnung(reiseId).salden.values()].every((s) => s === 0) ? 'ausgeglichen' : 'laeuft';
+  }
+
+  /**
    * Personen der Reise in ihrer festen Reihenfolge.
    * @param {Reise} reise
    * @returns {Person[]}
@@ -258,7 +310,7 @@ export class Kasse {
    * @param {{ name?: string, basiswaehrung?: string }} aenderung
    */
   async reiseAendern(reiseId, aenderung) {
-    const reise = this.reise(reiseId);
+    const reise = this.offeneReise(reiseId);
     /** @type {{ name?: string, basiswaehrung?: string, waehrungen?: ReiseWaehrung[] }} */
     const neu = {};
     if (aenderung.name !== undefined) neu.name = pruefeName(aenderung.name, 'Die Reise', 60);
@@ -294,7 +346,7 @@ export class Kasse {
    * @param {string} code
    */
   async waehrungHinzufuegen(reiseId, code) {
-    const reise = this.reise(reiseId);
+    const reise = this.offeneReise(reiseId);
     pruefeWaehrung(code);
     if (code === reise.basiswaehrung) throw new KassenFehler(`${code} ist schon die Basiswährung der Reise.`);
     const liste = this.reiseWaehrungen(reiseId);
@@ -309,7 +361,7 @@ export class Kasse {
    * @param {string} kurs Dezimalzahl mit Punkt, z. B. aus `kursLesen`, oder leer.
    */
   async waehrungKursSetzen(reiseId, code, kurs) {
-    const reise = this.reise(reiseId);
+    const reise = this.offeneReise(reiseId);
     if (code === reise.basiswaehrung) throw new KassenFehler('In der Basiswährung ist der Kurs immer 1.');
     if (kurs !== '' && (!/^\d+(\.\d+)?$/.test(kurs) || !/[1-9]/.test(kurs))) {
       throw new KassenFehler('Der Kurs muss eine Zahl größer als 0 sein.');
@@ -325,7 +377,7 @@ export class Kasse {
    * @param {string} code
    */
   async waehrungEntfernen(reiseId, code) {
-    const reise = this.reise(reiseId);
+    const reise = this.offeneReise(reiseId);
     if (this.buchungenDerReise(reiseId).some((b) => b.waehrung === code)) {
       throw new KassenFehler('Die Währung kommt in Ausgaben vor und lässt sich deshalb nicht entfernen.');
     }
@@ -346,7 +398,7 @@ export class Kasse {
    * @param {string} name
    */
   async personHinzufuegen(reiseId, name) {
-    const reise = this.reise(reiseId);
+    const reise = this.offeneReise(reiseId);
     const person = neuerEintrag({ name: pruefeName(name, 'Jede Person', 40) }, this.umgebung, this.geraetId);
     pruefeEindeutig([...this.personenDerReise(reise).map((p) => p.name), person.name]);
     await this.personSpeichern(person);
@@ -359,7 +411,7 @@ export class Kasse {
    * @param {string} personId
    */
   async personUebernehmen(reiseId, personId) {
-    const reise = this.reise(reiseId);
+    const reise = this.offeneReise(reiseId);
     const person = this.personen.get(personId);
     if (!person || person.deleted) throw new KassenFehler('Die Person gibt es nicht mehr.');
     if (reise.personenIds.includes(personId)) return;
@@ -388,7 +440,7 @@ export class Kasse {
    * @param {string} personId
    */
   async personEntfernen(reiseId, personId) {
-    const reise = this.reise(reiseId);
+    const reise = this.offeneReise(reiseId);
     if (reise.personenIds.length <= 1) throw new KassenFehler('Die letzte Person einer Reise lässt sich nicht entfernen.');
     const benutzt = this.buchungenDerReise(reiseId).some((b) => b.bezahltVon === personId || b.fuerPersonen.includes(personId));
     if (benutzt) throw new KassenFehler('Die Person kommt in Ausgaben vor und lässt sich deshalb nicht entfernen.');
@@ -445,8 +497,9 @@ export class Kasse {
    * @returns {Promise<Buchung>}
    */
   async buchungSpeichern(entwurf, id) {
-    const reise = this.reise(entwurf.reiseId);
+    const reise = this.offeneReise(entwurf.reiseId);
     const vorher = id ? this.buchung(id) : undefined;
+    if (vorher) this.offeneReise(vorher.reiseId);
     const felder = { ...pruefeEntwurf(entwurf, reise), ...this.kategorieFelder(entwurf, vorher) };
     const buchung = vorher
       ? geaendert(vorher, felder, this.umgebung, this.geraetId)
@@ -485,7 +538,9 @@ export class Kasse {
 
   /** @param {string} id */
   async buchungLoeschen(id) {
-    await this.buchungAblegen(geloescht(this.buchung(id), this.umgebung, this.geraetId));
+    const buchung = this.buchung(id);
+    this.offeneReise(buchung.reiseId);
+    await this.buchungAblegen(geloescht(buchung, this.umgebung, this.geraetId));
   }
 
   /**
@@ -547,7 +602,7 @@ export class Kasse {
    * Kurzinfo für die Reisenübersicht. Der Zeitraum reicht von der ersten bis zur letzten Ausgabe (ohne Zahlungen);
    * der eigene Saldo ist `null`, solange auf diesem Gerät „ich bin“ nicht gesetzt ist.
    * @param {string} reiseId
-   * @returns {{ von: string | null, bis: string | null, personen: number, summe: number, eigenerSaldo: number | null }}
+   * @returns {{ von: string | null, bis: string | null, personen: number, summe: number, eigenerSaldo: number | null, status: ReiseStatus }}
    */
   reiseKurzinfo(reiseId) {
     const reise = this.reise(reiseId);
@@ -563,6 +618,7 @@ export class Kasse {
       personen: reise.personenIds.length,
       summe,
       eigenerSaldo: ich ? (salden.get(ich.id) ?? 0) : null,
+      status: this.reiseStatus(reiseId),
     };
   }
 

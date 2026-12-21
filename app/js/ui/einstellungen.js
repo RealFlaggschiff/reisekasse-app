@@ -1,10 +1,10 @@
 // @ts-check
 /**
- * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen und Personen, „Ich bin …“ und die Sicherung aller Reisen. Alle Reisen stehen in der Reisenübersicht.
+ * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen und Personen, ihr Abschluss, „Ich bin …“ und die Sicherung aller Reisen. Alle Reisen stehen in der Reisenübersicht.
  */
 import { GeldFehler, kursAnzeigen, kursLesen, waehrungen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
-import { ausfuehren, waehrungsAuswahl } from './bausteine.js';
+import { abschliessenBereich, abschlussKarte, ausfuehren, waehrungsAuswahl } from './bausteine.js';
 import { h } from './dom.js';
 import { sicherungsBereich } from './sicherung.js';
 
@@ -117,75 +117,82 @@ export function einstellungenAnsicht(kontext) {
     h('h1', {}, 'Einstellungen'),
     fehler,
 
-    h('h2', {}, 'Reise'),
-    h('label', { for: 'reise-name' }, 'Name der Reise'),
-    name,
-    h('label', { for: 'reise-waehrung' }, 'Basiswährung'),
-    waehrung,
-    hatBuchungen ? h('p', { class: 'leise' }, 'Lässt sich nur ändern, solange die Reise keine Ausgaben hat.') : null,
+    reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
 
-    h('h2', {}, 'Weitere Währungen'),
-    h('p', { class: 'leise' }, 'Ohne festen Kurs gilt der Tageskurs zum Datum der Ausgabe. Ein fester Kurs passt z. B. für Bargeld, das einmal getauscht wurde.'),
-    waehrungsListe,
-    h('div', { class: 'abstand' }, neueWaehrung),
+    h(
+      'fieldset',
+      { class: 'bereich', id: 'reise-bereich', disabled: Boolean(reise.abgeschlossen) },
+      h('h2', {}, 'Reise'),
+      h('label', { for: 'reise-name' }, 'Name der Reise'),
+      name,
+      h('label', { for: 'reise-waehrung' }, 'Basiswährung'),
+      waehrung,
+      hatBuchungen ? h('p', { class: 'leise' }, 'Lässt sich nur ändern, solange die Reise keine Ausgaben hat.') : null,
 
-    h('h2', {}, 'Personen'),
-    h('p', { class: 'leise' }, 'Zum Umbenennen auf einen Namen tippen.'),
-    h(
-      'ul',
-      { class: 'liste', id: 'personen' },
-      personen.map((p) => {
-        const feld = h('input', {
-          type: 'text',
-          value: p.name,
-          'aria-label': `Name von ${p.name}`,
-          onchange: () => aendern(() => kasse.personUmbenennen(p.id, feld.value)),
-        });
-        return h(
-          'li',
-          {},
-          feld,
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'fest gefahr',
-              'aria-label': `${p.name} entfernen`,
-              onclick: () => aendern(() => kasse.personEntfernen(reise.id, p.id)),
-            },
-            'Entfernen',
-          ),
-        );
-      }),
-    ),
-    h(
-      'form',
-      {
-        class: 'zeile abstand',
-        onsubmit: (/** @type {SubmitEvent} */ e) => {
-          e.preventDefault();
-          void aendern(async () => {
-            await kasse.personHinzufuegen(reise.id, neuePerson.value);
+      h('h2', {}, 'Weitere Währungen'),
+      h('p', { class: 'leise' }, 'Ohne festen Kurs gilt der Tageskurs zum Datum der Ausgabe. Ein fester Kurs passt z. B. für Bargeld, das einmal getauscht wurde.'),
+      waehrungsListe,
+      h('div', { class: 'abstand' }, neueWaehrung),
+
+      h('h2', {}, 'Personen'),
+      h('p', { class: 'leise' }, 'Zum Umbenennen auf einen Namen tippen.'),
+      h(
+        'ul',
+        { class: 'liste', id: 'personen' },
+        personen.map((p) => {
+          const feld = h('input', {
+            type: 'text',
+            value: p.name,
+            'aria-label': `Name von ${p.name}`,
+            onchange: () => aendern(() => kasse.personUmbenennen(p.id, feld.value)),
           });
-        },
-      },
-      neuePerson,
-      h('button', { type: 'submit', class: 'fest', id: 'person-hinzufuegen' }, 'Hinzufügen'),
-    ),
-    fruehere.length > 0
-      ? h(
-          'div',
-          {},
-          h('p', { class: 'leise' }, 'Aus früheren Reisen:'),
-          h(
-            'div',
-            { class: 'chips', id: 'fruehere-personen' },
-            fruehere.map((p) =>
-              h('button', { type: 'button', class: 'chip', onclick: () => aendern(() => kasse.personUebernehmen(reise.id, p.id)) }, `+ ${p.name}`),
+          return h(
+            'li',
+            {},
+            feld,
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'fest gefahr',
+                'aria-label': `${p.name} entfernen`,
+                onclick: () => aendern(() => kasse.personEntfernen(reise.id, p.id)),
+              },
+              'Entfernen',
             ),
-          ),
-        )
-      : null,
+          );
+        }),
+      ),
+      h(
+        'form',
+        {
+          class: 'zeile abstand',
+          onsubmit: (/** @type {SubmitEvent} */ e) => {
+            e.preventDefault();
+            void aendern(async () => {
+              await kasse.personHinzufuegen(reise.id, neuePerson.value);
+            });
+          },
+        },
+        neuePerson,
+        h('button', { type: 'submit', class: 'fest', id: 'person-hinzufuegen' }, 'Hinzufügen'),
+      ),
+      fruehere.length > 0
+        ? h(
+            'div',
+            {},
+            h('p', { class: 'leise' }, 'Aus früheren Reisen:'),
+            h(
+              'div',
+              { class: 'chips', id: 'fruehere-personen' },
+              fruehere.map((p) =>
+                h('button', { type: 'button', class: 'chip', onclick: () => aendern(() => kasse.personUebernehmen(reise.id, p.id)) }, `+ ${p.name}`),
+              ),
+            ),
+          )
+        : null,
+    ),
+    reise.abgeschlossen ? null : abschliessenBereich(kontext, reise),
 
     h('h2', {}, 'Ich bin'),
     ichBinAuswahl,

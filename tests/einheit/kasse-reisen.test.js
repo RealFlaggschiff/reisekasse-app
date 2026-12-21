@@ -162,7 +162,7 @@ describe('Kurzinfo für die Reisenübersicht', () => {
   test('leere Reise: kein Zeitraum, Summe 0, ohne „ich bin“ kein eigener Saldo', async () => {
     const { kasse } = await neueKasse();
     const reise = await kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }, { name: 'Ben' }] });
-    assert.deepEqual(kasse.reiseKurzinfo(reise.id), { von: null, bis: null, personen: 2, summe: 0, eigenerSaldo: null });
+    assert.deepEqual(kasse.reiseKurzinfo(reise.id), { von: null, bis: null, personen: 2, summe: 0, eigenerSaldo: null, status: 'laeuft' });
   });
 
   test('Zeitraum aus erster und letzter Ausgabe, unsortiert erfasst; Zahlungen zählen nicht', async () => {

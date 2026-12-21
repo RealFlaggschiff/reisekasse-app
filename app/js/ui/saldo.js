@@ -4,7 +4,7 @@
  */
 import { abrechnungsText } from '../abrechnung.js';
 import { betragAnzeigen } from '../geld.js';
-import { ausfuehren } from './bausteine.js';
+import { abschliessenBereich, abschlussKarte, ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
 import { teilen } from './teilen.js';
 
@@ -51,27 +51,29 @@ export function saldoAnsicht(kontext) {
               'div',
               { class: 'karte ueberweisung' },
               h('div', { class: 'kopf' }, h('span', {}, `${name(u.von)} → ${name(u.an)}`), h('strong', {}, betragAnzeigen(u.betrag, code))),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  class: 'link bezahlt',
-                  onclick: (/** @type {MouseEvent} */ e) => {
-                    const knopf = /** @type {HTMLButtonElement} */ (e.currentTarget);
-                    if (!bestaetigen) {
-                      bestaetigen = true;
-                      knopf.textContent = `Hat ${name(u.von)} überwiesen? Ja, erfassen`;
-                      return;
-                    }
-                    void ausfuehren(fehler, async () => {
-                      await kasse.ausgleichErfassen(reise.id, u, kontext.jetzt());
-                      kontext.melde(`Zahlung von ${name(u.von)} an ${name(u.an)} erfasst.`);
-                      kontext.neuZeichnen();
-                    });
-                  },
-                },
-                'Als bezahlt erfassen',
-              ),
+              reise.abgeschlossen
+                ? null
+                : h(
+                    'button',
+                    {
+                      type: 'button',
+                      class: 'link bezahlt',
+                      onclick: (/** @type {MouseEvent} */ e) => {
+                        const knopf = /** @type {HTMLButtonElement} */ (e.currentTarget);
+                        if (!bestaetigen) {
+                          bestaetigen = true;
+                          knopf.textContent = `Hat ${name(u.von)} überwiesen? Ja, erfassen`;
+                          return;
+                        }
+                        void ausfuehren(fehler, async () => {
+                          await kasse.ausgleichErfassen(reise.id, u, kontext.jetzt());
+                          kontext.melde(`Zahlung von ${name(u.von)} an ${name(u.an)} erfasst.`);
+                          kontext.neuZeichnen();
+                        });
+                      },
+                    },
+                    'Als bezahlt erfassen',
+                  ),
             );
           }),
         );
@@ -124,6 +126,7 @@ export function saldoAnsicht(kontext) {
     'div',
     { class: 'inhalt' },
     h('h1', {}, 'Saldo'),
+    reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
     h('p', { class: 'leise' }, 'Plus: bekommt Geld zurück. Minus: muss noch zahlen. Antippen zeigt, wie der Saldo zustande kommt.'),
     saldenListe,
     h(
@@ -135,6 +138,7 @@ export function saldoAnsicht(kontext) {
     vorschlaege,
     fehler,
     h('p', { class: 'leise' }, `Alle Beträge in ${code}, der Basiswährung der Reise.`),
+    reise.abgeschlossen ? null : abschliessenBereich(kontext, reise),
     h('h2', {}, 'Abrechnung teilen'),
     h('p', { class: 'leise' }, 'Kurz: Salden und Überweisungen. Mit allen Ausgaben: zusätzlich je Person, was sie bezahlt und verbraucht hat.'),
     umfangWahl,

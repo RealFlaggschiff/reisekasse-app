@@ -9,7 +9,7 @@ import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, kursAnzeigen
 import { KassenFehler } from '../kasse.js';
 import { KATEGORIEN, kategorie, SONSTIGES } from '../kategorien.js';
 import { KursFehler } from '../kurse.js';
-import { ausfuehren } from './bausteine.js';
+import { abschlussKarte, ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
 
 /**
@@ -35,6 +35,9 @@ export function erfassenAnsicht(kontext, parameter) {
       return h('div', { class: 'inhalt' }, h('h1', {}, 'Ausgabe'), h('p', { class: 'fehler' }, f.message));
     }
   }
+  // In einer abgeschlossenen Reise lässt sich eine Buchung nur ansehen (6a).
+  const zu = Boolean(reise.abgeschlossen);
+  if (zu && !vorhanden) return h('div', { class: 'inhalt' }, h('h1', {}, 'Neue Ausgabe'), abschlussKarte(kontext, reise));
   const vorbelegung = kasse.vorbelegung(reise.id, kontext.jetzt());
   const art = vorhanden?.art ?? 'ausgabe';
   let bezahltVon = vorhanden?.bezahltVon ?? vorbelegung.bezahltVon;
@@ -363,7 +366,7 @@ export function erfassenAnsicht(kontext, parameter) {
     : null;
 
   const speichernKnopf = h('button', { type: 'submit', class: 'haupt', id: 'speichern' }, 'Speichern');
-  const titel = vorhanden ? (art === 'zahlung' ? 'Zahlung bearbeiten' : 'Ausgabe bearbeiten') : 'Neue Ausgabe';
+  const titel = zu ? (art === 'zahlung' ? 'Zahlung' : 'Ausgabe') : vorhanden ? (art === 'zahlung' ? 'Zahlung bearbeiten' : 'Ausgabe bearbeiten') : 'Neue Ausgabe';
   const formular = h(
     'form',
     {
@@ -414,44 +417,51 @@ export function erfassenAnsicht(kontext, parameter) {
         });
       },
     },
-    h('div', { class: 'kopf' }, h('h1', {}, titel), h('button', { type: 'button', class: 'link', onclick: () => history.back() }, 'Abbrechen')),
-    h('div', { class: 'zeile' }, betrag, waehrungFeld),
-    kursZeile,
-    umgerechnet,
-    vorschau,
-    h('label', { for: 'beschreibung' }, art === 'zahlung' ? 'Notiz (optional)' : 'Wofür?'),
-    beschreibung,
-    art === 'zahlung' ? null : kategorieKnopf,
-    art === 'zahlung' ? null : kategorieListe,
-    h('label', {}, art === 'zahlung' ? 'Von' : 'Bezahlt von'),
-    zahlerChips,
+    h('div', { class: 'kopf' }, h('h1', {}, titel), h('button', { type: 'button', class: 'link', onclick: () => history.back() }, zu ? 'Zurück' : 'Abbrechen')),
+    zu ? abschlussKarte(kontext, reise) : null,
     h(
-      'div',
-      { class: 'kopf' },
-      h('label', {}, art === 'zahlung' ? 'An' : 'Für wen'),
-      art === 'zahlung'
-        ? null
-        : h(
-            'span',
-            {},
-            h('button', { type: 'button', class: 'link', id: 'fuer-alle', onclick: () => alleOderKeiner(true) }, 'alle'),
-            h('button', { type: 'button', class: 'link', id: 'fuer-keiner', onclick: () => alleOderKeiner(false) }, 'keiner'),
-          ),
-    ),
-    fuerChips,
-    h(
-      'div',
-      { class: 'zeile datum-zeit' },
-      h('div', {}, h('label', { for: 'datum' }, 'Datum'), datum),
-      h('div', { class: 'zeit-feld' }, h('label', { for: 'zeit' }, 'Uhrzeit'), zeit),
+      'fieldset',
+      { class: 'bereich', disabled: zu },
+      h('div', { class: 'zeile' }, betrag, waehrungFeld),
+      kursZeile,
+      umgerechnet,
+      vorschau,
+      h('label', { for: 'beschreibung' }, art === 'zahlung' ? 'Notiz (optional)' : 'Wofür?'),
+      beschreibung,
+      art === 'zahlung' ? null : kategorieKnopf,
+      art === 'zahlung' ? null : kategorieListe,
+      h('label', {}, art === 'zahlung' ? 'Von' : 'Bezahlt von'),
+      zahlerChips,
+      h(
+        'div',
+        { class: 'kopf' },
+        h('label', {}, art === 'zahlung' ? 'An' : 'Für wen'),
+        art === 'zahlung'
+          ? null
+          : h(
+              'span',
+              {},
+              h('button', { type: 'button', class: 'link', id: 'fuer-alle', onclick: () => alleOderKeiner(true) }, 'alle'),
+              h('button', { type: 'button', class: 'link', id: 'fuer-keiner', onclick: () => alleOderKeiner(false) }, 'keiner'),
+            ),
+      ),
+      fuerChips,
+      h(
+        'div',
+        { class: 'zeile datum-zeit' },
+        h('div', {}, h('label', { for: 'datum' }, 'Datum'), datum),
+        h('div', { class: 'zeit-feld' }, h('label', { for: 'zeit' }, 'Uhrzeit'), zeit),
+      ),
     ),
     fehler,
-    h(
-      'div',
-      { class: 'unten-fest' },
-      speichernKnopf,
-      loeschen ? h('div', { class: 'abstand' }, loeschen) : null,
-    ),
+    zu
+      ? null
+      : h(
+          'div',
+          { class: 'unten-fest' },
+          speichernKnopf,
+          loeschen ? h('div', { class: 'abstand' }, loeschen) : null,
+        ),
   );
 
   chipsZeichnen();

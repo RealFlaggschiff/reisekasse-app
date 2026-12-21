@@ -1,10 +1,10 @@
 // @ts-check
 /**
- * Ansicht „Reisen“: alle Reisen mit Zeitraum, Personen, Summe und eigenem Saldo; Antippen öffnet die Reise.
+ * Ansicht „Reisen“: alle Reisen mit Status, Zeitraum, Personen, Summe und eigenem Saldo; Antippen öffnet die Reise.
  */
 import { zeitraumAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
-import { ausfuehren } from './bausteine.js';
+import { ausfuehren, statusSchild } from './bausteine.js';
 import { h } from './dom.js';
 
 /**
@@ -26,7 +26,7 @@ export function reisenAnsicht(kontext) {
       const saldo = info.eigenerSaldo;
       return h(
         'li',
-        {},
+        { class: info.status === 'abgeschlossen' ? 'zu' : '' },
         h(
           'button',
           {
@@ -39,7 +39,7 @@ export function reisenAnsicht(kontext) {
                 kontext.gehe('ausgaben');
               }),
           },
-          h('span', {}, h('span', { class: 'titel reise-name' }, reise.name), h('span', { class: 'unterzeile reise-info' }, `${zeitraum} · ${personen}`)),
+          h('span', {}, h('span', { class: 'titel' }, h('span', { class: 'reise-name' }, reise.name), statusSchild(info.status)), h('span', { class: 'unterzeile reise-info' }, `${zeitraum} · ${personen}`)),
           h(
             'span',
             { class: 'betrag-spalte' },

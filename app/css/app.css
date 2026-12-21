@@ -13,6 +13,10 @@
   --minus: #b3261e;
   --warnung-flaeche: #fdf3dc;
   --warnung-text: #6b4a05;
+  --schild-gruen-flaeche: #eaf3de;
+  --schild-gruen-text: #27500a;
+  --schild-grau-flaeche: #e6e6e2;
+  --schild-grau-text: #5f5e5a;
   --radius: 14px;
   --tippflaeche: 48px;
   color-scheme: light dark;
@@ -32,6 +36,10 @@
     --minus: #f28b82;
     --warnung-flaeche: #3a2e10;
     --warnung-text: #f5d48a;
+    --schild-gruen-flaeche: #1f3310;
+    --schild-gruen-text: #b5dc8c;
+    --schild-grau-flaeche: #333331;
+    --schild-grau-text: #b4b4ae;
   }
 }
 
@@ -298,3 +306,26 @@ button.kategorie-zeile[aria-expanded="true"] .kategorie-kopf > span:first-child:
 .saeule { flex: 1 0 6px; max-width: 32px; min-height: 2px; background: var(--akzent); border-radius: 3px 3px 0 0; }
 .saeule.leer { background: var(--linie); }
 .achse { display: flex; justify-content: space-between; margin: 4px 0 0; }
+
+/* Abschluss einer Reise (6a) */
+.schild {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+.schild.laeuft { background: var(--akzent-hell); color: var(--akzent); }
+.schild.ausgeglichen { background: var(--schild-gruen-flaeche); color: var(--schild-gruen-text); }
+.schild.abgeschlossen { background: var(--schild-grau-flaeche); color: var(--schild-grau-text); }
+.abschluss .schild { margin-left: 0; }
+.abschluss button.link { padding: 0; }
+#reise-abschliessen { width: 100%; }
+.abschluss p { margin: 4px 0 0; }
+.liste > li.zu .titel, .liste > li.zu .unterzeile, .liste > li.zu .betrag-spalte { color: var(--text-leise); }
+fieldset.bereich { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.bereich:disabled button.link { visibility: hidden; }
+fieldset.bereich:disabled button.kategorie-wahl::after { content: none; }

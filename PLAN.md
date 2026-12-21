@@ -6,10 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4 (4a und 4g beim Nutzer); Stufe 5 ist fertig
+- Aktuell: Stufe 4 (4a und 4g beim Nutzer); Stufe 5 ist fertig; Stufe 6 läuft, 6a ist fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und testet nach `ANLEITUNG-Handytest.md` (4g)
-- Parallel möglich: Stufe 6, Aussehen von Rückgängig und Suche vorher als Bild
-- Letzter grüner Stand: 21.12.2026, 364 Tests ohne Oberfläche und alle 37 Oberflächentests grün
+- Parallel möglich: 6b und 6c, Aussehen vorher als Bild
+- Letzter grüner Stand: 21.12.2026, 378 Tests ohne Oberfläche und alle 42 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -329,16 +329,23 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (21.12.2026):* Das Symbol steht als eigene Spalte links neben Beschreibung und Unterzeile (Variante B), Zahlungen bekommen „⇄“.
     Grund: Beide Zeilen stehen sauber untereinander.
 
-### Stufe 6 – Reise abschließen, Rückgängig und Suche ⬜
+### Stufe 6 – Reise abschließen, Rückgängig und Suche 🔄
 **Ziel:** Fertige Reisen erkennen, Versehen beim Löschen zurücknehmen und Ausgaben schnell finden.
 
-- ⬜ 6a Reise abschließen
+- ✅ 6a Reise abschließen
   - In der Übersicht je Reise ein Status-Schild: „Läuft“, „Ausgeglichen“ (alle Salden auf 0) oder „Abgeschlossen“
   - „Reise abschließen“ im Saldo und in den Einstellungen der Reise, bei offenen Salden mit Rückfrage
   - Abgeschlossene Reisen lassen sich ansehen und teilen, aber nicht mehr ändern
   - „Wieder öffnen“ hebt den Abschluss auf
   - Der Abschluss gehört zur Reise und wird später mit abgeglichen
   - *Entschieden (21.12.2026):* Status-Schild statt Stempel (Variante B). Grund: zeigt auch „Ausgeglichen“.
+  - *Festgelegt (21.12.2026):* „Ausgeglichen“ erst ab einer Ausgabe; eine leere Reise „läuft“.
+  - *Festgelegt (21.12.2026):* Gespeichert wird der Zeitpunkt des Abschlusses (`abgeschlossen`); zweimal abschließen behält den ersten.
+  - *Festgelegt (21.12.2026):* „Ich bin“ bleibt in abgeschlossenen Reisen änderbar (Einstellung des Geräts), Personen umbenennen
+    über eine laufende Reise auch (eine Person gilt in allen Reisen).
+  - *Festgelegt (21.12.2026):* In einer abgeschlossenen Reise oben eine Karte „Abgeschlossen am …“ mit „Wieder öffnen“
+    (Ausgaben, Saldo, Einstellungen, Ausgabe ansehen); ohne „+ Ausgabe“, „Als bezahlt erfassen“, Speichern und Löschen.
+  - *Festgelegt (21.12.2026):* Rückfrage bei offenen Salden wie bei „Als bezahlt erfassen“: zweites Tippen auf „Trotzdem abschließen?“.
 - ⬜ 6b Rückgängig nach dem Löschen
   - Nach dem Löschen einer Buchung einige Sekunden „Gelöscht · Rückgängig“ zeigen
   - Rückgängig hebt die Löschmarkierung auf (R8), die Buchung ist unverändert zurück

@@ -5,6 +5,7 @@
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { kategorie } from '../kategorien.js';
+import { abschlussKarte } from './bausteine.js';
 import { h } from './dom.js';
 
 /**
@@ -70,11 +71,13 @@ export function ausgabenAnsicht(kontext) {
     'div',
     { class: 'inhalt' },
     reiseKopf(kontext, reise),
+    reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
     kennzahlen,
     buchungen.length === 0
-      ? h('p', { class: 'leise leer' }, 'Noch keine Ausgaben. Mit „+ Ausgabe“ geht es los.')
+      ? h('p', { class: 'leise leer' }, reise.abgeschlossen ? 'Keine Ausgaben.' : 'Noch keine Ausgaben. Mit „+ Ausgabe“ geht es los.')
       : h('div', { id: 'ausgaben' }, liste),
   );
+  if (reise.abgeschlossen) return inhalt;
   const fuss = h('button', { type: 'button', class: 'haupt', id: 'neue-ausgabe', onclick: () => kontext.gehe('neu') }, '+ Ausgabe');
   return { inhalt, fuss };
 }
