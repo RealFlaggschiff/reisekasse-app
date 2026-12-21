@@ -95,7 +95,7 @@ test('bearbeiten und löschen mit Rückfrage', async () => {
   assert.equal(await seite.text('#loeschen'), 'Wirklich löschen?');
   await seite.tippe('#loeschen');
   await seite.warte(`${BUCHUNGEN}.length === 1`);
-  assert.match(await seite.text('.meldung'), /gelöscht/);
+  assert.match(await seite.text('#rueckgaengig'), /Tuk-Tuk gelöscht/);
   assert.equal(await seite.text('#gesamt'), '10,00 €');
   assert.ok(await seite.werte('document.documentElement.scrollWidth <= innerWidth'));
   assert.deepEqual(seite.konsolenfehler, []);

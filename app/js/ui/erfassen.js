@@ -355,8 +355,19 @@ export function erfassenAnsicht(kontext, parameter) {
             }
             void ausfuehren(fehler, async () => {
               if (!vorhanden) return;
-              await kasse.buchungLoeschen(vorhanden.id);
-              kontext.melde(art === 'zahlung' ? 'Zahlung gelöscht.' : 'Ausgabe gelöscht.');
+              const id = vorhanden.id;
+              await kasse.buchungLoeschen(id);
+              const was = art === 'zahlung' ? 'Zahlung' : vorhanden.beschreibung || 'Ausgabe';
+              kontext.rueckgaengigAnbieten(`${was} gelöscht`, async () => {
+                try {
+                  await kasse.buchungWiederherstellen(id);
+                  kontext.melde(`${was} ist wieder da.`);
+                } catch (f) {
+                  if (!(f instanceof KassenFehler)) console.error(f);
+                  kontext.melde(f instanceof KassenFehler ? f.message : 'Das hat nicht geklappt. Bitte noch einmal versuchen.');
+                }
+                kontext.neuZeichnen();
+              });
               kontext.gehe('ausgaben', { ersetzen: true });
             });
           },

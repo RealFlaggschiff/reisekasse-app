@@ -22,6 +22,8 @@ import { personAnsicht } from './person.js';
  *   Mit `ersetzen` ersetzt sie den Eintrag im Verlauf, damit „Zurück“ nicht in ein gespeichertes Formular führt.
  * @property {() => void} neuZeichnen Zeichnet die aktuelle Ansicht mit dem neuen Stand.
  * @property {(text: string) => void} melde Zeigt eine kurze Bestätigung oben an.
+ * @property {(text: string, aktion: () => Promise<void>) => void} rueckgaengigAnbieten Zeigt in der nächsten Ansicht
+ *   einige Sekunden unten eine Leiste mit dem Text und „Rückgängig“ (6b).
  */
 
 /**
@@ -49,6 +51,9 @@ const LEISTE = [
   { ziel: 'einstellungen', text: 'Einstellungen' },
 ];
 
+/** So lange bleibt die Leiste „Rückgängig“ stehen. */
+const RUECKGAENGIG_MS = 6000;
+
 /**
  * Startet die Oberfläche im übergebenen Element.
  * @param {HTMLElement} wurzel
@@ -59,6 +64,8 @@ const LEISTE = [
 export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
   /** @type {string | null} */
   let meldung = kasse.hinweise.length > 0 ? kasse.hinweise.join(' ') : null;
+  /** @type {{ text: string, aktion: () => Promise<void> } | null} */
+  let angebot = null;
 
   /** @type {Kontext} */
   const kontext = {
@@ -76,6 +83,9 @@ export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
     melde: (text) => {
       meldung = text;
     },
+    rueckgaengigAnbieten: (text, aktion) => {
+      angebot = { text, aktion };
+    },
   };
 
   function zeichnen() {
@@ -91,7 +101,9 @@ export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
       meldung = null;
     }
     teile.push(inhalt);
-    if (eintrag.leiste || fuss) teile.push(leiste(eintrag.leiste, kontext, fuss));
+    const rueckgaengig = angebot ? rueckgaengigLeiste(angebot) : null;
+    angebot = null;
+    if (eintrag.leiste || fuss || rueckgaengig) teile.push(leiste(eintrag.leiste, kontext, fuss, rueckgaengig));
     wurzel.replaceChildren(...teile);
     window.scrollTo(0, 0);
   }
@@ -106,12 +118,14 @@ export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
  * @param {string | null} aktiv
  * @param {Kontext} kontext
  * @param {HTMLElement | null} fuss
+ * @param {HTMLElement | null} rueckgaengig
  */
-function leiste(aktiv, kontext, fuss) {
-  if (aktiv === null) return h('div', { class: 'fuss' }, fuss);
+function leiste(aktiv, kontext, fuss, rueckgaengig) {
+  if (aktiv === null) return h('div', { class: 'fuss' }, rueckgaengig, fuss);
   return h(
     'div',
     { class: 'fuss' },
+    rueckgaengig,
     fuss,
     h(
       'nav',
@@ -121,4 +135,31 @@ function leiste(aktiv, kontext, fuss) {
       ),
     ),
   );
+}
+
+/**
+ * Leiste über dem großen Knopf: was gerade passiert ist und „Rückgängig“. Verschwindet nach einigen Sekunden
+ * oder nach dem Antippen.
+ * @param {{ text: string, aktion: () => Promise<void> }} angebot
+ */
+function rueckgaengigLeiste({ text, aktion }) {
+  const element = h(
+    'div',
+    { class: 'rueckgaengig', id: 'rueckgaengig', role: 'status' },
+    h('span', {}, text),
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'link',
+        onclick: () => {
+          element.remove();
+          void aktion();
+        },
+      },
+      'Rückgängig',
+    ),
+  );
+  setTimeout(() => element.remove(), RUECKGAENGIG_MS);
+  return element;
 }

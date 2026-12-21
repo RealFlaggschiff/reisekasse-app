@@ -6,10 +6,10 @@
 import { ausgabenSumme, ausgleichBerechnen, RechenFehler, saldenBerechnen, saldoZerlegen } from './berechnung.js';
 import { auswertungBerechnen } from './auswertung.js';
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
-import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag } from './eintraege.js';
+import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag, wiederhergestellt } from './eintraege.js';
 import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
 import { neuerAls, SicherungsFehler, sicherungDateiname, sicherungErstellen as sicherungBauen, sicherungLesen } from './sicherung.js';
-import { beschreibungVergleichbar, istKategorie, kategorieAusWoertern, SONSTIGES } from './kategorien.js';
+import { beschreibungVergleichbar, istKategorie, kategorie, kategorieAusWoertern, SONSTIGES } from './kategorien.js';
 
 /** @typedef {import('./eintraege.js').Person} Person */
 /** @typedef {import('./eintraege.js').Reise} Reise */
@@ -541,6 +541,67 @@ export class Kasse {
     const buchung = this.buchung(id);
     this.offeneReise(buchung.reiseId);
     await this.buchungAblegen(geloescht(buchung, this.umgebung, this.geraetId));
+  }
+
+  /**
+   * Holt eine gelöschte Buchung unverändert zurück (Rückgängig, 6b). Ist sie nicht gelöscht, ändert sich nichts.
+   * @param {string} id
+   * @returns {Promise<Buchung>}
+   */
+  async buchungWiederherstellen(id) {
+    const buchung = this.alleBuchungen.get(id);
+    if (!buchung) throw new KassenFehler('Die Ausgabe gibt es nicht mehr.');
+    if (!buchung.deleted) return buchung;
+    const reise = this.offeneReise(buchung.reiseId);
+    const fehlt = [buchung.bezahltVon, ...buchung.fuerPersonen].find((p) => !reise.personenIds.includes(p));
+    if (fehlt !== undefined) {
+      const name = this.personen.get(fehlt)?.name ?? 'Eine Person';
+      throw new KassenFehler(`${name} gehört nicht mehr zur Reise. Die Ausgabe lässt sich deshalb nicht zurückholen.`);
+    }
+    const zurueck = wiederhergestellt(buchung, this.umgebung, this.geraetId);
+    await this.buchungAblegen(zurueck);
+    return zurueck;
+  }
+
+  /**
+   * Buchungen der Reise, die zu allen Wörtern des Suchbegriffs passen, in der Reihenfolge der Liste (6c).
+   * Gesucht wird in Beschreibung, Betrag, Währung, Personen und Kategorie; Groß- und Kleinschreibung und Umlaute
+   * zählen nicht, wie bei den Kategorien. Ein leerer Begriff liefert alle.
+   * @param {string} reiseId
+   * @param {string} begriff
+   * @returns {Buchung[]}
+   */
+  buchungenSuchen(reiseId, begriff) {
+    const reise = this.reise(reiseId);
+    const gesucht = beschreibungVergleichbar(begriff).split(' ').filter((w) => w !== '');
+    const alle = this.buchungenDerReise(reiseId);
+    if (gesucht.length === 0) return alle;
+    return alle.filter((b) => {
+      const text = beschreibungVergleichbar(this.suchtext(b, reise));
+      return gesucht.every((w) => text.includes(w));
+    });
+  }
+
+  /**
+   * Alles, was an einer Buchung gefunden werden soll, als ein Text.
+   * @private
+   * @param {Buchung} b
+   * @param {Reise} reise
+   */
+  suchtext(b, reise) {
+    /** @param {number} betrag @param {string} code */
+    const betraege = (betrag, code) => {
+      const text = betragAnzeigen(betrag, code);
+      return [text, text.replace(/\./g, '')];
+    };
+    return [
+      b.beschreibung,
+      b.art === 'zahlung' ? 'Zahlung' : kategorie(b.kategorie).name,
+      b.waehrung,
+      ...betraege(b.betrag, b.waehrung),
+      ...(b.waehrung === reise.basiswaehrung ? [] : betraege(b.betragBasis, reise.basiswaehrung)),
+      ...[b.bezahltVon, ...b.fuerPersonen].map((id) => this.personen.get(id)?.name ?? ''),
+    ].join(' ');
   }
 
   /**

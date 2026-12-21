@@ -104,6 +104,18 @@ export function geloescht(eintrag, umgebung, geraetId) {
   return { ...eintrag, deleted: true, updatedAt: umgebung.jetzt().toISOString(), deviceId: geraetId };
 }
 
+/**
+ * Hebt die Löschmarkierung auf (Rückgängig, 6b); der Inhalt bleibt, wie er vor dem Löschen war.
+ * @template {Kopf} T
+ * @param {T} eintrag
+ * @param {Umgebung} umgebung
+ * @param {string} geraetId
+ * @returns {T}
+ */
+export function wiederhergestellt(eintrag, umgebung, geraetId) {
+  return { ...eintrag, deleted: false, updatedAt: umgebung.jetzt().toISOString(), deviceId: geraetId };
+}
+
 const ISO_ZEIT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
 const KALENDERTAG = /^\d{4}-\d{2}-\d{2}$/;
 const UHRZEIT_ODER_LEER = /^(([01]\d|2[0-3]):[0-5]\d)?$/;

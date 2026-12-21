@@ -33,7 +33,8 @@ Jeden Punkt auf beiden Handys abhaken.
 - [ ] Einstellungen → Weitere Währungen: THB steht dort; festen Kurs eintragen, danach zeigt das Erfassen „fester Kurs der Reise“.
 - [ ] „Kurs ändern“: eigener Kurs wird übernommen.
 - [ ] Datum einer Ausgabe ändern über den Datumswähler des Handys.
-- [ ] Ausgabe bearbeiten und löschen (zweimal tippen).
+- [ ] Ausgabe bearbeiten und löschen (zweimal tippen); unten erscheint „… gelöscht · Rückgängig“, Antippen holt sie zurück.
+- [ ] Lupe oben rechts: Suchfeld öffnet sich mit Tastatur, Treffer und Summe stimmen, „Fertig“ schließt die Suche.
 - [ ] Saldo: Plus und Minus stimmen, Überweisungen werden vorgeschlagen, „Als bezahlt erfassen“ gleicht aus.
 - [ ] Saldo: Person antippen zeigt „Saldo von …“ mit Bezahlt, Verbraucht und Zahlungen; die Rechnung ergibt den Saldo.
 - [ ] „Abrechnung teilen“ kurz und „Mit allen Ausgaben“: Teilen-Dialog öffnet sich, Text in WhatsApp oder Mail ist gut lesbar.

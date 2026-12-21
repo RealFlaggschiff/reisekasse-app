@@ -6,10 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4 (4a und 4g beim Nutzer); Stufe 5 ist fertig; Stufe 6 läuft, 6a ist fertig
+- Aktuell: Stufe 4 (4a und 4g beim Nutzer); Stufen 5 und 6 sind fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und testet nach `ANLEITUNG-Handytest.md` (4g)
-- Parallel möglich: 6b und 6c, Aussehen vorher als Bild
-- Letzter grüner Stand: 21.12.2026, 378 Tests ohne Oberfläche und alle 42 Oberflächentests grün
+- Danach: Stufe 7 (CSV-Import), braucht eine Export-Datei des Nutzers
+- Letzter grüner Stand: 21.12.2026, 383 Tests ohne Oberfläche und alle 47 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -329,7 +329,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (21.12.2026):* Das Symbol steht als eigene Spalte links neben Beschreibung und Unterzeile (Variante B), Zahlungen bekommen „⇄“.
     Grund: Beide Zeilen stehen sauber untereinander.
 
-### Stufe 6 – Reise abschließen, Rückgängig und Suche 🔄
+### Stufe 6 – Reise abschließen, Rückgängig und Suche ✅ 21.12.2026
 **Ziel:** Fertige Reisen erkennen, Versehen beim Löschen zurücknehmen und Ausgaben schnell finden.
 
 - ✅ 6a Reise abschließen
@@ -346,16 +346,24 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (21.12.2026):* In einer abgeschlossenen Reise oben eine Karte „Abgeschlossen am …“ mit „Wieder öffnen“
     (Ausgaben, Saldo, Einstellungen, Ausgabe ansehen); ohne „+ Ausgabe“, „Als bezahlt erfassen“, Speichern und Löschen.
   - *Festgelegt (21.12.2026):* Rückfrage bei offenen Salden wie bei „Als bezahlt erfassen“: zweites Tippen auf „Trotzdem abschließen?“.
-- ⬜ 6b Rückgängig nach dem Löschen
+- ✅ 6b Rückgängig nach dem Löschen
   - Nach dem Löschen einer Buchung einige Sekunden „Gelöscht · Rückgängig“ zeigen
   - Rückgängig hebt die Löschmarkierung auf (R8), die Buchung ist unverändert zurück
-  - Aussehen vor dem Bauen als Bild zeigen
-- ⬜ 6c Suche in der Ausgabenliste
+  - *Entschieden (21.12.2026):* Leiste unten über „+ Ausgabe“ (Variante A). Grund: dort ist der Daumen, die Liste springt nicht.
+  - *Festgelegt (21.12.2026):* Die Leiste steht 6 Sekunden und verschwindet beim Wechsel der Ansicht.
+  - *Festgelegt (21.12.2026):* Ist eine Person der Buchung inzwischen nicht mehr in der Reise oder die Reise abgeschlossen,
+    kommt eine Meldung statt der Buchung.
+- ✅ 6c Suche in der Ausgabenliste
   - Suchfeld in der Ausgabenliste der Reise
   - Sucht in Beschreibung, Betrag, Personen und Kategorie
   - Schreibweise und Umlaute egal, wie bei den Kategorien
   - Treffer nach Tagen wie in der Liste, mit Summe der Treffer
-  - Aussehen vor dem Bauen als Bild zeigen
+  - *Entschieden (21.12.2026):* Lupe im Kopf, Suchfeld erst nach Antippen (Variante B). Grund: gesucht wird selten.
+  - *Festgelegt (21.12.2026):* Mehrere Wörter müssen alle passen; gesucht wird auch in Währung und umgerechnetem Betrag.
+  - *Festgelegt (21.12.2026):* Die Summe der Treffer zählt nur Ausgaben, keine Zahlungen (wie „Gesamt“).
+  - *Festgelegt (21.12.2026):* Während der Suche weicht die Gesamt-Karte der Trefferzeile; die Suche bleibt beim Ansehen
+    einer Ausgabe erhalten, bis „Fertig“ oder eine andere Reise.
+  - *Festgelegt (21.12.2026):* Markiert wird, was wörtlich vorkommt; Treffer nur über Umlaute („kase“) sind nicht markiert.
 
 ### Stufe 7 – CSV-Import ⬜
 **Ziel:** Alte Reisen und fremde Listen übernehmen, nur lokal verarbeitet.

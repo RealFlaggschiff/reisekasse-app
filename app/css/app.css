@@ -17,6 +17,9 @@
   --schild-gruen-text: #27500a;
   --schild-grau-flaeche: #e6e6e2;
   --schild-grau-text: #5f5e5a;
+  --umkehr-flaeche: #1c1c1a;
+  --umkehr-text: #ffffff;
+  --umkehr-akzent: #5dcaa5;
   --radius: 14px;
   --tippflaeche: 48px;
   color-scheme: light dark;
@@ -40,6 +43,9 @@
     --schild-gruen-text: #b5dc8c;
     --schild-grau-flaeche: #333331;
     --schild-grau-text: #b4b4ae;
+    --umkehr-flaeche: #ececea;
+    --umkehr-text: #1c1c1a;
+    --umkehr-akzent: #0f6e56;
   }
 }
 
@@ -329,3 +335,27 @@ button.kategorie-zeile[aria-expanded="true"] .kategorie-kopf > span:first-child:
 fieldset.bereich { border: 0; margin: 0; padding: 0; min-width: 0; }
 fieldset.bereich:disabled button.link { visibility: hidden; }
 fieldset.bereich:disabled button.kategorie-wahl::after { content: none; }
+
+/* Rückgängig nach dem Löschen (6b) */
+.rueckgaengig {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 2px 4px 2px 14px;
+  border-radius: var(--radius);
+  background: var(--umkehr-flaeche);
+  color: var(--umkehr-text);
+  font-size: 0.95rem;
+}
+.rueckgaengig > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rueckgaengig > button.link { color: var(--umkehr-akzent); font-weight: 600; flex: 0 0 auto; padding: 0 10px; }
+
+/* Suche in der Ausgabenliste (6c) */
+button.lupe { font-size: 1.2rem; min-width: var(--tippflaeche); }
+.suche-zeile { margin: 4px 0 2px; }
+.suche-zeile input { border-color: var(--akzent); }
+.treffer { color: var(--akzent); font-size: 0.85rem; font-weight: 600; margin: 6px 0 0; }
+.treffer:empty { display: none; }
+mark { background: var(--akzent-hell); color: inherit; border-radius: 3px; padding: 0 1px; }
