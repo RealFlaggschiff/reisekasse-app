@@ -20,10 +20,11 @@ if defined REISEKASSE_ZIEL set "ADRESSE=%REISEKASSE_ZIEL%"
 rem Sperre: Vom Firmenrechner wird nie zu GitHub hochgeladen. Zwei Merkmale, ohne Namen des Rechners oder der Firma:
 rem - Der Projektordner Reisekasse liegt gleich daneben, so wie npm run bundle die Datei dort ablegt.
 rem - Der Rechner ist an einer Firmen-Domaene angemeldet (USERDNSDOMAIN). Gilt nicht fuer den Test mit REISEKASSE_ZIEL,
-rem   der nur ein lokales Repository anspricht.
+rem   der nur ein lokales Repository anspricht: Das Ziel muss ein vorhandener Ordner sein, und vor jedem Zugriff
+rem   wird geprueft, dass der Projektordner auch wirklich dorthin zeigt (:ziel_pruefen).
 if exist "%HIER%Reisekasse\package.json" goto firmenrechner
 if not defined REISEKASSE_ZIEL if defined USERDNSDOMAIN goto firmenrechner
-
+if defined REISEKASSE_ZIEL if not exist "%REISEKASSE_ZIEL%\" goto kein_ordner
 
 where git >nul 2>nul
 if errorlevel 1 (
@@ -45,6 +46,7 @@ cd /d "%PROJEKT%" || goto fehler
 call :einrichten || goto fehler
 echo [2/4] Adresse bei GitHub eintragen: %ADRESSE%
 git remote set-url origin "%ADRESSE%" || goto fehler
+call :ziel_pruefen || goto fehler
 echo [3/4] Zu GitHub hochladen (beim ersten Mal oeffnet sich die Anmeldung im Browser) ...
 git push -u origin main
 if errorlevel 1 (
@@ -62,6 +64,7 @@ echo Projekt: %PROJEKT%
 echo.
 echo [1/8] Stand pruefen ...
 call :einrichten || goto fehler
+call :ziel_pruefen || goto fehler
 for /f "delims=" %%B in ('git branch --show-current') do set "ZWEIG=%%B"
 if /i not "%ZWEIG%"=="main" (
     echo FEHLER: Du bist auf Zweig "%ZWEIG%", erwartet ist main. Erst "git switch main".
@@ -131,6 +134,23 @@ git config user.name "%GITHUB_NAME%" || exit /b 1
 git config user.email "%AUTOR_MAIL%" || exit /b 1
 git config core.autocrlf false || exit /b 1
 exit /b 0
+
+rem Hochgeladen und geholt wird nur bei der erwarteten Adresse, nie bei einer, die sonst noch eingetragen ist.
+:ziel_pruefen
+set "ORIGIN="
+for /f "delims=" %%U in ('git remote get-url origin') do set "ORIGIN=%%U"
+set "ORIGIN_PUSH="
+for /f "delims=" %%U in ('git remote get-url --push origin') do set "ORIGIN_PUSH=%%U"
+if /i "%ORIGIN%"=="%ADRESSE%" if /i "%ORIGIN_PUSH%"=="%ADRESSE%" exit /b 0
+echo FEHLER: Der Projektordner gehoert zu einer anderen Adresse. Es wurde nichts geholt und nichts hochgeladen.
+echo     eingetragen: %ORIGIN_PUSH%
+echo     erwartet:    %ADRESSE%
+exit /b 1
+
+:kein_ordner
+echo FEHLER: REISEKASSE_ZIEL ist kein vorhandener Ordner. Die Variable ist nur zum Ausprobieren da.
+echo Zum Hochladen die Variable loeschen und diese Datei neu starten.
+goto fehler
 
 :firmenrechner
 echo ABGEBROCHEN: Das ist der Firmenrechner. Von hier wird nie zu GitHub hochgeladen.

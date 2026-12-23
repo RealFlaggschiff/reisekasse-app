@@ -71,6 +71,8 @@ Meldungen der Batch-Datei:
 | `Git ist nicht installiert` | Schritt 2.1 |
 | `… reisekasse.bundle nicht gefunden` | Bundle neben die Batch-Datei legen |
 | `Hochladen abgelehnt` (erstes Mal) | Repository fehlt oder ist nicht leer; anlegen wie in Schritt 2.3, dann neu starten |
+| `gehoert zu einer anderen Adresse` | Im Projektordner ist ein anderes Ziel eingetragen als erwartet. Nichts wurde hochgeladen; die gezeigten Adressen an Claude weitergeben |
+| `REISEKASSE_ZIEL ist kein vorhandener Ordner` | Die Variable ist nur für Tests. Löschen und neu starten |
 | `ungesicherte Aenderungen` | Zu Hause wurde im Projektordner etwas geändert; committen oder verwerfen |
 | `Konflikt` beim Rebase | Befehle aus der Meldung ausführen und Claude auf dem Firmenrechner Bescheid geben |
 
