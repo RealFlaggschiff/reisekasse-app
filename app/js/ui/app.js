@@ -64,12 +64,17 @@ const RUECKGAENGIG_MS = 6000;
  * @param {import('../kasse.js').Kasse} kasse
  * @param {import('../kurse.js').Kursdienst} kurse
  * @param {() => Date} jetzt
+ * @returns {{ auffrischen: () => void }} `auffrischen` zeigt neue Daten vom Abgleich. Steht gerade ein Eingabefeld oder
+ *   „Rückgängig“ auf dem Bildschirm, bleibt er, wie er ist, damit nichts Eingetipptes verschwindet; dann zeigt die nächste
+ *   Ansicht die neuen Daten.
  */
 export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
   /** @type {string | null} */
   let meldung = kasse.hinweise.length > 0 ? kasse.hinweise.join(' ') : null;
   /** @type {{ text: string, aktion: () => Promise<void> } | null} */
   let angebot = null;
+  /** Steht „Neue Reise“ nur da, weil es noch keine Reise gibt? */
+  let ohneReise = false;
 
   /** @type {Kontext} */
   const kontext = {
@@ -94,7 +99,7 @@ export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
 
   function zeichnen() {
     const [name = '', parameter = ''] = location.hash.replace(/^#/, '').split('/');
-    const ohneReise = kasse.reisen().length === 0;
+    ohneReise = kasse.reisen().length === 0;
     const eintrag = ohneReise ? ANSICHTEN['reise-neu'] : (ANSICHTEN[name] ?? ANSICHTEN.ausgaben);
     if (!eintrag) return;
     const ergebnis = eintrag.ansicht(kontext, decodeURIComponent(parameter));
@@ -114,6 +119,17 @@ export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
 
   window.addEventListener('hashchange', zeichnen);
   zeichnen();
+  return {
+    auffrischen: () => {
+      const getippt = [...wurzel.querySelectorAll('input')].some((e) => e.type === 'text' && e.value !== '');
+      const personen = wurzel.querySelector('#personen-auswahl button');
+      const ersteReisen = ohneReise && !getippt && !personen && kasse.reisen().length > 0;
+      if (!ersteReisen && wurzel.querySelector('input, select, textarea, #rueckgaengig')) return;
+      const stelle = window.scrollY;
+      zeichnen();
+      window.scrollTo(0, stelle);
+    },
+  };
 }
 
 /**

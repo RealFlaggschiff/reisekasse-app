@@ -235,6 +235,31 @@ export class Seite {
   }
 
   /**
+   * Ersetzt das Internet für den Abgleich: Jede Anfrage an api.github.com beantwortet das nachgebaute GitHub.
+   * @param {(url: string, init: RequestInit) => Promise<Response>} abrufen
+   */
+  async githubErsetzen(abrufen) {
+    this.protokoll.zuhoerer.add((n) => {
+      if (n.sessionId !== this.sitzung || n.method !== 'Fetch.requestPaused') return;
+      const { requestId, request } = n.params;
+      const kopf = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' };
+      const antwort =
+        request.method === 'OPTIONS' ? Promise.resolve(new Response(null, { status: 204 })) : abrufen(request.url, { method: request.method, headers: request.headers, body: request.postData });
+      antwort
+        .then(async (a) =>
+          this.sende('Fetch.fulfillRequest', {
+            requestId,
+            responseCode: a.status,
+            responseHeaders: Object.entries({ ...Object.fromEntries(a.headers), ...kopf }).map(([name, value]) => ({ name, value })),
+            body: Buffer.from(await a.arrayBuffer()).toString('base64'),
+          }),
+        )
+        .catch((/** @type {Error} */ fehler) => this.konsolenfehler.push(`GitHub-Antwort nicht gesendet: ${fehler.message}`));
+    });
+    await this.sende('Fetch.enable', { patterns: [{ urlPattern: 'https://api.github.com/*' }] });
+  }
+
+  /**
    * Wählt in einer Auswahlliste einen Wert, als hätte man ihn ausgesucht.
    * @param {string} selektor
    * @param {string} wert
@@ -312,6 +337,9 @@ export async function starteEdge() {
       '--disable-extensions',
       '--disable-background-networking',
       '--disable-component-update',
+      // Kein Test erreicht je das Internet, auch nicht über den Proxy der Firma.
+      '--no-proxy-server',
+      '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost',
       '--disable-features=msEdgeSidebarV2,msShoppingTrigger,EdgeCollections',
       'about:blank',
     ],

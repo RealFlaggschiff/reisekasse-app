@@ -26,8 +26,8 @@ test('App startet in Handy-Breite mit Manifest und strenger CSP', async () => {
   assert.equal(await seite.werte('document.querySelector("link[rel=manifest]").getAttribute("href")'), 'manifest.webmanifest');
   const csp = await seite.werte('document.querySelector("meta[http-equiv=Content-Security-Policy]").content');
   assert.match(csp, /default-src 'self'/);
-  assert.match(csp, /connect-src 'self' https:\/\/api\.frankfurter\.dev(;|$)/, 'nur die eigene Seite und die Kurs-API');
-  assert.doesNotMatch(csp.replace(' https://api.frankfurter.dev;', ';'), /unsafe-inline|unsafe-eval|https?:|\*/, 'kein anderes Ziel');
+  assert.match(csp, /connect-src 'self' https:\/\/api\.frankfurter\.dev https:\/\/api\.github\.com(;|$)/, 'nur die eigene Seite, die Kurs-API und GitHub');
+  assert.doesNotMatch(csp.replace(' https://api.frankfurter.dev https://api.github.com;', ';'), /unsafe-inline|unsafe-eval|https?:|\*/, 'kein anderes Ziel');
   const manifest = await seite.werte('fetch("manifest.webmanifest").then((a) => a.json())');
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.lang, 'de');

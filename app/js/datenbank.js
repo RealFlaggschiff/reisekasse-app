@@ -2,6 +2,7 @@
 /**
  * Anbindung an IndexedDB im Browser. Alle Daten bleiben auf dem Gerät.
  */
+import { neuerAls } from './sicherung.js';
 
 /** @typedef {'personen' | 'reisen' | 'buchungen' | 'einstellungen'} Speichername */
 
@@ -12,7 +13,36 @@
  * @property {(speicher: Speichername, objekt: object) => Promise<void>} schreibe
  * @property {(eintraege: { speicher: Speichername, objekt: object }[]) => Promise<void>} schreibeMehrere
  *   Schreibt alles in einem Schritt: ganz oder gar nicht.
+ * @property {(eintraege: { speicher: Datenspeicher, objekt: import('./eintraege.js').Kopf }[]) => Promise<void>} schreibeNeuere
+ *   Wie `schreibeMehrere`, lässt aber jeden Eintrag stehen, der im Speicher schon neuer ist. Verglichen wird beim Schreiben
+ *   selbst, damit der Abgleich nichts überschreibt, was der Nutzer im selben Moment speichert.
  */
+
+/** @typedef {Exclude<Speichername, 'einstellungen'>} Datenspeicher */
+
+/**
+ * Ruft nach jeder Änderung an Personen, Reisen oder Buchungen `melden` auf, damit der Abgleich davon erfährt.
+ * @param {Datenbank} db
+ * @param {() => void} melden
+ * @returns {Datenbank}
+ */
+export function mitAenderungsmeldung(db, melden) {
+  return {
+    alle: (speicher) => db.alle(speicher),
+    async schreibe(speicher, objekt) {
+      await db.schreibe(speicher, objekt);
+      if (speicher !== 'einstellungen') melden();
+    },
+    async schreibeMehrere(eintraege) {
+      await db.schreibeMehrere(eintraege);
+      if (eintraege.some((e) => e.speicher !== 'einstellungen')) melden();
+    },
+    async schreibeNeuere(eintraege) {
+      await db.schreibeNeuere(eintraege);
+      if (eintraege.length > 0) melden();
+    },
+  };
+}
 
 const NAME = 'reisekasse';
 const VERSION = 1;
@@ -60,6 +90,23 @@ export async function datenbankOeffnen() {
       return new Promise((fertig, fehler) => {
         const transaktion = db.transaction(speicher, 'readwrite');
         for (const { speicher: name, objekt } of eintraege) transaktion.objectStore(name).put(objekt);
+        transaktion.oncomplete = () => fertig();
+        transaktion.onerror = () => fehler(new Error('Speichern fehlgeschlagen.'));
+        transaktion.onabort = () => fehler(new Error('Speichern abgebrochen, vielleicht ist der Speicher voll.'));
+      });
+    },
+    schreibeNeuere(eintraege) {
+      const speicher = [...new Set(eintraege.map((e) => e.speicher))];
+      if (speicher.length === 0) return Promise.resolve();
+      return new Promise((fertig, fehler) => {
+        const transaktion = db.transaction(speicher, 'readwrite');
+        for (const { speicher: name, objekt } of eintraege) {
+          const ablage = transaktion.objectStore(name);
+          const anfrage = ablage.get(objekt.id);
+          anfrage.onsuccess = () => {
+            if (!anfrage.result || !neuerAls(anfrage.result, objekt)) ablage.put(objekt);
+          };
+        }
         transaktion.oncomplete = () => fertig();
         transaktion.onerror = () => fehler(new Error('Speichern fehlgeschlagen.'));
         transaktion.onabort = () => fehler(new Error('Speichern abgebrochen, vielleicht ist der Speicher voll.'));

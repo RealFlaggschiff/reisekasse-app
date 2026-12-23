@@ -52,9 +52,10 @@ export function sicherungDateiname(jetzt) {
  * Liest und prüft eine Sicherung. Ist auch nur ein Eintrag ungültig, wird die ganze Datei abgelehnt,
  * damit nie eine halbe Sicherung übernommen wird.
  * @param {string} text
+ * @param {string} [wort] Was es für den Nutzer ist, für die Meldungen; ein weibliches Hauptwort.
  * @returns {Sicherung}
  */
-export function sicherungLesen(text) {
+export function sicherungLesen(text, wort = 'Sicherung') {
   if (text.length > HOECHSTENS_ZEICHEN) throw new SicherungsFehler('Die Datei ist zu groß für eine Sicherung der Reisekasse.');
   const keine = () => new SicherungsFehler('Diese Datei ist keine Sicherung der Reisekasse.');
   /** @type {unknown} */
@@ -69,17 +70,17 @@ export function sicherungLesen(text) {
   if (s.format !== FORMAT || !Number.isInteger(s.version) || Number(s.version) < 1) throw keine();
   if (typeof s.erstellt !== 'string' || Number.isNaN(Date.parse(s.erstellt))) throw keine();
   if (Number(s.version) > VERSION) {
-    throw new SicherungsFehler('Diese Sicherung stammt aus einer neueren Fassung der App. Bitte zuerst die App aktualisieren.');
+    throw new SicherungsFehler(`Diese ${wort} stammt aus einer neueren Fassung der App. Bitte zuerst die App aktualisieren.`);
   }
   const { personen, reisen, buchungen } = s;
   if (!Array.isArray(personen) || !Array.isArray(reisen) || !Array.isArray(buchungen)) {
-    throw new SicherungsFehler('Die Sicherung ist beschädigt. Es wurde nichts übernommen.');
+    throw new SicherungsFehler(`Die ${wort} ist beschädigt. Es wurde nichts übernommen.`);
   }
   const ungueltig =
     personen.filter((p) => !istPerson(p)).length + reisen.filter((r) => !istReise(r)).length + buchungen.filter((b) => !istBuchung(b)).length;
   if (ungueltig > 0) {
     const anzahl = ungueltig === 1 ? '1 Eintrag ist' : `${ungueltig} Einträge sind`;
-    throw new SicherungsFehler(`Die Sicherung ist beschädigt: ${anzahl} ungültig. Es wurde nichts übernommen.`);
+    throw new SicherungsFehler(`Die ${wort} ist beschädigt: ${anzahl} ungültig. Es wurde nichts übernommen.`);
   }
   return { format: FORMAT, version: Number(s.version), erstellt: s.erstellt, personen, reisen, buchungen };
 }

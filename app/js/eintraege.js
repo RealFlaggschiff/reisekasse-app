@@ -90,7 +90,7 @@ export function neuerEintrag(felder, umgebung, geraetId) {
  */
 export function geaendert(eintrag, aenderungen, umgebung, geraetId) {
   const erlaubt = Object.fromEntries(Object.entries(aenderungen).filter(([feld]) => !KOPFFELDER.includes(feld)));
-  return { ...eintrag, ...erlaubt, updatedAt: umgebung.jetzt().toISOString(), deviceId: geraetId };
+  return { ...eintrag, ...erlaubt, updatedAt: aenderungszeit(eintrag, umgebung), deviceId: geraetId };
 }
 
 /**
@@ -101,7 +101,7 @@ export function geaendert(eintrag, aenderungen, umgebung, geraetId) {
  * @returns {T}
  */
 export function geloescht(eintrag, umgebung, geraetId) {
-  return { ...eintrag, deleted: true, updatedAt: umgebung.jetzt().toISOString(), deviceId: geraetId };
+  return { ...eintrag, deleted: true, updatedAt: aenderungszeit(eintrag, umgebung), deviceId: geraetId };
 }
 
 /**
@@ -113,7 +113,17 @@ export function geloescht(eintrag, umgebung, geraetId) {
  * @returns {T}
  */
 export function wiederhergestellt(eintrag, umgebung, geraetId) {
-  return { ...eintrag, deleted: false, updatedAt: umgebung.jetzt().toISOString(), deviceId: geraetId };
+  return { ...eintrag, deleted: false, updatedAt: aenderungszeit(eintrag, umgebung), deviceId: geraetId };
+}
+
+/**
+ * Zeitpunkt einer neuen Fassung, immer nach dem der bisherigen. Geht die Uhr dieses Geräts nach, wäre die Änderung sonst
+ * „älter“ als die Fassung, die sie ersetzt, und ginge beim Abgleich still verloren.
+ * @param {Kopf} bisher
+ * @param {Umgebung} umgebung
+ */
+function aenderungszeit(bisher, umgebung) {
+  return new Date(Math.max(umgebung.jetzt().getTime(), Date.parse(bisher.updatedAt) + 1)).toISOString();
 }
 
 const ISO_ZEIT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;

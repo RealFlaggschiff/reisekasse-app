@@ -6,10 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 8, 8a ist gebaut, offen ist dort nur die Prüfung auf dem iPhone; Stufen 5 bis 7 sind fertig
+- Aktuell: Stufe 8, 8a und 8b sind gebaut, aber in der App noch nicht einzuschalten; das kommt mit 8c
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
-- Nächster Schritt: 8b (Abgleich über GitHub, alle Reisen gemeinsam)
-- Letzter grüner Stand: 23.12.2026, 554 Tests ohne Oberfläche und die betroffenen von 74 Oberflächentests grün; alle zuletzt am Ende von Stufe 7
+- Nächster Schritt: 8c, zuerst Bilder zur Auswahl für die Einrichtung, „Zuletzt synchronisiert“ und den Knopf
+- Letzter grüner Stand: 23.12.2026, 599 Tests ohne Oberfläche und alle 76 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -483,7 +483,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (23.12.2026):* Jede Datei ist an ihren Zweck gebunden und lässt sich nicht gegen eine andere Art austauschen.
   - *Festgelegt (23.12.2026):* Der Schlüssel liegt in einer eigenen Datenbank, geordnet nach dem Salt.
     Grund: Die Reisen hängen nicht davon ab, und mehrere Schlüssel gehen auch, falls je Reise abgeglichen wird.
-- ⬜ 8b Abgleich über GitHub
+- 🔄 8b Abgleich über GitHub
   - Jedes Gerät schreibt nur seine eigene Datei
   - Metadatei mit Salt und Formatversion vom ersten Gerät anlegen
   - Alle Dateien laden, entschlüsseln und nach `id` zusammenführen
@@ -492,13 +492,23 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Eigenen Stand über die Contents-API mit `sha` hochladen
   - Beim Start, kurz nach Änderungen und per Knopf abgleichen, offline warten
   - „Zuletzt synchronisiert“ und verständliche Fehlermeldungen anzeigen
+  - Offen: Knopf und Anzeige kommen zusammen mit der Einrichtung (8c), Bilder vorher zur Auswahl
   - CSP um die GitHub-API erweitern
   - Zwei Geräte offline geändert, drei Geräte, Löschen gegen Bearbeiten und veraltetes `sha` testen
   - *Entschieden (23.12.2026):* Alle Reisen gemeinsam, mit einer Passphrase. Jedes verbundene Gerät sieht alle Reisen.
     Grund: einmal einrichten; getrennte Gruppen kommen vielleicht später (siehe „Ideen“).
+  - *Entschieden (23.12.2026):* Automatisch über GitHub statt von Hand per Datei; die CSP erlaubt dafür zusätzlich `api.github.com`.
+  - *Festgelegt (23.12.2026):* Jede Gerätedatei enthält alles, was das Gerät kennt. Grund: So kommt auch an, was ein Gerät
+    nur von einem dritten weiß.
+  - *Festgelegt (23.12.2026):* Ein öffentliches Repository wird beim Einrichten abgelehnt.
+  - *Festgelegt (23.12.2026):* Hochgeladen wird 5 Sekunden nach der letzten Änderung und nur, wenn sich etwas geändert hat.
+    Ohne Netz oder bei Störungen folgen neue Versuche nach 1, 2, 4 bis höchstens 30 Minuten.
+  - *Festgelegt (23.12.2026):* Nach einem ungültigen Token versucht es die App in dieser Sitzung nicht von selbst weiter. Grund: GitHub sperrt sonst.
+  - *Festgelegt (23.12.2026):* Eine Änderung ist immer neuer als die Fassung, die sie ersetzt, auch wenn die Uhr des Geräts nachgeht.
+  - *Festgelegt (23.12.2026):* Neue Daten erscheinen von selbst, außer es steht gerade ein Eingabefeld auf dem Bildschirm.
 - ⬜ 8c Einrichtung in den Einstellungen
   - Token und Passphrase eingeben
-  - Vor Ablauf des Tokens rechtzeitig warnen
+  - Vor Ablauf des Tokens rechtzeitig warnen; laut Dokumentation kann die App das Ablaufdatum nicht abfragen, es muss mit eingegeben werden
   - Deutlich hinweisen: Passphrase vergessen heißt Daten auf GitHub verloren
   - Anleitung für Token und Daten-Repository schreiben
 
@@ -537,6 +547,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Gemeinsame Kasse: alle zahlen in einen Topf, Ausgaben werden daraus bezahlt (21.12.2026, von Claude)
 - Neues Gerät per QR-Code einrichten, ohne die Passphrase zu übertragen (20.12.2026, von Claude)
 ### Risiken und Grenzen
+- Haben zwei Geräte für dieselbe Reise verschiedene Basiswährungen und schon Ausgaben, übernehmen sie nichts voneinander, bis die Währung wieder gleich ist; ein Hinweis nennt die Reise
 - Wer auf dem iPhone das Symbol der App löscht, löscht alle lokalen Daten; schützen kann nur Abgleich oder Backup
 - Dass Home-Bildschirm-Apps von der 7-Tage-Löschregel von Safari ausgenommen sind, dokumentiert Apple nicht eindeutig
 - Gehen die Uhren zweier Geräte auseinander, gewinnt bei gleichzeitiger Bearbeitung derselben Ausgabe die spätere Uhr

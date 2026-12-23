@@ -1,4 +1,6 @@
 // @ts-check
+import { neuerAls } from '../../app/js/sicherung.js';
+
 /**
  * Gemeinsame Hilfen für die Tests: feste Uhr, vorhersagbare IDs und ein Speicher im Arbeitsspeicher statt IndexedDB.
  */
@@ -41,6 +43,12 @@ export function speicherImArbeitsspeicher() {
     },
     async schreibe(speicher, objekt) {
       daten[speicher]?.set(schluesselVon(objekt), structuredClone(objekt));
+    },
+    async schreibeNeuere(eintraege) {
+      for (const { speicher, objekt } of eintraege) {
+        const da = /** @type {import('../../app/js/eintraege.js').Kopf | undefined} */ (daten[speicher]?.get(objekt.id));
+        if (!da || !neuerAls(da, objekt)) daten[speicher]?.set(objekt.id, structuredClone(objekt));
+      }
     },
     async schreibeMehrere(eintraege) {
       // Erst alle Schlüssel prüfen, dann schreiben: wie eine Transaktion ganz oder gar nicht.

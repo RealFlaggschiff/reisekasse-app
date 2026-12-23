@@ -157,6 +157,19 @@ function istEinstellungen(o) {
   );
 }
 
+/**
+ * Setzt neue Fassungen ein, außer es kam inzwischen eine noch neuere dazu.
+ * @template {import('./eintraege.js').Kopf} T
+ * @param {Map<string, T>} hier
+ * @param {T[]} neue
+ */
+function neuereMerken(hier, neue) {
+  for (const n of neue) {
+    const da = hier.get(n.id);
+    if (!da || !neuerAls(da, n)) hier.set(n.id, n);
+  }
+}
+
 export class Kasse {
   /**
    * @param {Datenbank} db
@@ -860,14 +873,7 @@ export class Kasse {
    * @returns {{ sicherung: Sicherung, uebersicht: SicherungsUebersicht }}
    */
   sicherungPruefen(text) {
-    /** @type {Sicherung} */
-    let sicherung;
-    try {
-      sicherung = sicherungLesen(text);
-    } catch (fehler) {
-      if (fehler instanceof SicherungsFehler) throw new KassenFehler(fehler.message);
-      throw fehler;
-    }
+    const sicherung = this.gelesen(text);
     const reisen = sicherung.reisen
       .filter((r) => !r.deleted)
       .sort((a, b) => vergleiche(b.createdAt, a.createdAt))
@@ -876,21 +882,61 @@ export class Kasse {
   }
 
   /**
+   * @private
+   * @param {string} text
+   * @param {string} [wort]
+   * @returns {Sicherung}
+   */
+  gelesen(text, wort) {
+    try {
+      return sicherungLesen(text, wort);
+    } catch (fehler) {
+      if (fehler instanceof SicherungsFehler) throw new KassenFehler(fehler.message);
+      throw fehler;
+    }
+  }
+
+  /**
+   * Der ganze Stand dieses Geräts für den Abgleich (8b), im Format der Sicherung.
+   * @returns {{ text: string, inhalt: string }} `inhalt` ist für denselben Stand immer gleich, zum Vergleichen.
+   */
+  standErstellen() {
+    const nachId = (/** @type {{ id: string }} */ a, /** @type {{ id: string }} */ b) => vergleiche(a.id, b.id);
+    const daten = {
+      personen: [...this.personen.values()].sort(nachId),
+      reisen: [...this.alleReisen.values()].sort(nachId),
+      buchungen: [...this.alleBuchungen.values()].sort(nachId),
+    };
+    return { text: JSON.stringify(sicherungBauen(daten, this.umgebung.jetzt())), inhalt: JSON.stringify(daten) };
+  }
+
+  /**
+   * Übernimmt den Stand eines anderen Geräts beim Abgleich, nach denselben Regeln wie eine Sicherung.
+   * @param {string} text
+   * @returns {Promise<SicherungsZaehlung>}
+   */
+  standUebernehmen(text) {
+    const wort = 'Datei eines anderen Geräts';
+    return this.sicherungUebernehmen(this.gelesen(text, wort), wort);
+  }
+
+  /**
    * Übernimmt aus der Sicherung alles, was auf dem Gerät fehlt oder dort älter ist, in einem Schritt.
    * Einträge nur auf dem Gerät bleiben; eine neuere Löschung aus der Sicherung gilt wie beim Abgleich.
    * @param {Sicherung} sicherung
+   * @param {string} [wort] Was es für den Nutzer ist, für die Meldungen.
    * @returns {Promise<SicherungsZaehlung>}
    */
-  async sicherungUebernehmen(sicherung) {
-    const { zaehlung, personen, reisen, buchungen } = this.sicherungVergleichen(sicherung);
-    await this.db.schreibeMehrere([
+  async sicherungUebernehmen(sicherung, wort) {
+    const { zaehlung, personen, reisen, buchungen } = this.sicherungVergleichen(sicherung, wort);
+    await this.db.schreibeNeuere([
       ...personen.map((objekt) => ({ speicher: /** @type {const} */ ('personen'), objekt })),
       ...reisen.map((objekt) => ({ speicher: /** @type {const} */ ('reisen'), objekt })),
       ...buchungen.map((objekt) => ({ speicher: /** @type {const} */ ('buchungen'), objekt })),
     ]);
-    for (const p of personen) this.personen.set(p.id, p);
-    for (const r of reisen) this.alleReisen.set(r.id, r);
-    for (const b of buchungen) this.alleBuchungen.set(b.id, b);
+    neuereMerken(this.personen, personen);
+    neuereMerken(this.alleReisen, reisen);
+    neuereMerken(this.alleBuchungen, buchungen);
     return zaehlung;
   }
 
@@ -898,8 +944,9 @@ export class Kasse {
    * Vergleicht eine Sicherung mit dem Gerät: was neu ist, was neuer ist und was schon (gleich oder neuer) da ist.
    * @private
    * @param {Sicherung} sicherung
+   * @param {string} [wort]
    */
-  sicherungVergleichen(sicherung) {
+  sicherungVergleichen(sicherung, wort = 'Sicherung') {
     /** @type {SicherungsZaehlung} */
     const zaehlung = { neu: 0, aktualisiert: 0, vorhanden: 0 };
     /**
@@ -929,7 +976,7 @@ export class Kasse {
     const personen = zuUebernehmen(sicherung.personen, this.personen);
     const reisen = zuUebernehmen(sicherung.reisen, this.alleReisen);
     const buchungen = zuUebernehmen(sicherung.buchungen, this.alleBuchungen);
-    return { zaehlung, personen, reisen: this.sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, buchungen), buchungen };
+    return { zaehlung, personen, reisen: this.sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, buchungen, wort), buchungen };
   }
 
   /**
@@ -943,9 +990,10 @@ export class Kasse {
    * @param {Person[]} personen Zu übernehmende Personen.
    * @param {Reise[]} reisen Zu übernehmende Reisen.
    * @param {Buchung[]} buchungen Zu übernehmende Buchungen.
+   * @param {string} wort
    * @returns {Reise[]} Die zu übernehmenden Reisen, ergänzt um nötige neue Fassungen.
    */
-  sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, buchungen) {
+  sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, buchungen, wort) {
     const bekanntePersonen = new Set([...this.personen.keys(), ...personen.map((p) => p.id)]);
     /** @type {Map<string, Reise>} */
     const zuSchreiben = new Map(reisen.map((r) => [r.id, r]));
@@ -957,7 +1005,7 @@ export class Kasse {
       if (!b.deleted) nachReise.set(b.reiseId, [...(nachReise.get(b.reiseId) ?? []), b]);
     }
     const beschaedigt = (/** @type {string} */ name, /** @type {string} */ grund) =>
-      new KassenFehler(`Die Sicherung ist beschädigt: In der Reise „${name}“ ${grund}. Es wurde nichts übernommen.`);
+      new KassenFehler(`Die ${wort} ist beschädigt: In der Reise „${name}“ ${grund}. Es wurde nichts übernommen.`);
 
     for (const [reiseId, liste] of nachReise) {
       const hier = this.alleReisen.get(reiseId);
@@ -971,7 +1019,7 @@ export class Kasse {
         const verliererHatAusgaben = liste.some((b) => (sicherungGewinnt ? this.alleBuchungen.has(b.id) : buchungenInSicherung.has(b.id)));
         if (verliererHatAusgaben) {
           throw new KassenFehler(
-            `Die Reise „${reise.name}“ hat in der Sicherung die Basiswährung ${dort.basiswaehrung}, auf diesem Gerät ${hier.basiswaehrung}, ` +
+            `Die Reise „${reise.name}“ hat in der ${wort} die Basiswährung ${dort.basiswaehrung}, auf diesem Gerät ${hier.basiswaehrung}, ` +
               'und es gibt schon Ausgaben in der anderen. Es wurde nichts übernommen.',
           );
         }
@@ -1204,7 +1252,7 @@ export class Kasse {
     return { kategorie: this.kategorieVorschlagen(entwurf.beschreibung), kategorieVonHand: false };
   }
 
-  /** @private */
+  /** Kennung dieses Geräts; benennt auch seine Datei beim Abgleich. */
   get geraetId() {
     return this.einstellungen.geraetId;
   }

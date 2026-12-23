@@ -180,8 +180,8 @@ describe('Sicherung übernehmen', () => {
     const quelle = await geraetMitDaten();
     const ziel = await geraet('2026-12-22T08:00:00.000Z');
     let schritte = 0;
-    const mehrere = ziel.db.schreibeMehrere.bind(ziel.db);
-    ziel.db.schreibeMehrere = async (eintraege) => {
+    const mehrere = ziel.db.schreibeNeuere.bind(ziel.db);
+    ziel.db.schreibeNeuere = async (eintraege) => {
       schritte++;
       await mehrere(eintraege);
     };
@@ -192,7 +192,7 @@ describe('Sicherung übernehmen', () => {
   test('schlägt das Speichern fehl, bleibt der Stand im Arbeitsspeicher unverändert', async () => {
     const quelle = await geraetMitDaten();
     const ziel = await geraet('2026-12-22T08:00:00.000Z');
-    ziel.db.schreibeMehrere = async () => {
+    ziel.db.schreibeNeuere = async () => {
       throw new Error('Speicher voll');
     };
     const { sicherung } = ziel.kasse.sicherungPruefen(quelle.kasse.sicherungErstellen().text);
@@ -292,5 +292,17 @@ describe('Sicherung von einem zweiten Gerät: der Stand bleibt stimmig', () => {
     weg.fuerPersonen = [];
     const ziel = await geraet('2026-12-22T08:00:00.000Z');
     assert.doesNotThrow(() => ziel.kasse.sicherungPruefen(JSON.stringify(s)));
+  });
+});
+
+describe('Übernehmen, während man die App benutzt', () => {
+  test('wer genau dann speichert, behält seine neuere Fassung, im Speicher und nach dem Neustart', async () => {
+    const { kasse, db, umgebung, huette } = await geraetMitDaten();
+    const alt = kasse.sicherungPruefen(kasse.sicherungErstellen().text).sicherung;
+    const fremd = { ...alt, buchungen: alt.buchungen.map((b) => (b.id === huette.id ? { ...b, beschreibung: 'Fremd', updatedAt: '2026-12-20T10:30:00.000Z' } : b)) };
+    umgebung.weiter(3_600_000);
+    await Promise.all([kasse.buchungSpeichern({ ...huette, beschreibung: 'Meine' }, huette.id), kasse.sicherungUebernehmen(fremd)]);
+    const neu = await kasseLaden(db, umgebung);
+    for (const k of [kasse, neu]) assert.equal(k.buchungenDerReise(huette.reiseId).find((b) => b.id === huette.id)?.beschreibung, 'Meine');
   });
 });
