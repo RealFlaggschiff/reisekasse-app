@@ -8,7 +8,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ## Stand
 - Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4j erledigt, 4k beim Nutzer); Stufen 5 und 6 sind fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md` (4k)
-- Danach: Stufe 7 (CSV-Import), braucht eine Export-Datei des Nutzers
+- Danach: Stufe 7 (Import aus der alten App); für 7a fehlt noch ein Beispiel mit Rückzahlung
 - Letzter grüner Stand: 23.12.2026, 405 Tests ohne Oberfläche und alle 60 Oberflächentests grün
 
 ## Technik
@@ -397,25 +397,39 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     einer Ausgabe erhalten, bis „Fertig“ oder eine andere Reise.
   - *Festgelegt (21.12.2026):* Markiert wird, was wörtlich vorkommt; Treffer nur über Umlaute („kase“) sind nicht markiert.
 
-### Stufe 7 – CSV-Import ⬜
-**Ziel:** Alte Reisen und fremde Listen übernehmen, nur lokal verarbeitet.
+### Stufe 7 – Import aus der alten App 🔄
+**Ziel:** Alte Reisen aus der XML-Datei der alten App übernehmen, nur lokal verarbeitet.
 
-- ⬜ 7a Format der alten App klären
-  - Vor Beginn nachfragen: Der Nutzer legt eine erfundene Beispielreise an und gibt die Exportdatei (CSV oder HTML)
-  - Spalten, Datumsformat und Darstellung von Ausgleichszahlungen festhalten
+- 🔄 7a Format der alten App klären
+  - Aufbau der XML-Datei an einer erfundenen Beispielreise des Nutzers festhalten
+  - Noch offen: ein Beispiel mit Rückzahlung und eines mit Centbetrag
+  - *Festgelegt (23.12.2026):* Aufbau, soweit im Beispiel zu sehen:
+    - `Crewmember` mit `Name`: eine Person
+    - `Currencies` mit `BasicCurrency`: die Basiswährung; darin je `Currency` ein freier `Name` und `EuroValue`,
+      also Einheiten je Basiswährung wie unser Kurs (3a)
+    - `Transaction`: `Crewmember` (bezahlt von), `Reason`, `Ammount` (so geschrieben, Dezimalpunkt), `Currency`, `Date`, `Type`
+    - `Receiver` in einer `Transaction`: für wen; fehlt er, gilt sie für alle
+    - `Date` steht englisch mit AM/PM da, z. B. „Jan 5, 2026 9:07:00 AM“; auf anderen Handys kann es anders aussehen
+    - `Type` ist bei Ausgaben 0
+    - Name der Reise, Kategorien und eindeutige Kennungen fehlen
+  - *Zu entscheiden:* Wie stehen Rückzahlungen in der Datei? Vermutlich ein anderer `Type`; bis dahin wird Unbekanntes gemeldet, nie geraten
 - ⬜ 7b Import-Assistent
-  - Datei wählen und die ersten Zeilen zeigen
-  - Spalten zuordnen: Datum, Uhrzeit, Betrag, Währung, Beschreibung, Kategorie, bezahlt von, für wen
-  - Datumsformat und Dezimaltrennzeichen wählen
+  - XML-Datei wählen und prüfen
+  - Name der Reise aus dem Dateinamen vorschlagen
+  - Währungen der alten App einmal zuordnen, z. B. „Dollar“ zu USD
   - Namen aus der Datei Personen zuordnen oder neu anlegen
-  - Fehlende Angaben vorbelegen: Währung = Basiswährung, für = alle, Kategorie automatisch wie beim Erfassen
+  - Kategorie automatisch wie beim Erfassen
   - In eine bestehende Reise oder als neue Reise importieren
   - Duplikate erkennen
-  - Kaputte Zeilen überspringen und melden
-  - Zusammenfassung zeigen, dann importieren
+  - Kaputte Buchungen überspringen und melden
+  - Zusammenfassung mit Summe und Salden zeigen, dann importieren
   - Am Ende auf Wunsch die Reise gleich abschließen (6a)
   - Nur mit erfundenen Testdaten testen
-  - *Zu entscheiden:* Kurs bei importierten Fremdwährungen aus der Datei, abrufen oder von Hand?
+  - *Entschieden (23.12.2026):* Nur die XML-Datei der alten App statt einer CSV-Datei mit freier Spaltenzuordnung.
+    Grund: Sie enthält alles Nötige, und Spalten oder Zahlenformate muss niemand einstellen.
+  - *Entschieden (23.12.2026):* Der Kurs aus der Datei wird fester Kurs der Reise. Grund: So bleiben die alten Abrechnungen gültig.
+  - *Festgelegt (23.12.2026):* Die Summe kann um einzelne Cents von der alten App abweichen: Sie rundet erst die Summe,
+    wir jede Ausgabe (R2).
 - ⬜ 7c Reisen nachkategorisieren
   - Gleich beim Import: am Ende des Assistenten „Jetzt Kategorien prüfen“ oder „Später“
   - Später jederzeit: „Kategorien prüfen“ in der Auswertung jeder Reise, auch für Reisen von vor Stufe 5
@@ -484,6 +498,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ### Ideen und Weiterentwicklungen
 - Aufteilung nach Anteilen, zum Beispiel ein Paar zählt doppelt (20.12.2026, von Claude)
 - Eigene Kategorien neben der festen Liste, z. B. „Tauchen“ (21.12.2026, vom Nutzer angeregt)
+- Fremde Listen als CSV importieren, mit Zuordnung der Spalten (23.12.2026, aus Stufe 7 zurückgestellt, bis es eine solche Liste gibt)
 - Budget je Kategorie (21.12.2026, von Claude)
 - Beträge je Person statt gleich aufteilen, z. B. jeder zahlt sein eigenes Essen (21.12.2026, von Claude, später)
 - Gemeinsame Kasse: alle zahlen in einen Topf, Ausgaben werden daraus bezahlt (21.12.2026, von Claude)
