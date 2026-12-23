@@ -401,6 +401,7 @@ export function erfassenAnsicht(kontext, parameter) {
           await kasse.buchungSpeichern(
             {
               reiseId: reise.id, art, datum: datum.value, zeit: zeit.value, beschreibung: beschreibung.value, betrag: cent, waehrung, kurs: k, bezahltVon, fuerPersonen: [...fuer],
+              basiswaehrung: code,
               kategorie: kategorieNeuGewaehlt ? kategorieId : undefined,
             },
             vorhanden?.id,

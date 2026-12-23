@@ -62,6 +62,7 @@ export function saldoAnsicht(kontext) {
                         const knopf = /** @type {HTMLButtonElement} */ (e.currentTarget);
                         if (!bestaetigen) {
                           bestaetigen = true;
+                          knopf.dataset.bleibt = '';
                           knopf.textContent = `Hat ${name(u.von)} überwiesen? Ja, erfassen`;
                           return;
                         }

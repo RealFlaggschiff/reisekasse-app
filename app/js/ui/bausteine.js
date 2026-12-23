@@ -147,6 +147,7 @@ export function abschliessenBereich(kontext, reise) {
       onclick: () => {
         if (offen && !bestaetigen) {
           bestaetigen = true;
+          knopf.dataset.bleibt = '';
           knopf.textContent = 'Trotzdem abschließen?';
           return;
         }

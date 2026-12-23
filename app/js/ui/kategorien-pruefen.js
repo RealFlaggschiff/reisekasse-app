@@ -107,7 +107,8 @@ export function kategorienPruefenAnsicht(kontext) {
   };
   return h(
     'div',
-    { class: 'inhalt' },
+    // Geprüfte Zeilen bleiben bis zum Verlassen stehen, auch wenn der Abgleich Neues bringt.
+    { class: 'inhalt', 'data-bleibt': '' },
     ...kopf,
     h('p', { class: 'leise' }, '✓ bestätigt, Antippen der Kategorie ändert sie. Gleiche Beschreibungen gelten gemeinsam.'),
     ...abschnitt('nicht-erkannt', 'Nicht erkannt', false),

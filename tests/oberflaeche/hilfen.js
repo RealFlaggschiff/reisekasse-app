@@ -2,6 +2,38 @@
 /**
  * Gemeinsame Schritte der Oberflächentests.
  */
+import { webcrypto } from 'node:crypto';
+import { abgleichLaden } from '../../app/js/abgleich.js';
+import { kasseLaden } from '../../app/js/kasse.js';
+import { ZUGANG } from '../einheit/falsches-github.js';
+import { speicherImArbeitsspeicher, testUmgebung } from '../einheit/hilfen.js';
+
+export const EINRICHTUNG = { ...ZUGANG, tokenBis: '', passphrase: 'vier bunte Käfer wandern' };
+
+/**
+ * Das zweite Handy läuft in Node, mit denselben Modulen und demselben nachgebauten GitHub, schon eingerichtet.
+ * @param {{ abrufen: import('../../app/js/github.js').Abrufen }} github
+ */
+export async function zweitesHandy(github) {
+  const db = speicherImArbeitsspeicher();
+  const umgebung = testUmgebung(new Date().toISOString(), 'zweites');
+  const kasse = await kasseLaden(db, umgebung);
+  /** @type {Map<string, CryptoKey>} */
+  const schluessel = new Map();
+  const abgleich = await abgleichLaden({
+    kasse,
+    db,
+    abrufen: github.abrufen,
+    ablageOeffnen: async () => ({ laden: async (s) => schluessel.get(s), ablegen: async (s, k) => void schluessel.set(s, k) }),
+    jetzt: umgebung.jetzt,
+    zufall: (n) => webcrypto.getRandomValues(new Uint8Array(n)),
+    pause: async () => {},
+    spaeter: () => () => {},
+    beiNeuem: () => {},
+  });
+  await abgleich.einrichten(EINRICHTUNG);
+  return { kasse, abgleich, umgebung, schluessel };
+}
 
 /**
  * Legt über die Oberfläche eine Reise an.

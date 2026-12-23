@@ -1,19 +1,15 @@
 // @ts-check
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { webcrypto } from 'node:crypto';
 import { starteEdge } from './edge.js';
-import { abgleichLaden } from '../../app/js/abgleich.js';
-import { kasseLaden } from '../../app/js/kasse.js';
 import { falschesGithub, json, ZUGANG } from '../einheit/falsches-github.js';
-import { speicherImArbeitsspeicher, testUmgebung } from '../einheit/hilfen.js';
+import { EINRICHTUNG, zweitesHandy } from './hilfen.js';
 import { starteServer } from '../../werkzeuge/server.js';
 
 /** @type {Awaited<ReturnType<typeof starteEdge>>} */
 let edge;
 /** @type {Awaited<ReturnType<typeof starteServer>>} */
 let server;
-const EINRICHTUNG = { ...ZUGANG, tokenBis: '', passphrase: 'vier bunte Käfer wandern' };
 const github = falschesGithub();
 
 before(async () => {
@@ -25,31 +21,9 @@ after(async () => {
   await server?.schliessen();
 });
 
-/** Das zweite Handy läuft in Node, mit denselben Modulen und demselben nachgebauten GitHub. */
-async function zweitesHandy() {
-  const db = speicherImArbeitsspeicher();
-  const umgebung = testUmgebung(new Date().toISOString(), 'zweites');
-  const kasse = await kasseLaden(db, umgebung);
-  /** @type {Map<string, CryptoKey>} */
-  const schluessel = new Map();
-  const abgleich = await abgleichLaden({
-    kasse,
-    db,
-    abrufen: github.abrufen,
-    ablageOeffnen: async () => ({ laden: async (s) => schluessel.get(s), ablegen: async (s, k) => void schluessel.set(s, k) }),
-    jetzt: umgebung.jetzt,
-    zufall: (n) => webcrypto.getRandomValues(new Uint8Array(n)),
-    pause: async () => {},
-    spaeter: () => () => {},
-    beiNeuem: () => {},
-  });
-  await abgleich.einrichten(EINRICHTUNG);
-  return { kasse, abgleich, umgebung };
-}
-
 test('zwei Geräte gleichen in der echten App ab: beim Start, nach einer Änderung und beim Zurückkehren in die App', async () => {
   const { seite } = edge;
-  const b = await zweitesHandy();
+  const b = await zweitesHandy(github);
   const reise = await b.kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }, { name: 'Ben' }] });
   const [anna = ''] = reise.personenIds;
   const ausgabe = (/** @type {string} */ beschreibung) =>

@@ -212,6 +212,77 @@ describe('Zusammenführen', () => {
     assert.equal(c.stand(), a.stand());
   });
 
+  /** Personen und Währungen der gewählten Reise. @param {Awaited<ReturnType<typeof handy>>} h */
+  const reiseVon = (h) => {
+    const reise = h.kasse.aktiveReise();
+    assert.ok(reise);
+    return { id: reise.id, name: reise.name, personen: h.kasse.personenDerReise(reise).map((p) => p.name).sort(), waehrungen: h.kasse.reiseWaehrungen(reise.id) };
+  };
+
+  test('Person und fester Kurs bleiben, auch wenn ein anderes Gerät die Reise danach ändert', async () => {
+    const { a, b } = await zweiHandys();
+    const { id } = reiseVon(a);
+    a.umgebung.weiter(10_000);
+    b.umgebung.weiter(60_000);
+    await a.kasse.personHinzufuegen(id, 'Carl');
+    await a.kasse.waehrungKursSetzen(id, 'THB', '36.5');
+    await b.kasse.reiseAendern(id, { name: 'Rom 2027' });
+    await b.kasse.personHinzufuegen(id, 'Dora');
+    for (const h of [a, b, a, b]) await h.ab();
+    for (const h of [a, b]) {
+      assert.deepEqual(reiseVon(h), { id, name: 'Rom 2027', personen: ['Anna', 'Ben', 'Carl', 'Dora'], waehrungen: [{ code: 'THB', kurs: '36.5' }] });
+    }
+    assert.equal(b.stand(), a.stand());
+  });
+
+  test('entfernte Personen und Währungen kommen durch ein Gerät mit altem Stand nicht zurück, außer man fügt sie wieder hinzu', async () => {
+    const { github, a, b } = await zweiHandys();
+    const { id } = reiseVon(a);
+    const ben = a.kasse.personenDerReise(a.kasse.reise(id)).find((p) => p.name === 'Ben');
+    const pizza = a.kasse.buchungenDerReise(id)[0];
+    assert.ok(ben && pizza);
+    await a.kasse.waehrungHinzufuegen(id, 'THB');
+    await a.kasse.buchungLoeschen(pizza.id);
+    await a.ab();
+    await b.ab();
+    const c = await handy(github);
+    await c.ab();
+    for (const h of [a, b, c]) h.umgebung.weiter(60_000);
+    await a.kasse.personEntfernen(id, ben.id);
+    await a.kasse.waehrungEntfernen(id, 'THB');
+    await a.ab();
+    await c.ausgabe('Eis').then((e) => c.kasse.buchungLoeschen(e.id));
+    for (const h of [c, b, a]) await h.ab();
+    for (const h of [a, b, c]) {
+      assert.deepEqual(reiseVon(h).personen, ['Anna']);
+      assert.deepEqual(reiseVon(h).waehrungen, []);
+    }
+    b.umgebung.weiter(60_000);
+    await b.kasse.personUebernehmen(id, ben.id);
+    await b.kasse.waehrungHinzufuegen(id, 'THB');
+    for (const h of [b, a, c, b, a]) await h.ab();
+    for (const h of [a, b, c]) {
+      assert.deepEqual(reiseVon(h).personen, ['Anna', 'Ben']);
+      assert.deepEqual(reiseVon(h).waehrungen, [{ code: 'THB', kurs: '' }]);
+    }
+    assert.equal(b.stand(), a.stand());
+    assert.equal(c.stand(), a.stand());
+  });
+
+  test('eine neue Reise vom anderen Gerät wechselt die angezeigte Reise nicht', async () => {
+    const { a, b } = await zweiHandys();
+    await b.starten();
+    assert.equal(b.kasse.aktiveReise()?.name, 'Rom');
+    a.umgebung.weiter(60_000);
+    await a.kasse.reiseAnlegen({ name: 'Wien', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }] });
+    await a.ab();
+    await b.ab();
+    assert.equal(b.kasse.reisen().length, 2);
+    assert.equal(b.kasse.aktiveReise()?.name, 'Rom');
+    await b.starten();
+    assert.equal(b.kasse.aktiveReise()?.name, 'Rom');
+  });
+
   for (const [name, loeschenZuletzt, erwartet] of /** @type {const} */ ([
     ['später gelöscht: weg', true, []],
     ['später bearbeitet: bleibt', false, ['Pizza groß']],
@@ -383,6 +454,52 @@ describe('Störungen', () => {
     assert.equal(github.anzahl('PUT'), vorher);
   });
 
+  test('Netz bricht zwischen zwei Dateien ab: Was schon übernommen ist, wird auch gezeigt', async () => {
+    const { github, a, b } = await zweiHandys();
+    const c = await handy(github);
+    await c.ab();
+    await a.ab();
+    await b.ausgabe('Museum');
+    await b.ab();
+    await c.ausgabe('Eis');
+    await c.ab();
+    const vorher = a.neues;
+    let gelesen = 0;
+    github.stoerung = (methode, pfad) => (methode === 'GET' && pfad.includes('geraet-') && ++gelesen === 2 ? new TypeError('Failed to fetch') : undefined);
+    await a.abgleich.abgleichen();
+    assert.equal(a.liste()?.length, 2);
+    assert.equal(a.neues, vorher + 1);
+  });
+
+  test('Ausgaben in verschiedenen Basiswährungen: Nur diese Reise bleibt außen vor, alle anderen gleichen weiter ab', async () => {
+    const github = falschesGithub();
+    const a = await handy(github);
+    const rom = await a.kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }] });
+    a.umgebung.weiter(1000);
+    const wien = await a.kasse.reiseAnlegen({ name: 'Wien', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }] });
+    await a.ab();
+    const b = await handy(github);
+    await b.ab();
+    b.umgebung.weiter(60_000);
+    await b.kasse.reiseAendern(rom.id, { basiswaehrung: 'USD' });
+    for (const h of [a, b]) {
+      await h.kasse.reiseWaehlen(rom.id);
+      await h.ausgabe('Pizza');
+      await h.kasse.reiseWaehlen(wien.id);
+      await h.ausgabe(h === a ? 'Prater' : 'Oper');
+    }
+    for (const h of [a, b, a]) await h.abgleich.abgleichen();
+    for (const h of [a, b]) {
+      assert.deepEqual(h.liste(), ['Oper', 'Prater']);
+      assert.equal(h.kasse.buchungenDerReise(rom.id).length, 1);
+      const { fehler: f, hinweise } = h.abgleich.zustand();
+      assert.equal(f, null);
+      assert.equal(hinweise.length, 1);
+      assert.match(hinweise[0] ?? '', /„Rom“.*Diese Reise wird nicht abgeglichen/);
+      assert.doesNotMatch(hinweise[0] ?? '', /nichts übernommen/);
+    }
+  });
+
   test('fremde Dateien im Repository stören nicht', async () => {
     const { github, a } = await zweiHandys();
     github.dateien.set('README.md', '# Daten');
@@ -449,6 +566,25 @@ describe('Von selbst', () => {
     github.stoerung = () => json(403, { message: 'API rate limit exceeded' }, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(frei) });
     await a.abgleich.abgleichen();
     assert.equal(a.wecker[0]?.ms, 45 * 60_000);
+  });
+
+  test('Wecker klingelt nach der Uhr des Handys zu früh: Er wird neu gestellt, statt stehen zu bleiben', async () => {
+    const { github, a } = await zweiHandys();
+    a.wecker.length = 0;
+    const frei = Math.floor(a.umgebung.jetzt().getTime() / 1000) + 20 * 60;
+    github.stoerung = () => json(403, { message: 'API rate limit exceeded' }, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(frei) });
+    await a.abgleich.abgleichen();
+    github.stoerung = null;
+    await a.ausgabe('Taxi');
+    a.umgebung.weiter(20 * 60_000 - 4000);
+    const vorher = github.anfragen.length;
+    a.wecker.shift()?.tun();
+    assert.equal(github.anfragen.length, vorher, 'GitHub möchte noch keinen Versuch');
+    assert.deepEqual(a.wecker.map((w) => w.ms), [3000]);
+    a.umgebung.weiter(3000);
+    a.wecker.shift()?.tun();
+    await a.abgleich.abgleichen();
+    assert.equal(a.abgleich.zustand().fehler, null);
   });
 
   test('nach ungültigem Token keine Versuche von selbst, bis man es behebt: GitHub sperrt sonst', async () => {
@@ -543,6 +679,18 @@ describe('Einrichten in zwei Schritten', () => {
     await assert.rejects(a.abgleich.passphraseEingeben('ganz andere Wörter hier'), /falsch/);
     await a.abgleich.passphraseEingeben(PASSPHRASE);
     await a.ab();
+  });
+
+  test('Schlüssel verschwunden und das eingetragene Datum vorbei: Die Passphrase genügt, wenn das Token noch gilt', async () => {
+    const { a } = await zweiHandys();
+    await a.abgleich.einrichten({ ...EINRICHTUNG, tokenBis: '2026-12-21' });
+    a.umgebung.weiter(5 * 86_400_000);
+    a.schluessel.clear();
+    await a.abgleich.abgleichen();
+    await a.abgleich.passphraseEingeben(PASSPHRASE);
+    await a.ab();
+    assert.equal(a.abgleich.zugang()?.tokenBis, '2026-12-21');
+    await assert.rejects(a.abgleich.zugangPruefen({ ...ZUGANG, tokenBis: '2026-12-21' }), fehler(/Vergangenheit/));
   });
 
   test('neu eingerichtet, während noch ein Abgleich mit dem alten Token läuft: Dessen Fehler zählt nicht mehr', async () => {

@@ -3,6 +3,7 @@
  * Ansicht „Neue Reise“: Name, Basiswährung und Personen. Beim ersten Start die einzige Ansicht.
  */
 import { waehrungsName } from '../geld.js';
+import { abgleichBereich } from './abgleich.js';
 import { ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
 import { sicherungsBereich } from './sicherung.js';
@@ -123,12 +124,16 @@ export function reiseNeuAnsicht(kontext) {
     fruehereBereich,
     fehler,
     ersteReise ? h('div', { class: 'abstand' }, sicherungsBereich(kontext, { speichern: false })) : null,
-    ersteReise && !kontext.abgleich.zustand().eingerichtet
+    ersteReise
       ? h(
           'div',
           { class: 'abstand' },
-          h('p', { class: 'leise' }, 'Schon Reisen auf einem anderen Handy? Dann hier den Abgleich einrichten.'),
-          h('div', { class: 'zeile' }, h('button', { type: 'button', id: 'abgleich-einrichten', onclick: () => kontext.gehe('abgleich') }, 'Abgleich einrichten')),
+          kontext.abgleich.zustand().eingerichtet
+            ? [h('h2', {}, 'Abgleich'), abgleichBereich(kontext)]
+            : [
+                h('p', { class: 'leise' }, 'Schon Reisen auf einem anderen Handy? Dann hier den Abgleich einrichten.'),
+                h('div', { class: 'zeile' }, h('button', { type: 'button', id: 'abgleich-einrichten', onclick: () => kontext.gehe('abgleich') }, 'Abgleich einrichten')),
+              ],
         )
       : null,
     h(

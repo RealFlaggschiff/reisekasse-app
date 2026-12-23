@@ -29,9 +29,12 @@
  *   personenIds: string[],
  *   waehrungen?: ReiseWaehrung[],
  *   abgeschlossen?: string,
+ *   entfernt?: string[],
  * }} Reise
  * `personenIds` legt auch fest, wer bei Gleichstand den Restcent bekommt (R4). Ältere Reisen haben keine `waehrungen`.
  * `abgeschlossen` ist der Zeitpunkt des Abschlusses als ISO-Text in UTC (6a); fehlt, solange die Reise läuft.
+ * `entfernt` nennt Personen (Kennung) und Währungen (Code), die jemand aus der Reise genommen hat: Fehlt etwas nur in einer von
+ * zwei Fassungen, ist es sonst nicht von etwas zu unterscheiden, das auf dem anderen Gerät gerade erst dazukam.
  */
 
 /**
@@ -183,7 +186,8 @@ export function istReise(o) {
     WAEHRUNG.test(String(o.basiswaehrung)) &&
     istTextliste(o.personenIds) &&
     (o.waehrungen === undefined || (Array.isArray(o.waehrungen) && o.waehrungen.every(istReiseWaehrung))) &&
-    (o.abgeschlossen === undefined || (istText(o.abgeschlossen) && ISO_ZEIT.test(String(o.abgeschlossen))))
+    (o.abgeschlossen === undefined || (istText(o.abgeschlossen) && ISO_ZEIT.test(String(o.abgeschlossen)))) &&
+    (o.entfernt === undefined || istTextliste(o.entfernt))
   );
 }
 

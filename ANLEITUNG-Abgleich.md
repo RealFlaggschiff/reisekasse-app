@@ -67,5 +67,5 @@ Token und Passphrase für Mitreisende nicht zusammen in einer Nachricht schicken
 | Token ein Jahr lang nicht benutzt | GitHub löscht es von selbst. Neues anlegen wie oben. |
 | Handy verloren | Bei GitHub unter **Fine-grained tokens** das Token mit **Delete** löschen, ein neues anlegen und auf den übrigen Handys eintragen. Das verlorene Handy kommt nicht mehr an neue Daten; was schon darauf ist, bleibt dort. |
 | Passphrase vergessen | Bei GitHub alle Dateien in `reisekasse-daten` löschen, oder das Repository löschen und neu anlegen. Dann ein Handy neu einrichten, dabei eine neue Passphrase ausdenken, danach die anderen. Die Reisen kommen von den Handys. |
-| „Verschiedene Basiswährung“ | Zwei Handys haben für dieselbe Reise verschiedene Währungen. In den Einstellungen der Reise auf dem Handy ohne Ausgaben wieder angleichen. |
+| „Diese Reise wird nicht abgeglichen“ | Zwei Handys haben für dieselbe Reise verschiedene Basiswährungen. Auf dem Handy ohne Ausgaben in den Einstellungen der Reise wieder angleichen. Haben beide schon Ausgaben, auf einem Handy die Ausgaben dieser Reise löschen, die Basiswährung angleichen und sie neu eingeben. Alle anderen Reisen laufen weiter. |
 | „Keine Verbindung zu GitHub“ | Nichts. Die App holt es nach. |

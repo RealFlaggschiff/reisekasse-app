@@ -59,6 +59,12 @@ const LEISTE = [
   { ziel: 'einstellungen', text: 'Einstellungen' },
 ];
 
+/**
+ * Steht so etwas auf dem Bildschirm, zeichnet der Abgleich ihn nicht neu: Eingaben, „Rückgängig“, Aufgeklapptes und mit
+ * `data-bleibt` gekennzeichnet, was sonst verloren ginge, z. B. eine offene Rückfrage.
+ */
+const BLEIBT = 'input, select, textarea, #rueckgaengig, [aria-expanded="true"], [data-bleibt]';
+
 /** So lange bleibt die Leiste „Rückgängig“ stehen. */
 const RUECKGAENGIG_MS = 6000;
 
@@ -69,13 +75,14 @@ const RUECKGAENGIG_MS = 6000;
  * @param {import('../kurse.js').Kursdienst} kurse
  * @param {import('../abgleich.js').Abgleich} abgleich
  * @param {() => Date} jetzt
- * @returns {{ auffrischen: () => void }} `auffrischen` zeigt neue Daten vom Abgleich. Steht gerade ein Eingabefeld oder
- *   „Rückgängig“ auf dem Bildschirm, bleibt er, wie er ist, damit nichts Eingetipptes verschwindet; dann zeigt die nächste
- *   Ansicht die neuen Daten.
+ * @returns {{ auffrischen: () => void }} `auffrischen` zeigt neue Daten vom Abgleich, außer es ginge dabei etwas
+ *   verloren (siehe `BLEIBT`); dann zeigt die nächste Ansicht die neuen Daten.
  */
 export function oberflaecheStarten(wurzel, kasse, kurse, abgleich, jetzt) {
   /** @type {string | null} */
   let meldung = kasse.hinweise.length > 0 ? kasse.hinweise.join(' ') : null;
+  /** Meldung, die gerade auf dem Bildschirm steht. @type {string | null} */
+  let gezeigt = null;
   /** @type {{ text: string, aktion: () => Promise<void> } | null} */
   let angebot = null;
   /** Steht „Neue Reise“ nur da, weil es noch keine Reise gibt? */
@@ -119,10 +126,9 @@ export function oberflaecheStarten(wurzel, kasse, kurse, abgleich, jetzt) {
     const ergebnis = eintrag.ansicht(kontext, decodeURIComponent(parameter));
     const { inhalt, fuss } = ergebnis instanceof HTMLElement ? { inhalt: ergebnis, fuss: null } : ergebnis;
     const teile = [];
-    if (meldung) {
-      teile.push(h('p', { class: 'hinweis meldung', role: 'status' }, meldung));
-      meldung = null;
-    }
+    if (meldung) teile.push(h('p', { class: 'hinweis meldung', role: 'status' }, meldung));
+    gezeigt = meldung;
+    meldung = null;
     teile.push(inhalt);
     const rueckgaengig = angebot ? rueckgaengigLeiste(angebot) : null;
     angebot = null;
@@ -138,8 +144,9 @@ export function oberflaecheStarten(wurzel, kasse, kurse, abgleich, jetzt) {
       const getippt = [...wurzel.querySelectorAll('input')].some((e) => e.type === 'text' && e.value !== '');
       const personen = wurzel.querySelector('#personen-auswahl button');
       const ersteReisen = ohneReise && !getippt && !personen && kasse.reisen().length > 0;
-      if (!ersteReisen && wurzel.querySelector('input, select, textarea, #rueckgaengig')) return;
+      if (!ersteReisen && wurzel.querySelector(BLEIBT)) return;
       const stelle = window.scrollY;
+      meldung ??= gezeigt;
       zeichnen();
       window.scrollTo(0, stelle);
     },

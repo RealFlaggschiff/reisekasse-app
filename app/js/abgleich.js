@@ -66,6 +66,8 @@ const GERAETEDATEI = /^geraet-[A-Za-z0-9-]+\.json$/;
 const NACH_AENDERUNG_MS = 5_000;
 const ERSTER_NEUVERSUCH_MS = 60_000;
 const HOECHSTENS_NEUVERSUCH_MS = 30 * 60_000;
+/** Länger kann ein Wecker im Browser nicht warten, er klingelte sonst sofort. Danach wird neu geprüft. */
+const HOECHSTENS_WARTEN_MS = 24 * 3_600_000;
 const VERSUCHE_BEI_KONFLIKT = 4;
 /** So viele Tage vorher erinnert die App daran, dass das Token abläuft. */
 const TOKEN_ERINNERUNG_TAGE = 14;
@@ -174,10 +176,18 @@ export class Abgleich {
    * @param {Zugangseingabe & { passphrase: string | null }} eingabe Ohne Passphrase, wenn das Gerät den Schlüssel schon hat.
    */
   async einrichten(eingabe) {
-    const zugang = this.zugangLesen(eingabe);
+    await this.zugangUebernehmen(this.zugangLesen(eingabe), eingabe.passphrase);
+  }
+
+  /**
+   * @private
+   * @param {Zugangseingabe} zugang schon geprüft
+   * @param {string | null} passphrase
+   */
+  async zugangUebernehmen(zugang, passphrase) {
     const lager = new Datenlager(zugang, this.umfeld.abrufen);
     await lager.pruefen();
-    const { salt, schluessel } = await this.beiKonfliktNochmal(() => this.schluesselFinden(lager, eingabe.passphrase));
+    const { salt, schluessel } = await this.beiKonfliktNochmal(() => this.schluesselFinden(lager, passphrase));
     await (await this.umfeld.ablageOeffnen()).ablegen(salt, schluessel);
     // Ein Abgleich mit dem alten Zugang endet erst, sonst meldet er danach noch dessen Fehler.
     while (this.lauf) await this.lauf;
@@ -207,7 +217,8 @@ export class Abgleich {
   async passphraseEingeben(passphrase) {
     if (!this.einrichtung) throw new AbgleichsFehler('Der Abgleich ist noch nicht eingerichtet.');
     const { eigentuemer, repo, token, tokenBis } = this.einrichtung;
-    await this.einrichten({ eigentuemer, repo, token, tokenBis, passphrase });
+    // Ohne die Eingaben neu zu prüfen: Ein Datum, das inzwischen vorbei ist, ließe sich hier nicht ändern.
+    await this.zugangUebernehmen({ eigentuemer, repo, token, tokenBis }, passphrase);
   }
 
   /**
@@ -231,7 +242,12 @@ export class Abgleich {
    */
   anstossen() {
     if (this.fehler && !this.fehler.vorlaeufig) return Promise.resolve();
-    if (this.fehler && this.fehler.fruehestens > this.umfeld.jetzt().getTime()) return Promise.resolve();
+    const warten = (this.fehler?.fruehestens ?? 0) - this.umfeld.jetzt().getTime();
+    if (warten > 0) {
+      // Auch der Wecker kommt hier zu früh an, wenn die Uhr des Handys inzwischen gestellt wurde.
+      this.weckerStellen(warten);
+      return Promise.resolve();
+    }
     return this.abgleichen();
   }
 
@@ -251,7 +267,7 @@ export class Abgleich {
     this.weckerAus = this.umfeld.spaeter(() => {
       this.weckerAus = null;
       void this.anstossen();
-    }, ms);
+    }, Math.min(ms, HOECHSTENS_WARTEN_MS));
   }
 
   /**
@@ -299,21 +315,30 @@ export class Abgleich {
     let neues = false;
 
     // Auch die eigene Datei, wenn sie jemand anderes geschrieben hat: Ein aus einem Backup geklontes Handy hat dieselbe Kennung.
-    for (const [name, sha] of dateien) {
-      if (!GERAETEDATEI.test(name) || einrichtung.gesehen[name] === sha) continue;
-      const datei = await lager.lesen(name);
-      if (datei === null) continue;
-      try {
-        const zaehlung = await kasse.standUebernehmen(await entschluesseln(datei, 'stand', schluessel));
-        neues ||= zaehlung.neu + zaehlung.aktualisiert > 0;
-        einrichtung.gesehen[name] = sha;
-      } catch (fehler) {
-        if (!(fehler instanceof VerschluesselungsFehler || fehler instanceof KassenFehler)) throw fehler;
+    try {
+      for (const [name, sha] of dateien) {
+        if (!GERAETEDATEI.test(name) || einrichtung.gesehen[name] === sha) continue;
+        const datei = await lager.lesen(name);
+        if (datei === null) continue;
+        /** @type {string[]} */
+        let probleme = [];
+        try {
+          const ergebnis = await kasse.standUebernehmen(await entschluesseln(datei, 'stand', schluessel));
+          neues ||= ergebnis.neu + ergebnis.aktualisiert > 0;
+          probleme = ergebnis.hinweise;
+        } catch (fehler) {
+          if (!(fehler instanceof VerschluesselungsFehler || fehler instanceof KassenFehler)) throw fehler;
+          probleme = [`Von einem anderen Gerät ließ sich nichts übernehmen: ${fehler.message}`];
+        }
+        // Bei Problemen beim nächsten Mal wieder: Vielleicht hat der Nutzer sie auf diesem Gerät behoben.
+        if (probleme.length === 0) einrichtung.gesehen[name] = sha;
         // Die eigene Datei wird gleich ersetzt, ein Fehler darin stört nicht.
-        if (name !== eigene) hinweise.push(`Von einem anderen Gerät ließ sich nichts übernehmen: ${fehler.message}`);
+        if (name !== eigene) hinweise.push(...probleme);
       }
+    } finally {
+      // Auch wenn das Netz mittendrin abbricht: Was schon übernommen ist, gilt beim nächsten Versuch nicht mehr als neu.
+      if (neues) this.umfeld.beiNeuem();
     }
-    if (neues) this.umfeld.beiNeuem();
 
     const { text, inhalt } = kasse.standErstellen();
     const pruefsumme = await pruefsummeVon(inhalt);

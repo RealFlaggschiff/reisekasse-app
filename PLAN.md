@@ -10,7 +10,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
 - Nächster Schritt: Stufe 9
-- Letzter grüner Stand: 23.12.2026, 618 Tests ohne Oberfläche und alle 80 Oberflächentests grün
+- Letzter grüner Stand: 23.12.2026, 625 Tests ohne Oberfläche und alle 86 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -506,7 +506,14 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     Ohne Netz oder bei Störungen folgen neue Versuche nach 1, 2, 4 bis höchstens 30 Minuten.
   - *Festgelegt (23.12.2026):* Nach einem ungültigen Token versucht es die App in dieser Sitzung nicht von selbst weiter. Grund: GitHub sperrt sonst.
   - *Festgelegt (23.12.2026):* Eine Änderung ist immer neuer als die Fassung, die sie ersetzt, auch wenn die Uhr des Geräts nachgeht.
-  - *Festgelegt (23.12.2026):* Neue Daten erscheinen von selbst, außer es steht gerade ein Eingabefeld auf dem Bildschirm.
+  - *Festgelegt (23.12.2026):* Neue Daten erscheinen von selbst, außer dabei ginge etwas verloren: Eingaben, Aufgeklapptes,
+    offene Rückfragen und „Kategorien prüfen“ bleiben stehen (aus dem Code-Review).
+  - *Festgelegt (23.12.2026):* Ändern zwei Geräte dieselbe Reise, bleiben Personen und Währungen beider Fassungen erhalten. Die Reise merkt
+    sich dafür, was entfernt wurde (`entfernt`). Name, Basiswährung und Abschluss kommen aus der neueren Fassung (aus dem Code-Review).
+  - *Festgelegt (23.12.2026):* Lässt sich eine Reise nicht übernehmen, bleibt nur sie außen vor, mit Hinweis; alle anderen gleichen weiter ab.
+    Beim Einlesen einer Sicherung gilt weiter: ganz oder gar nicht (aus dem Code-Review).
+  - *Festgelegt (23.12.2026):* Eine neue Reise von einem anderen Gerät wechselt die angezeigte Reise nicht (aus dem Code-Review).
+  - *Festgelegt (23.12.2026):* Ändert sich die Basiswährung, während jemand eine Ausgabe eingibt, wird das Speichern abgelehnt (aus dem Code-Review).
 - ✅ 8c Einrichtung in den Einstellungen
   - Token und Passphrase eingeben
   - Vor Ablauf des Tokens rechtzeitig warnen; laut Dokumentation kann die App das Ablaufdatum nicht abfragen, es muss mit eingegeben werden
@@ -521,6 +528,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (23.12.2026):* Die Passphrase ist beim Eintippen sichtbar und lässt sich verbergen, statt sie zweimal einzugeben.
   - *Festgelegt (23.12.2026):* „Abgleich einrichten“ steht auch unter „Erste Reise anlegen“. Grund: Ein zweites Handy hat noch keine
     Reise und kommt sonst nicht in die Einstellungen.
+  - *Festgelegt (23.12.2026):* Ist der Abgleich eingerichtet, aber noch keine Reise da, steht der Abschnitt „Abgleich“ aus den
+    Einstellungen unter „Erste Reise anlegen“ (aus dem Code-Review).
   - *Festgelegt (23.12.2026):* „Token gültig bis“ darf leer bleiben. Grund: GitHub erlaubt Token ohne Ablauf.
   - *Festgelegt (23.12.2026):* Für ein neues Token ist die Passphrase nicht noch einmal nötig.
 

@@ -72,7 +72,8 @@ const BETRAG_GESUCHT = /^\d+([.,]\d+)*[.,]\d*$/;
  * Mit `kategorie` hat der Nutzer sie selbst gewählt; ohne wählt die Kasse sie aus der Beschreibung,
  * außer die bearbeitete Ausgabe hat schon eine selbst gewählte. Zahlungen haben keine Kategorie.
  * @typedef {Pick<Buchung, 'reiseId' | 'art' | 'datum' | 'beschreibung' | 'betrag' | 'bezahltVon' | 'fuerPersonen'>
- *   & { zeit?: string, waehrung?: string, kurs?: string, kategorie?: string }} Entwurf
+ *   & { zeit?: string, waehrung?: string, kurs?: string, kategorie?: string, basiswaehrung?: string }} Entwurf
+ * `basiswaehrung` ist die, zu der `kurs` ermittelt wurde; hat die Reise beim Speichern eine andere, wird abgelehnt.
  */
 
 /**
@@ -92,6 +93,19 @@ export class KassenFehler extends Error {
   constructor(meldung) {
     super(meldung);
     this.name = 'KassenFehler';
+  }
+}
+
+/** Eine einzelne Reise lässt sich nicht übernehmen. `grund` ist die Meldung ohne den Hinweis, was das für den Rest heißt. */
+class ReiseFehler extends KassenFehler {
+  /**
+   * @param {string} grund
+   * @param {string} reiseId
+   */
+  constructor(grund, reiseId) {
+    super(`${grund} Es wurde nichts übernommen.`);
+    this.grund = grund;
+    this.reiseId = reiseId;
   }
 }
 
@@ -168,6 +182,34 @@ function neuereMerken(hier, neue) {
     const da = hier.get(n.id);
     if (!da || !neuerAls(da, n)) hier.set(n.id, n);
   }
+}
+
+/** @param {Reise} reise @param {string} was Kennung einer Person oder Code einer Währung. @returns {Reise} */
+const mitEntfernt = (reise, was) => ({ ...reise, entfernt: [...(reise.entfernt ?? []).filter((e) => e !== was), was] });
+
+/** @param {Reise} reise @param {string} was @returns {Reise} */
+const ohneEntfernt = (reise, was) => (reise.entfernt?.includes(was) ? { ...reise, entfernt: reise.entfernt.filter((e) => e !== was) } : reise);
+
+/**
+ * Reise mit den Personen und Währungen, die nur eine ältere Fassung hat, außer sie wurden mit Absicht entfernt.
+ * Kurse in einer anderen Basiswährung passen nicht dazu.
+ * @param {Reise} neuere
+ * @param {Reise} aeltere
+ * @returns {Pick<Reise, 'personenIds' | 'waehrungen'> | null} null, wenn nichts fehlt
+ */
+function ergaenzungAus(neuere, aeltere) {
+  const entfernt = neuere.entfernt ?? [];
+  const personenIds = aeltere.personenIds.filter((id) => !neuere.personenIds.includes(id) && !entfernt.includes(id));
+  const vorhanden = neuere.waehrungen ?? [];
+  const waehrungen =
+    neuere.basiswaehrung === aeltere.basiswaehrung
+      ? (aeltere.waehrungen ?? []).filter((w) => !vorhanden.some((v) => v.code === w.code) && !entfernt.includes(w.code))
+      : [];
+  if (personenIds.length === 0 && waehrungen.length === 0) return null;
+  return {
+    personenIds: [...neuere.personenIds, ...personenIds],
+    ...(waehrungen.length > 0 ? { waehrungen: [...vorhanden, ...waehrungen] } : {}),
+  };
 }
 
 export class Kasse {
@@ -394,7 +436,7 @@ export class Kasse {
     if (code === reise.basiswaehrung) throw new KassenFehler(`${code} ist schon die Basiswährung der Reise.`);
     const liste = this.reiseWaehrungen(reiseId);
     if (liste.some((w) => w.code === code) && reise.waehrungen?.some((w) => w.code === code)) return;
-    await this.waehrungenSpeichern(reise, [...liste.filter((w) => w.code !== code), { code, kurs: '' }]);
+    await this.waehrungenSpeichern(ohneEntfernt(reise, code), [...liste.filter((w) => w.code !== code), { code, kurs: '' }]);
   }
 
   /**
@@ -424,7 +466,7 @@ export class Kasse {
     if (this.buchungenDerReise(reiseId).some((b) => b.waehrung === code)) {
       throw new KassenFehler('Die Währung kommt in Ausgaben vor und lässt sich deshalb nicht entfernen.');
     }
-    await this.waehrungenSpeichern(reise, this.reiseWaehrungen(reiseId).filter((w) => w.code !== code));
+    await this.waehrungenSpeichern(mitEntfernt(reise, code), this.reiseWaehrungen(reiseId).filter((w) => w.code !== code));
   }
 
   /**
@@ -459,7 +501,7 @@ export class Kasse {
     if (!person || person.deleted) throw new KassenFehler('Die Person gibt es nicht mehr.');
     if (reise.personenIds.includes(personId)) return;
     pruefeEindeutig([...this.personenDerReise(reise).map((p) => p.name), person.name]);
-    await this.reiseSpeichern(geaendert(reise, { personenIds: [...reise.personenIds, personId] }, this.umgebung, this.geraetId));
+    await this.reiseSpeichern(geaendert(ohneEntfernt(reise, personId), { personenIds: [...reise.personenIds, personId] }, this.umgebung, this.geraetId));
   }
 
   /**
@@ -488,7 +530,7 @@ export class Kasse {
     const benutzt = this.buchungenDerReise(reiseId).some((b) => b.bezahltVon === personId || b.fuerPersonen.includes(personId));
     if (benutzt) throw new KassenFehler('Die Person kommt in Ausgaben vor und lässt sich deshalb nicht entfernen.');
     await this.reiseSpeichern(
-      geaendert(reise, { personenIds: reise.personenIds.filter((id) => id !== personId) }, this.umgebung, this.geraetId),
+      geaendert(mitEntfernt(reise, personId), { personenIds: reise.personenIds.filter((id) => id !== personId) }, this.umgebung, this.geraetId),
     );
     /** @type {Partial<Einstellungen>} */
     const aenderung = {};
@@ -541,6 +583,9 @@ export class Kasse {
    */
   async buchungSpeichern(entwurf, id) {
     const reise = this.offeneReise(entwurf.reiseId);
+    if (entwurf.basiswaehrung !== undefined && entwurf.basiswaehrung !== reise.basiswaehrung) {
+      throw new KassenFehler(`Die Reise hat inzwischen die Basiswährung ${reise.basiswaehrung}. Bitte die Ausgabe abbrechen und neu eingeben.`);
+    }
     const vorher = id ? this.buchung(id) : undefined;
     if (vorher) this.offeneReise(vorher.reiseId);
     const felder = { ...pruefeEntwurf(entwurf, reise), ...this.kategorieFelder(entwurf, vorher) };
@@ -911,13 +956,35 @@ export class Kasse {
   }
 
   /**
-   * Übernimmt den Stand eines anderen Geräts beim Abgleich, nach denselben Regeln wie eine Sicherung.
+   * Übernimmt den Stand eines anderen Geräts beim Abgleich, nach denselben Regeln wie eine Sicherung. Anders als dort hält
+   * eine Reise, die sich nicht übernehmen lässt, die anderen nicht auf, und haben zwei Geräte dieselbe Reise geändert,
+   * gehen Personen und Währungen der älteren Fassung nicht verloren.
    * @param {string} text
-   * @returns {Promise<SicherungsZaehlung>}
+   * @returns {Promise<SicherungsZaehlung & { hinweise: string[] }>} `hinweise` nennt Reisen, die außen vor blieben.
    */
-  standUebernehmen(text) {
+  async standUebernehmen(text) {
     const wort = 'Datei eines anderen Geräts';
-    return this.sicherungUebernehmen(this.gelesen(text, wort), wort);
+    const vorher = this.aktiveReise();
+    const gewaehlt = this.einstellungen.aktiveReiseId;
+    let stand = this.gelesen(text, wort);
+    /** @type {Map<string, string>} */
+    const ausgelassen = new Map();
+    for (;;) {
+      try {
+        const zaehlung = await this.sicherungUebernehmen(stand, wort, true);
+        // Ohne eigene Wahl zeigt die App die neueste Reise; eine neue von einem anderen Gerät soll sie nicht verdrängen.
+        const nochDa = vorher !== undefined && this.alleReisen.get(vorher.id)?.deleted === false;
+        if (nochDa && this.einstellungen.aktiveReiseId === gewaehlt && this.aktiveReise()?.id !== vorher.id) {
+          await this.einstellungenSpeichern({ aktiveReiseId: vorher.id });
+        }
+        return { ...zaehlung, hinweise: [...ausgelassen.values()] };
+      } catch (fehler) {
+        if (!(fehler instanceof ReiseFehler) || ausgelassen.has(fehler.reiseId)) throw fehler;
+        const { reiseId, grund } = fehler;
+        ausgelassen.set(reiseId, `${grund} Diese Reise wird nicht abgeglichen.`);
+        stand = { ...stand, reisen: stand.reisen.filter((r) => r.id !== reiseId), buchungen: stand.buchungen.filter((b) => b.reiseId !== reiseId) };
+      }
+    }
   }
 
   /**
@@ -925,10 +992,11 @@ export class Kasse {
    * Einträge nur auf dem Gerät bleiben; eine neuere Löschung aus der Sicherung gilt wie beim Abgleich.
    * @param {Sicherung} sicherung
    * @param {string} [wort] Was es für den Nutzer ist, für die Meldungen.
+   * @param {boolean} [ergaenzen] siehe `sicherungVergleichen`
    * @returns {Promise<SicherungsZaehlung>}
    */
-  async sicherungUebernehmen(sicherung, wort) {
-    const { zaehlung, personen, reisen, buchungen } = this.sicherungVergleichen(sicherung, wort);
+  async sicherungUebernehmen(sicherung, wort, ergaenzen) {
+    const { zaehlung, personen, reisen, buchungen } = this.sicherungVergleichen(sicherung, wort, ergaenzen);
     await this.db.schreibeNeuere([
       ...personen.map((objekt) => ({ speicher: /** @type {const} */ ('personen'), objekt })),
       ...reisen.map((objekt) => ({ speicher: /** @type {const} */ ('reisen'), objekt })),
@@ -945,8 +1013,10 @@ export class Kasse {
    * @private
    * @param {Sicherung} sicherung
    * @param {string} [wort]
+   * @param {boolean} [ergaenzen] Personen und Währungen aus der älteren Fassung einer Reise in die neuere aufnehmen. Nur beim
+   *   Abgleich: Eine alte Sicherung brächte sonst zurück, was entfernt wurde, bevor die App sich das gemerkt hat.
    */
-  sicherungVergleichen(sicherung, wort = 'Sicherung') {
+  sicherungVergleichen(sicherung, wort = 'Sicherung', ergaenzen = false) {
     /** @type {SicherungsZaehlung} */
     const zaehlung = { neu: 0, aktualisiert: 0, vorhanden: 0 };
     /**
@@ -974,9 +1044,36 @@ export class Kasse {
       });
     };
     const personen = zuUebernehmen(sicherung.personen, this.personen);
-    const reisen = zuUebernehmen(sicherung.reisen, this.alleReisen);
+    const neuere = zuUebernehmen(sicherung.reisen, this.alleReisen);
+    const reisen = ergaenzen ? this.reisenErgaenzen(sicherung.reisen, neuere, zaehlung) : neuere;
     const buchungen = zuUebernehmen(sicherung.buchungen, this.alleBuchungen);
     return { zaehlung, personen, reisen: this.sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, buchungen, wort), buchungen };
+  }
+
+  /**
+   * Haben beide Seiten eine Reise geändert, gewinnt die neuere Fassung; was nur die ältere an Personen und Währungen hat,
+   * kommt als neue Fassung dazu.
+   * @private
+   * @param {Reise[]} dort Reisen des anderen Geräts.
+   * @param {Reise[]} neuere Davon die, die zu übernehmen sind.
+   * @param {SicherungsZaehlung} zaehlung Wird angepasst, wenn eine Reise eine neue Fassung bekommt.
+   * @returns {Reise[]}
+   */
+  reisenErgaenzen(dort, neuere, zaehlung) {
+    const ergebnis = new Map(neuere.map((r) => [r.id, r]));
+    for (const r of dort) {
+      const hier = this.alleReisen.get(r.id);
+      if (!hier) continue;
+      const gewinnt = ergebnis.get(r.id);
+      const ergaenzung = gewinnt ? ergaenzungAus(gewinnt, hier) : ergaenzungAus(hier, r);
+      if (!ergaenzung) continue;
+      ergebnis.set(r.id, geaendert(gewinnt ?? hier, ergaenzung, this.umgebung, this.geraetId));
+      if (!gewinnt) {
+        zaehlung.vorhanden--;
+        zaehlung.aktualisiert++;
+      }
+    }
+    return [...ergebnis.values()];
   }
 
   /**
@@ -1004,8 +1101,8 @@ export class Kasse {
     for (const b of new Map([...this.alleBuchungen, ...buchungen.map((n) => /** @type {const} */ ([n.id, n]))]).values()) {
       if (!b.deleted) nachReise.set(b.reiseId, [...(nachReise.get(b.reiseId) ?? []), b]);
     }
-    const beschaedigt = (/** @type {string} */ name, /** @type {string} */ grund) =>
-      new KassenFehler(`Die ${wort} ist beschädigt: In der Reise „${name}“ ${grund}. Es wurde nichts übernommen.`);
+    const beschaedigt = (/** @type {Reise} */ reise, /** @type {string} */ grund) =>
+      new ReiseFehler(`Die ${wort} ist beschädigt: In der Reise „${reise.name}“ ${grund}.`, reise.id);
 
     for (const [reiseId, liste] of nachReise) {
       const hier = this.alleReisen.get(reiseId);
@@ -1015,18 +1112,19 @@ export class Kasse {
       // Basiswährung: Ausgaben der Fassung, die verliert, sind in deren Basiswährung gerechnet.
       const dort = reisenInSicherung.get(reiseId);
       if (hier && dort && hier.basiswaehrung !== dort.basiswaehrung) {
-        const sicherungGewinnt = zuSchreiben.has(reiseId);
+        const sicherungGewinnt = neuerAls(dort, hier);
         const verliererHatAusgaben = liste.some((b) => (sicherungGewinnt ? this.alleBuchungen.has(b.id) : buchungenInSicherung.has(b.id)));
         if (verliererHatAusgaben) {
-          throw new KassenFehler(
+          throw new ReiseFehler(
             `Die Reise „${reise.name}“ hat in der ${wort} die Basiswährung ${dort.basiswaehrung}, auf diesem Gerät ${hier.basiswaehrung}, ` +
-              'und es gibt schon Ausgaben in der anderen. Es wurde nichts übernommen.',
+              'und es gibt schon Ausgaben in der anderen.',
+            reiseId,
           );
         }
       }
 
       const fehlend = [...new Set(liste.flatMap((b) => [b.bezahltVon, ...b.fuerPersonen]))].filter((id) => !reise?.personenIds.includes(id));
-      if (fehlend.some((id) => !bekanntePersonen.has(id))) throw beschaedigt(reise.name, 'nennt eine Ausgabe eine unbekannte Person');
+      if (fehlend.some((id) => !bekanntePersonen.has(id))) throw beschaedigt(reise, 'nennt eine Ausgabe eine unbekannte Person');
       if (fehlend.length > 0) {
         const vorher = zuSchreiben.has(reiseId);
         reise = geaendert(reise, { personenIds: [...reise.personenIds, ...fehlend] }, this.umgebung, this.geraetId);
@@ -1037,11 +1135,11 @@ export class Kasse {
         }
       }
 
-      if (liste.some((b) => !(b.betrag > 0) || !(b.betragBasis > 0))) throw beschaedigt(reise.name, 'hat eine Ausgabe keinen gültigen Betrag');
+      if (liste.some((b) => !(b.betrag > 0) || !(b.betragBasis > 0))) throw beschaedigt(reise, 'hat eine Ausgabe keinen gültigen Betrag');
       try {
         saldenBerechnen(reise, liste);
       } catch (fehler) {
-        if (fehler instanceof RechenFehler) throw beschaedigt(reise.name, `lässt sich eine Ausgabe nicht abrechnen (${fehler.message})`);
+        if (fehler instanceof RechenFehler) throw beschaedigt(reise, `lässt sich eine Ausgabe nicht abrechnen (${fehler.message})`);
         throw fehler;
       }
     }

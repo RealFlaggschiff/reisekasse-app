@@ -86,6 +86,8 @@ test('Reise: Währungsliste darf fehlen (ältere Reisen), sonst Codes mit leerem
   assert.ok(istReise(reise));
   assert.ok(istReise({ ...reise, waehrungen: [] }));
   assert.ok(istReise({ ...reise, waehrungen: [{ code: 'USD', kurs: '' }, { code: 'THB', kurs: '36.608' }] }));
+  assert.ok(istReise({ ...reise, entfernt: ['p1', 'THB'] }));
+  for (const entfernt of ['p1', [1], {}]) assert.ok(!istReise({ ...reise, entfernt }), JSON.stringify(entfernt));
   for (const waehrungen of [[{ code: 'usd', kurs: '' }], [{ code: 'USD', kurs: '1,2' }], [{ code: 'USD' }], ['USD'], {}]) {
     assert.ok(!istReise({ ...reise, waehrungen }), JSON.stringify(waehrungen));
   }

@@ -15,6 +15,10 @@ const TEXT_MS = 6000;
  * weil neue Daten sie währenddessen neu zeichnen.
  */
 let angetippt = false;
+/** Blendet den Text wieder aus. @type {ReturnType<typeof setTimeout> | undefined} */
+let ausblenden;
+/** Zeichnet das Symbol, das gerade auf dem Bildschirm steht. */
+let symbolZeichnen = () => {};
 window.addEventListener('hashchange', () => {
   angetippt = false;
 });
@@ -36,13 +40,14 @@ export function abgleichSymbol(kontext) {
       id: 'abgleichen',
       onclick: () => {
         angetippt = true;
+        clearTimeout(ausblenden);
         void abgleich.abgleichen().then(() => {
           // Ein Problem bleibt stehen, bis man die Ansicht verlässt.
           if (abgleichProblem(abgleich.zustand(), heute(kontext.jetzt()))) return;
-          setTimeout(() => {
-            if (abgleich.zustand().laeuft) return;
+          clearTimeout(ausblenden);
+          ausblenden = setTimeout(() => {
             angetippt = false;
-            zeichnen();
+            symbolZeichnen();
           }, TEXT_MS);
         });
         zeichnen();
@@ -65,6 +70,7 @@ export function abgleichSymbol(kontext) {
     else if (z.zuletzt) text.replaceChildren(h('p', { class: 'abgleich-zeile' }, haken(), ` Abgeglichen ${zeitpunktAnzeigen(z.zuletzt, kontext.jetzt())}`));
   }
   kontext.beiAbgleich(zeichnen);
+  symbolZeichnen = zeichnen;
   zeichnen();
   return { knopf, text };
 }
@@ -158,17 +164,18 @@ export function abgleichAnsicht(kontext, parameter) {
   /** Eingaben aus Schritt 1; bleiben beim Zurückgehen erhalten. Das Token liegt nur hier, bis eingerichtet ist. */
   let zugang = { eigentuemer: bisher?.eigentuemer ?? '', repo: bisher?.repo ?? 'reisekasse-daten', token: '', tokenBis: bisher?.tokenBis ?? '' };
   const ansicht = h('div', { class: 'inhalt' });
-  const verlassen = () => kontext.gehe(ohneReise ? 'reise-neu' : 'einstellungen');
+  // Ohne Reise zeigt „ausgaben“ das Formular für die erste, und sobald eine vom anderen Gerät da ist, deren Ausgaben.
+  const verlassen = () => kontext.gehe(ohneReise ? 'ausgaben' : 'einstellungen');
 
   /** Nach dem Einrichten gleich der erste Abgleich, dann zurück zu den Reisen oder Einstellungen. */
   async function abschliessen() {
     await abgleich.abgleichen();
     // Wer inzwischen woandershin gegangen ist, bleibt dort.
     if (!ansicht.isConnected) return;
-    const { fehler } = abgleich.zustand();
-    kontext.melde(`Der Abgleich ist eingerichtet.${fehler ? ` ${fehler}` : ''}`);
+    const { fehler, hinweise } = abgleich.zustand();
+    kontext.melde(['Der Abgleich ist eingerichtet.', fehler, ...hinweise].filter(Boolean).join(' '));
     if (!ohneReise) kontext.gehe('einstellungen', { ersetzen: true });
-    else kontext.gehe(kasse.reisen().length > 0 ? 'reisen' : 'reise-neu', { ersetzen: true });
+    else kontext.gehe(kasse.reisen().length > 0 ? 'reisen' : 'ausgaben', { ersetzen: true });
   }
 
   /**
