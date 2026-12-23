@@ -80,6 +80,8 @@ test('eine abgeschlossene Reise lässt sich ansehen, aber nicht ändern', async 
   assert.equal(await gesperrt('#betrag'), true);
   assert.equal(await gesperrt('#beschreibung'), true);
   assert.equal(await seite.werte('document.querySelector("#betrag").value'), '30,00');
+  assert.match(await seite.text('#kategorie'), /Unterkunft/, 'die Kategorie bleibt lesbar');
+  assert.equal(await gesperrt('#kategorie'), true);
 
   await seite.werte('location.hash = "neu"');
   await seite.warteAufText('h1', 'Neue Ausgabe');

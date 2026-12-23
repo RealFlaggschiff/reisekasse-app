@@ -375,7 +375,7 @@ button.kategorie-zeile[aria-expanded="true"] .kategorie-kopf > span:first-child:
 .abschluss p { margin: 4px 0 0; }
 .liste > li.zu .titel, .liste > li.zu .unterzeile, .liste > li.zu .betrag-spalte { color: var(--text-leise); }
 fieldset.bereich { border: 0; margin: 0; padding: 0; min-width: 0; }
-fieldset.bereich:disabled button.link { visibility: hidden; }
+fieldset.bereich:disabled button.link:not(.kategorie-wahl) { visibility: hidden; }
 fieldset.bereich:disabled button.kategorie-wahl::after { content: none; }
 
 /* Rückgängig nach dem Löschen (6b) */

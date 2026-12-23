@@ -67,6 +67,8 @@ export function erfassenAnsicht(kontext, parameter) {
     beschriftung: (gewaehlt) => gewaehlt,
     derReise: [code, ...reiseWaehrungen.map((w) => w.code)],
     beiWahl: (gewaehlt) => {
+      // Dieselbe Währung noch einmal: ein von Hand eingegebener Kurs bleibt stehen.
+      if (gewaehlt === waehrung) return;
       waehrung = gewaehlt;
       betrag.placeholder = betragAlsEingabe(0, waehrung);
       kursLaden();

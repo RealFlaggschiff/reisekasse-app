@@ -124,6 +124,13 @@ describe('Import aus der alten App: Personen', () => {
     const { reise } = await kasse.importUebernehmen(datei({ personen: [lang, 'Jonas'], buchungen: [buchung({ von: lang })] }), angaben());
     assert.equal(kasse.personenDerReise(reise)[0]?.name, `${'M'.repeat(39)}…`);
   });
+
+  test('beim Kürzen eines Namens wird kein Emoji zerschnitten', async () => {
+    const { kasse } = await geraet();
+    const lang = `${'M'.repeat(38)}🍕🍕`;
+    const { reise } = await kasse.importUebernehmen(datei({ personen: [lang, 'Jonas'], buchungen: [buchung({ von: lang })] }), angaben());
+    assert.equal(kasse.personenDerReise(reise)[0]?.name, `${'M'.repeat(38)}…`);
+  });
 });
 
 describe('Import aus der alten App: übernehmen', () => {

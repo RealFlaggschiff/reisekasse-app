@@ -58,3 +58,45 @@ test('Suche in einer unbekannten Reise: verständliche Meldung', async () => {
   const { kasse } = await alpen();
   assert.throws(() => kasse.buchungenSuchen('gibt-es-nicht', 'x'), /gibt es nicht mehr/);
 });
+
+/** @param {[number, string][]} ausgaben Betrag in Cent und Beschreibung */
+async function mitBetraegen(ausgaben) {
+  const kasse = await kasseLaden(speicherImArbeitsspeicher(), testUmgebung());
+  const reise = await kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }] });
+  for (const [betrag, beschreibung] of ausgaben) {
+    await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung, betrag, bezahltVon: reise.personenIds[0] ?? '', fuerPersonen: reise.personenIds });
+  }
+  /** @param {string} begriff */
+  return (begriff) => kasse.buchungenSuchen(reise.id, begriff).map((b) => b.betrag).sort((a, b) => a - b);
+}
+
+test('Betrag mit Komma oder Punkt zählt als Ganzes, von vorne gelesen', async () => {
+  const suchen = await mitBetraegen([[1250, 'Eis'], [5012, 'Eis'], [11250, 'Eis'], [125050, 'Eis'], [12500, 'Eis'], [700, 'Bus 12.50 Uhr']]);
+  /** @type {[string, number[]][]} */
+  const faelle = [
+    ['12,50', [1250]],
+    ['12.50', [700, 1250]],
+    ['12,5', [1250]],
+    ['12,', [1250]],
+    ['12,50€', [1250]],
+    ['12,50 €', [1250]],
+    ['eis 12,50', [1250]],
+    ['1.250,50', [125050]],
+    ['1250,50', [125050]],
+    ['1.250', [125050]],
+    ['50,12', [5012]],
+    ['2,50', []],
+    ['125', [12500, 125050]],
+  ];
+  for (const [begriff, erwartet] of faelle) assert.deepEqual(suchen(begriff), erwartet, begriff);
+});
+
+test('Suche nur aus Zeichen, die sonst nicht zählen, sucht wörtlich statt alles zu zeigen', async () => {
+  const suchen = await mitBetraegen([[100, 'Pizza 🍕'], [200, 'Endlich da!!'], [300, '寿司']]);
+  assert.deepEqual(suchen('!!'), [200]);
+  assert.deepEqual(suchen('🍕'), [100]);
+  assert.deepEqual(suchen('寿司'), [300]);
+  assert.deepEqual(suchen('??'), []);
+  assert.deepEqual(suchen('€'), [100, 200, 300], 'steht bei jedem Betrag');
+  assert.deepEqual(suchen('pizza !!'), [100], 'neben einem Wort zählen Satzzeichen nicht');
+});

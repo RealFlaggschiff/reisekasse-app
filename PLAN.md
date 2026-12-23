@@ -9,7 +9,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4j erledigt, 4k beim Nutzer); Stufen 5 bis 7 sind fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md` (4k)
 - Danach: Stufe 8 (Verschlüsselung und Abgleich)
-- Letzter grüner Stand: 23.12.2026, 500 Tests ohne Oberfläche und alle 72 Oberflächentests grün
+- Letzter grüner Stand: 23.12.2026, 514 Tests ohne Oberfläche und die betroffenen 45 von 73 Oberflächentests grün; alle zuletzt am Ende von Stufe 7
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -392,6 +392,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Treffer nach Tagen wie in der Liste, mit Summe der Treffer
   - *Entschieden (21.12.2026):* Lupe im Kopf, Suchfeld erst nach Antippen (Variante B). Grund: gesucht wird selten.
   - *Festgelegt (21.12.2026):* Mehrere Wörter müssen alle passen; gesucht wird auch in Währung und umgerechnetem Betrag.
+  - *Festgelegt (23.12.2026):* Ein Betrag mit Komma oder Punkt zählt als Ganzes, von vorne gelesen: „12,5“ findet 12,50, nicht 112,50.
+    Nur Satzzeichen oder Emoji werden wörtlich gesucht (aus dem Code-Review).
   - *Festgelegt (21.12.2026):* Die Summe der Treffer zählt nur Ausgaben, keine Zahlungen (wie „Gesamt“).
   - *Festgelegt (21.12.2026):* Während der Suche weicht die Gesamt-Karte der Trefferzeile; die Suche bleibt beim Ansehen
     einer Ausgabe erhalten, bis „Fertig“ oder eine andere Reise.
@@ -433,8 +435,10 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     wir jede Ausgabe (R2).
   - *Festgelegt (23.12.2026):* Fehlen Personen, Basiswährung oder Ausgaben, wird die Datei abgelehnt; einzelne kaputte Buchungen werden
     übersprungen und mit Grund gemeldet. Zu lange Beschreibungen werden auf 100 Zeichen gekürzt.
-  - *Festgelegt (23.12.2026):* Übliche Namen wie „Dollar“ oder „฿“ schlägt die App als Währung vor; passt mehreres („Krone“), fragt sie.
+  - *Festgelegt (23.12.2026):* Übliche Namen wie „Dollar“ oder „฿“ schlägt die App als Währung vor; passt mehreres („Krone“)
+    oder nur ein Wortteil („Bar“ in Barbados), fragt sie.
   - *Festgelegt (23.12.2026):* Ist die Basiswährung nicht der Euro, werden die Kurse der Datei auf sie umgerechnet (12 gültige Stellen).
+    Fehlt ihr Kurs in der Datei, werden Ausgaben in anderen Währungen übersprungen und gemeldet (aus dem Code-Review, R3).
   - *Entschieden (23.12.2026):* Alles auf einer Seite (Variante A) statt in drei Schritten; der Einstieg steht nur in den Einstellungen.
     Grund: Der Import wird später kaum noch gebraucht.
   - *Festgelegt (23.12.2026):* Nicht in eine bestehende Reise importieren. Grund: Eine Datei enthält immer eine ganze Reise.

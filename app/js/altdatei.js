@@ -5,6 +5,7 @@
  */
 import { istKalendertag } from './datum.js';
 import { GeldFehler, kursAusZahl, waehrungen, waehrungenSuchen } from './geld.js';
+import { beschreibungVergleichbar } from './kategorien.js';
 
 /**
  * Inhalt der Datei, wie er dasteht. `wert` ist der Kurs zum Euro, `zeitpunkt` ein englisches Datum mit AM oder PM,
@@ -116,7 +117,7 @@ export function altdateiPruefen(roh) {
     else if (betrag === null) grund = `Betrag „${b.betrag}“ ist ungültig`;
     else if (wann === null) grund = `Datum „${b.zeitpunkt}“ ist nicht lesbar`;
     else if (kurs === undefined) grund = `Währung „${waehrung}“ ist unbekannt`;
-    else if (kurs === null) grund = `Kurs für „${waehrung}“ ist ungültig`;
+    else if (kurs === null) grund = `Kurs von „${waehrung}“ zu „${basis}“ fehlt oder ist ungültig`;
     if (grund !== '' || betrag === null || wann === null || !kurs) {
       uebersprungen.push({ beschreibung: text, grund });
       continue;
@@ -125,7 +126,7 @@ export function altdateiPruefen(roh) {
     buchungen.push({
       von,
       fuer: fuer.length === 0 ? [...personen] : personen.filter((p) => fuer.includes(p)),
-      beschreibung: text.length > HOECHSTENS_BESCHREIBUNG ? `${text.slice(0, HOECHSTENS_BESCHREIBUNG - 1)}…` : text,
+      beschreibung: text.length > HOECHSTENS_BESCHREIBUNG ? `${abgeschnitten(text, HOECHSTENS_BESCHREIBUNG - 1)}…` : text,
       betrag,
       waehrung,
       kurs,
@@ -161,8 +162,21 @@ export function waehrungVorschlagen(name) {
   if (Object.hasOwn(ueblich, klein)) return ueblich[klein] ?? '';
   const genau = waehrungen(true).find((w) => w.code === gesucht.toUpperCase());
   if (genau) return genau.code;
-  const treffer = waehrungenSuchen(gesucht, true);
-  return treffer.length === 1 ? (treffer[0]?.code ?? '') : '';
+  const [treffer, ...weitere] = waehrungenSuchen(gesucht, true);
+  if (!treffer || weitere.length > 0) return '';
+  // Nur ganze Wörter: „Bar“ steckt auch in „Barbados“, gemeint ist das aber nicht.
+  const woerter = (/** @type {string} */ text) => beschreibungVergleichbar(text.replaceAll('-', ' ')).split(' ');
+  const inTreffer = woerter(`${treffer.name} ${treffer.land}`);
+  return woerter(gesucht).every((w) => inTreffer.includes(w)) ? treffer.code : '';
+}
+
+/**
+ * Text, auf höchstens so viele Zeichen gekürzt, ohne ein Emoji zu zerschneiden: Eine Hälfte davon ist kein gültiger Text.
+ * @param {string} text
+ * @param {number} hoechstens
+ */
+export function abgeschnitten(text, hoechstens) {
+  return text.slice(0, hoechstens).replace(/\p{Surrogate}$/u, '');
 }
 
 /**
@@ -175,25 +189,26 @@ export function reiseNameVorschlagen(dateiname) {
     .replace(/\s*\(\d+\)$/, '')
     .replace(/^trip_/i, '')
     .replace(/_/g, ' ');
-  return bereinigt(name).slice(0, HOECHSTENS_REISENAME).trim();
+  return abgeschnitten(bereinigt(name), HOECHSTENS_REISENAME).trim();
 }
 
 /**
  * Kurs jeder Währung zur Basiswährung; `null`, wenn er unbrauchbar ist. In der Datei stehen Kurse zum Euro.
+ * Fehlt der Kurs der Basiswährung, ist er nur beim Euro selbst bekannt; sonst wird nie still 1:1 gerechnet (R3).
  * @param {AltRoh} roh
  * @param {string} basis
  * @returns {Map<string, string | null>}
  */
 function kurseZurBasis(roh, basis) {
   const werte = new Map(roh.waehrungen.map((w) => [bereinigt(w.name), Number(w.wert || Number.NaN)]));
-  const basisWert = werte.get(basis) ?? 1;
+  const basisWert = werte.get(basis) ?? (waehrungVorschlagen(basis) === 'EUR' ? 1 : Number.NaN);
   /** @type {Map<string, string | null>} */
   const kurse = new Map([[basis, '1']]);
   for (const [name, wert] of werte) {
     if (name === basis || name === '') continue;
     try {
-      // Geteilt entstehen endlose Stellen; zwölf gültige sind genauer als jeder Kurs.
-      kurse.set(name, kursAusZahl(basisWert === 1 ? wert : Number((wert / basisWert).toPrecision(12))));
+      // Geteilt entstehen endlose Stellen, auch schon in der Datei; zwölf gültige sind genauer als jeder Kurs.
+      kurse.set(name, kursAusZahl(Number((wert / basisWert).toPrecision(12))));
     } catch (fehler) {
       if (!(fehler instanceof GeldFehler)) throw fehler;
       kurse.set(name, null);

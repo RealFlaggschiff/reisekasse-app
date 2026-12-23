@@ -30,9 +30,11 @@ export async function teilen(titel, text) {
 /**
  * Adresse, die eine neue Mail mit Betreff und Text öffnet. Über den Teilen-Dialog verlieren manche Mailprogramme
  * die Zeilenumbrüche; in einer `mailto`-Adresse sind sie als CR LF festgelegt (RFC 6068).
+ * Halbe Emoji lassen sich nicht kodieren und werden ersetzt.
  * @param {string} titel
  * @param {string} text
  */
 export function mailAdresse(titel, text) {
-  return `mailto:?subject=${encodeURIComponent(titel)}&body=${encodeURIComponent(text.replace(/\r?\n/g, '\r\n'))}`;
+  const kodiert = (/** @type {string} */ t) => encodeURIComponent(t.replace(/\p{Surrogate}/gu, '\ufffd'));
+  return `mailto:?subject=${kodiert(titel)}&body=${kodiert(text.replace(/\r?\n/g, '\r\n'))}`;
 }

@@ -3,6 +3,7 @@
  * Zustand der App und alle Änderungen daran. Jede Änderung wird sofort gespeichert.
  * Kennt weder Oberfläche noch IndexedDB direkt, damit Tests sie mit einem Speicher im Arbeitsspeicher prüfen können.
  */
+import { abgeschnitten } from './altdatei.js';
 import { anteileAllerBuchungen, ausgabenSumme, ausgleichBerechnen, RechenFehler, saldenBerechnen, saldoZerlegen } from './berechnung.js';
 import { auswertungBerechnen } from './auswertung.js';
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
@@ -24,6 +25,9 @@ import { beschreibungVergleichbar, istKategorie, kategorie, kategorieAusWoertern
  * Status einer Reise für die Reisenübersicht (6a).
  * @typedef {'laeuft' | 'ausgeglichen' | 'abgeschlossen'} ReiseStatus
  */
+
+/** Suchwort, das nur ein Betrag sein kann: Ziffern mit Komma oder Punkt, auch mitten im Tippen („12,“). */
+const BETRAG_GESUCHT = /^\d+([.,]\d+)*[.,]\d*$/;
 
 /**
  * Was eine Sicherung beim Übernehmen ändert: neue Einträge, neuere Fassungen und Einträge, die schon gleich oder neuer da sind.
@@ -653,20 +657,51 @@ export class Kasse {
   /**
    * Buchungen der Reise, die zu allen Wörtern des Suchbegriffs passen, in der Reihenfolge der Liste (6c).
    * Gesucht wird in Beschreibung, Betrag, Währung, Personen und Kategorie; Groß- und Kleinschreibung und Umlaute
-   * zählen nicht, wie bei den Kategorien. Ein leerer Begriff liefert alle.
+   * zählen nicht, wie bei den Kategorien. Ein Betrag mit Komma oder Punkt zählt als Ganzes. Besteht der Begriff nur aus
+   * Zeichen, die sonst nicht zählen („!!“, Emoji), wird er wörtlich gesucht. Ein leerer Begriff liefert alle.
    * @param {string} reiseId
    * @param {string} begriff
    * @returns {Buchung[]}
    */
   buchungenSuchen(reiseId, begriff) {
     const reise = this.reise(reiseId);
-    const gesucht = beschreibungVergleichbar(begriff).split(' ').filter((w) => w !== '');
     const alle = this.buchungenDerReise(reiseId);
-    if (gesucht.length === 0) return alle;
+    const woertlich = begriff.trim().toLocaleLowerCase('de');
+    if (woertlich === '') return alle;
+    // „12,50€“ ist Betrag und Zeichen, deshalb trennt ein Währungszeichen.
+    const teile = woertlich.replace(/\p{Sc}/gu, ' ').split(/\s+/).filter((t) => t !== '');
+    const betraege = teile.filter((t) => BETRAG_GESUCHT.test(t));
+    const woerter = teile.filter((t) => !BETRAG_GESUCHT.test(t)).flatMap((t) => beschreibungVergleichbar(t).split(' ')).filter((w) => w !== '');
     return alle.filter((b) => {
-      const text = beschreibungVergleichbar(this.suchtext(b, reise));
-      return gesucht.every((w) => text.includes(w));
+      const text = this.suchtext(b, reise);
+      if (betraege.length + woerter.length === 0) return text.toLocaleLowerCase('de').includes(woertlich);
+      const vergleichbar = beschreibungVergleichbar(text);
+      return woerter.every((w) => vergleichbar.includes(w)) && betraege.every((t) => this.betragPasst(b, reise, t));
     });
+  }
+
+  /**
+   * Ob ein gesuchter Betrag („12,50“, „12.50“, „1.250,5“) vorne in einem Betrag der Buchung steht oder wörtlich in der Beschreibung.
+   * @private
+   * @param {Buchung} b
+   * @param {Reise} reise
+   * @param {string} gesucht
+   */
+  betragPasst(b, reise, gesucht) {
+    const formen = [gesucht, gesucht.includes(',') ? gesucht : gesucht.replace(/\.(?=\d*$)/, ',')];
+    return b.beschreibung.includes(gesucht) || this.suchBetraege(b, reise).some((betrag) => formen.some((f) => betrag.startsWith(f)));
+  }
+
+  /**
+   * Beträge der Buchung in ihrer Währung und in der Basiswährung, mit und ohne Tausenderpunkte.
+   * @private
+   * @param {Buchung} b
+   * @param {Reise} reise
+   */
+  suchBetraege(b, reise) {
+    const texte = [betragAnzeigen(b.betrag, b.waehrung)];
+    if (b.waehrung !== reise.basiswaehrung) texte.push(betragAnzeigen(b.betragBasis, reise.basiswaehrung));
+    return texte.flatMap((text) => [text, text.replace(/\./g, '')]);
   }
 
   /**
@@ -676,17 +711,11 @@ export class Kasse {
    * @param {Reise} reise
    */
   suchtext(b, reise) {
-    /** @param {number} betrag @param {string} code */
-    const betraege = (betrag, code) => {
-      const text = betragAnzeigen(betrag, code);
-      return [text, text.replace(/\./g, '')];
-    };
     return [
       b.beschreibung,
       b.art === 'zahlung' ? 'Zahlung' : kategorie(b.kategorie).name,
       b.waehrung,
-      ...betraege(b.betrag, b.waehrung),
-      ...(b.waehrung === reise.basiswaehrung ? [] : betraege(b.betragBasis, reise.basiswaehrung)),
+      ...this.suchBetraege(b, reise),
       ...[b.bezahltVon, ...b.fuerPersonen].map((id) => this.personen.get(id)?.name ?? ''),
     ].join(' ');
   }
@@ -1066,7 +1095,7 @@ export class Kasse {
     for (const name of datei.personen) {
       const id = zuordnung.personen.get(name);
       if (!id) {
-        const kurz = name.length > 40 ? `${name.slice(0, 39)}…` : name;
+        const kurz = name.length > 40 ? `${abgeschnitten(name, 39)}…` : name;
         const person = neuerEintrag({ name: kurz }, this.umgebung, this.geraetId);
         neuePersonen.push(person);
         personen.set(name, person);

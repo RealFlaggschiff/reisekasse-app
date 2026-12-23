@@ -57,6 +57,23 @@ describe('Datei der alten App prüfen', () => {
     assert.deepEqual(d.waehrungen, [{ name: '€', kurs: '1.25' }]);
   });
 
+  test('fehlt der Kurs einer Basiswährung, die nicht der Euro ist, wird nicht 1:1 gerechnet (R3)', () => {
+    const d = altdateiPruefen(datei({ basis: 'Fr', waehrungen: [{ name: '€', wert: '1.0' }], buchungen: [buchung({ waehrung: 'Fr', text: 'gut' }), buchung({})] }));
+    assert.deepEqual(d.buchungen.map((b) => b.beschreibung), ['gut']);
+    assert.deepEqual(d.uebersprungen, [{ beschreibung: 'Fähre', grund: 'Kurs von „€“ zu „Fr“ fehlt oder ist ungültig' }]);
+  });
+
+  test('fehlt nur der Kurs des Euro als Basiswährung, ist er 1', () => {
+    const d = altdateiPruefen(datei({ waehrungen: [{ name: 'Kronen', wert: '11.25' }], buchungen: [buchung({ waehrung: 'Kronen' })] }));
+    assert.deepEqual(d.waehrungen, [{ name: 'Kronen', kurs: '11.25' }]);
+  });
+
+  test('Kurs mit sehr vielen Stellen wird auf zwölf gültige gerundet, nicht verworfen', () => {
+    const d = altdateiPruefen(datei({ waehrungen: [{ name: '€', wert: '1.0' }, { name: 'Dollar', wert: '0.8928571428571429' }], buchungen: [buchung({ waehrung: 'Dollar' })] }));
+    assert.deepEqual(d.waehrungen, [{ name: 'Dollar', kurs: '0.892857142857' }]);
+    assert.deepEqual(d.uebersprungen, []);
+  });
+
   const zeitpunkte = [
     ['Jan 1, 2024 12:00:00 AM', '2024-01-01', '00:00'],
     ['Dec 31, 2023 12:59:59 PM', '2023-12-31', '12:59'],
@@ -118,6 +135,11 @@ describe('Datei der alten App prüfen', () => {
     assert.deepEqual(d.buchungen.slice(1).map((b) => b.beschreibung), ['zwei Wörter', '']);
   });
 
+  test('beim Kürzen bleibt ein Emoji ganz oder fällt weg', () => {
+    assert.equal(eine({ text: `${'a'.repeat(98)}🍕🍕` }).buchungen[0]?.beschreibung, `${'a'.repeat(98)}…`);
+    assert.equal(eine({ text: `${'a'.repeat(97)}🍕🍕` }).buchungen[0]?.beschreibung, `${'a'.repeat(97)}🍕…`);
+  });
+
   const abgelehnt = [
     { name: 'keine Personen', felder: { personen: [] }, meldung: /keine Personen/ },
     { name: 'Name leer', felder: { personen: ['Mia', ' '] }, meldung: /ohne Namen/ },
@@ -138,6 +160,8 @@ describe('Vorschläge für den Import', () => {
     ['Baht', 'THB'], ['฿', 'THB'], ['thb', 'THB'], ['Forint', 'HUF'], ['Norwegische Krone', 'NOK'],
     // Mehrdeutig oder unbekannt: lieber fragen als raten.
     ['Krone', ''], ['Qx', ''], ['', ''], ['DEM', ''], ['Kuna', 'HRK'], ['HRK', 'HRK'], ['Lew', 'BGN'], ['constructor', ''],
+    // Steckt nur mitten in einem Namen oder Land (Barbados, Nordmazedonien, Mongolei).
+    ['Bar', ''], ['DM', ''], ['Lei', ''], ['Mark', ''],
   ];
   for (const [name, code] of waehrungen) {
     test(`Währung „${name}“ → ${code || 'nachfragen'}`, () => assert.equal(waehrungVorschlagen(name ?? ''), code));
@@ -146,6 +170,7 @@ describe('Vorschläge für den Import', () => {
   const namen = [
     ['Trip_Norwegen.xml', 'Norwegen'], ['Trip_Bella_Italia.xml', 'Bella Italia'], ['Trip_Norwegen (1).xml', 'Norwegen'],
     ['trip_rom.XML', 'rom'], ['Meine Reise.xml', 'Meine Reise'], ['Trip_.xml', ''], [`Trip_${'x'.repeat(80)}.xml`, 'x'.repeat(60)],
+    [`Trip_${'x'.repeat(59)}🍕.xml`, 'x'.repeat(59)],
   ];
   for (const [dateiname, erwartet] of namen) {
     test(`Reisename aus „${dateiname?.slice(0, 30)}“`, () => assert.equal(reiseNameVorschlagen(dateiname ?? ''), erwartet));

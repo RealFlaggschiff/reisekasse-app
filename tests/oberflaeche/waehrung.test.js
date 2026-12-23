@@ -210,6 +210,24 @@ test('Währung suchen: klappt unter dem Betrag auf, findet nach Land, markiert, 
   await seite.warteAufElement('#ausgaben');
 });
 
+test('dieselbe Währung noch einmal wählen lässt den eigenen Kurs stehen', async () => {
+  const { seite } = edge;
+  await seite.tippe('#neue-ausgabe');
+  await seite.warteAufElement('#waehrung');
+  await waehrungWaehlen(seite, '#waehrung', 'USD');
+  await seite.fuelle('#betrag', '12');
+  await seite.tippe('#kurs-aendern');
+  await seite.fuelle('#kurs', '2');
+  assert.equal(await seite.text('#umgerechnet'), '= 6,00 €');
+  await waehrungWaehlen(seite, '#waehrung', 'USD');
+  assert.equal(await seite.text('#umgerechnet'), '= 6,00 €');
+  assert.equal(await seite.werte('document.querySelector("#kurs").value'), '2');
+  await waehrungWaehlen(seite, '#waehrung', 'EUR');
+  assert.equal(await seite.werte('document.querySelector("#kurszeile").hidden'), true, 'eine andere Währung wirkt weiter');
+  await seite.tippe('.kopf .link');
+  await seite.warteAufElement('#ausgaben');
+});
+
 test('neue Reise: Basiswährung über die Suche wählen', async () => {
   const { seite } = edge;
   await seite.werte('location.hash = "reise-neu"');
