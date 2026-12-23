@@ -19,6 +19,21 @@ Schritt und am besten einem Bildschirmfoto notieren und auf den Firmenrechner mi
 
 Achtung iPhone: Wer das Symbol löscht, löscht alle Daten der App.
 
+## Nachtest vom 23.12.2026
+
+Nur das prüfen, was sich nach dem ersten Test geändert hat. Die App nicht neu installieren, sonst sind die Daten weg:
+nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn in den Einstellungen „Darstellung“ steht.
+
+Auf beiden Handys:
+
+- [ ] Nichts lässt sich seitlich schieben, die Leiste mit „Ausgaben“, „Saldo“ usw. bleibt beim Scrollen stehen.
+- [ ] Saldo → „Per Mail“: Die Mail hat einen Betreff, und jede Zeile steht für sich. Einmal „Kurz“, einmal „Mit allen Ausgaben“.
+- [ ] Mehrere krumme Beträge für dieselben Personen: Die Anteile weichen höchstens 1 Cent voneinander ab.
+- [ ] Saldo, Auswertung und Einstellungen: oben „‹ Reisen“ und der Name der Reise.
+- [ ] Neue Ausgabe → „EUR ▾“: Suchfeld mit Tastatur klappt auf, „Thailand“ findet THB, Antippen übernimmt.
+- [ ] Einstellungen → Darstellung: Hell, Dunkel und Automatisch wirken sofort und bleiben nach dem Neustart.
+- [ ] Auswertung: aufgeklappte Ausgaben stehen mittig, „Je Tag“ passt ohne Scrollen.
+
 ## Prüfliste
 
 Jeden Punkt auf beiden Handys abhaken.

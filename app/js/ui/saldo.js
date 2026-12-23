@@ -4,7 +4,7 @@
  */
 import { abrechnungsText } from '../abrechnung.js';
 import { betragAnzeigen } from '../geld.js';
-import { abschliessenBereich, abschlussKarte, ausfuehren } from './bausteine.js';
+import { abschliessenBereich, abschlussKarte, ausfuehren, reiseZeile } from './bausteine.js';
 import { h } from './dom.js';
 import { mailAdresse, teilen } from './teilen.js';
 
@@ -128,6 +128,7 @@ export function saldoAnsicht(kontext) {
   const inhalt = h(
     'div',
     { class: 'inhalt' },
+    reiseZeile(kontext, reise),
     h('h1', {}, 'Saldo'),
     reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
     h('p', { class: 'leise' }, 'Plus: bekommt Geld zurück. Minus: muss noch zahlen. Antippen zeigt, wie der Saldo zustande kommt.'),

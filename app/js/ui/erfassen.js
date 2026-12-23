@@ -4,12 +4,13 @@
  * Ziel: Betrag, Beschreibung, Speichern – alles andere ist sinnvoll vorbelegt (R9).
  */
 import { tagKurz } from '../datum.js';
-import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, kursAnzeigen, kursLesen, umrechnen, waehrungen } from '../geld.js';
+import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, kursAnzeigen, kursLesen, umrechnen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
 import { KATEGORIEN, kategorie, SONSTIGES } from '../kategorien.js';
 import { KursFehler } from '../kurse.js';
-import { abschlussKarte, ausfuehren } from './bausteine.js';
+import { abschlussKarte, ausfuehren, reiseZeile } from './bausteine.js';
 import { h } from './dom.js';
+import { waehrungsWahl } from './waehrungswahl.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
@@ -32,12 +33,12 @@ export function erfassenAnsicht(kontext, parameter) {
       vorhanden = kasse.buchung(parameter);
     } catch (f) {
       if (!(f instanceof KassenFehler)) throw f;
-      return h('div', { class: 'inhalt' }, h('h1', {}, 'Ausgabe'), h('p', { class: 'fehler' }, f.message));
+      return h('div', { class: 'inhalt' }, reiseZeile(kontext, reise), h('h1', {}, 'Ausgabe'), h('p', { class: 'fehler' }, f.message));
     }
   }
   // In einer abgeschlossenen Reise lässt sich eine Buchung nur ansehen (6a).
   const zu = Boolean(reise.abgeschlossen);
-  if (zu && !vorhanden) return h('div', { class: 'inhalt' }, h('h1', {}, 'Neue Ausgabe'), abschlussKarte(kontext, reise));
+  if (zu && !vorhanden) return h('div', { class: 'inhalt' }, reiseZeile(kontext, reise), h('h1', {}, 'Neue Ausgabe'), abschlussKarte(kontext, reise));
   const vorbelegung = kasse.vorbelegung(reise.id, kontext.jetzt());
   const art = vorhanden?.art ?? 'ausgabe';
   let bezahltVon = vorhanden?.bezahltVon ?? vorbelegung.bezahltVon;
@@ -56,27 +57,20 @@ export function erfassenAnsicht(kontext, parameter) {
     'aria-label': 'Betrag',
     oninput: () => vorschauZeichnen(),
   });
-  // Oben die Währungen der Reise, darunter alle anderen; eine davon kommt beim Speichern zur Reise dazu.
+  // Oben die Währungen der Reise, alle anderen über die Suche; eine davon kommt beim Speichern zur Reise dazu.
   const reiseWaehrungen = kasse.reiseWaehrungen(reise.id);
-  const reiseCodes = [code, ...reiseWaehrungen.map((w) => w.code)];
-  /** @param {{ code: string, name: string }} w */
-  const option = (w) => h('option', { value: w.code, selected: w.code === waehrung }, `${w.code} – ${w.name}`);
-  const alle = waehrungen();
-  const waehrungWahl = h(
-    'select',
-    { id: 'waehrung' },
-    h('optgroup', { label: 'Währungen der Reise' }, reiseCodes.map((c) => option(alle.find((w) => w.code === c) ?? { code: c, name: c }))),
-    h('optgroup', { label: 'Weitere Währungen' }, alle.filter((w) => !reiseCodes.includes(w.code)).map(option)),
-  );
-  waehrungWahl.setAttribute('aria-label', 'Währung');
-  // Sichtbar ist nur der Code; die unsichtbare Auswahl darüber öffnet die Liste mit den Namen.
-  const waehrungCode = h('span', { 'aria-hidden': 'true' }, waehrung);
-  const waehrungFeld = h('span', { class: 'fest waehrung-feld' }, waehrungCode, waehrungWahl);
-  waehrungWahl.addEventListener('change', () => {
-    waehrung = waehrungWahl.value;
-    waehrungCode.textContent = waehrung;
-    betrag.placeholder = betragAlsEingabe(0, waehrung);
-    kursLaden();
+  const waehrungFeld = waehrungsWahl({
+    id: 'waehrung',
+    gewaehlt: waehrung,
+    klasse: 'fest auswahl kurz',
+    name: 'Währung',
+    beschriftung: (gewaehlt) => gewaehlt,
+    derReise: [code, ...reiseWaehrungen.map((w) => w.code)],
+    beiWahl: (gewaehlt) => {
+      waehrung = gewaehlt;
+      betrag.placeholder = betragAlsEingabe(0, waehrung);
+      kursLaden();
+    },
   });
 
   // Kurs (R3): geholt, gespeichert mit der Ausgabe oder von Hand eingegeben.
@@ -433,7 +427,8 @@ export function erfassenAnsicht(kontext, parameter) {
     h(
       'fieldset',
       { class: 'bereich', disabled: zu },
-      h('div', { class: 'zeile' }, betrag, waehrungFeld),
+      h('div', { class: 'zeile' }, betrag, waehrungFeld.knopf),
+      waehrungFeld.bereich,
       kursZeile,
       umgerechnet,
       vorschau,

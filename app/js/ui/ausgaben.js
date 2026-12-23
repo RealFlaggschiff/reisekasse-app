@@ -5,7 +5,7 @@
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { kategorie } from '../kategorien.js';
-import { abschlussKarte } from './bausteine.js';
+import { abschlussKarte, markiert } from './bausteine.js';
 import { h } from './dom.js';
 
 /**
@@ -171,23 +171,6 @@ export function ausgabenAnsicht(kontext) {
   if (reise.abgeschlossen) return inhalt;
   const fuss = h('button', { type: 'button', class: 'haupt', id: 'neue-ausgabe', onclick: () => kontext.gehe('neu') }, '+ Ausgabe');
   return { inhalt, fuss };
-}
-
-/**
- * Text mit markierten Suchwörtern. Markiert wird, was wörtlich vorkommt (ohne Groß- und Kleinschreibung);
- * Treffer über Umlaute („kase“ für „Käse“) zählen trotzdem, sind aber nicht markiert.
- * @param {string} text
- * @param {string[]} woerter
- * @returns {(string | HTMLElement)[]}
- */
-function markiert(text, woerter) {
-  const muster = woerter.filter((w) => w !== '').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  if (muster.length === 0) return [text];
-  // Mit einer Gruppe im Muster stehen die Treffer an den ungeraden Stellen.
-  return text
-    .split(new RegExp(`(${muster.join('|')})`, 'gi'))
-    .map((teil, i) => (i % 2 === 1 ? h('mark', {}, teil) : teil))
-    .filter((teil) => teil !== '');
 }
 
 /**

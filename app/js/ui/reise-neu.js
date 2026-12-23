@@ -2,10 +2,11 @@
 /**
  * Ansicht „Neue Reise“: Name, Basiswährung und Personen. Beim ersten Start die einzige Ansicht.
  */
-import { waehrungen } from '../geld.js';
-import { ausfuehren, waehrungsAuswahl } from './bausteine.js';
+import { waehrungsName } from '../geld.js';
+import { ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
 import { sicherungsBereich } from './sicherung.js';
+import { waehrungsWahl } from './waehrungswahl.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
@@ -23,7 +24,11 @@ export function reiseNeuAnsicht(kontext) {
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
   const name = h('input', { id: 'reise-name', type: 'text', autocomplete: 'off', enterKeyHint: 'next', placeholder: 'Thailand 2027' });
-  const waehrung = waehrungsAuswahl('reise-waehrung', vorlage?.basiswaehrung ?? 'EUR', waehrungen());
+  const waehrung = waehrungsWahl({
+    id: 'reise-waehrung',
+    gewaehlt: vorlage?.basiswaehrung ?? 'EUR',
+    beschriftung: (code) => `${code} – ${waehrungsName(code)}`,
+  });
   const neuePerson = h('input', { id: 'person-name', type: 'text', autocomplete: 'off', enterKeyHint: 'done', placeholder: 'Anna' });
   const gewaehlteListe = h('div', { class: 'chips', id: 'personen-auswahl' });
   const fruehereListe = h('div', { class: 'chips', id: 'fruehere-personen' });
@@ -94,7 +99,7 @@ export function reiseNeuAnsicht(kontext) {
         e.preventDefault();
         if (neuePerson.value.trim() !== '') personAufnehmen();
         void ausfuehren(fehler, async () => {
-          await kasse.reiseAnlegen({ name: name.value, basiswaehrung: waehrung.value, personen: auswahl });
+          await kasse.reiseAnlegen({ name: name.value, basiswaehrung: waehrung.knopf.value, personen: auswahl });
           kontext.melde(`Reise „${name.value.trim()}“ angelegt.`);
           kontext.gehe('ausgaben');
         });
@@ -105,7 +110,8 @@ export function reiseNeuAnsicht(kontext) {
     h('label', { for: 'reise-name' }, 'Name der Reise'),
     name,
     h('label', { for: 'reise-waehrung' }, 'Basiswährung (darin wird abgerechnet)'),
-    waehrung,
+    waehrung.knopf,
+    waehrung.bereich,
     h('label', { for: 'person-name' }, 'Wer reist mit?'),
     h(
       'div',

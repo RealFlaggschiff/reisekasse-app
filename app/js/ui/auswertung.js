@@ -6,6 +6,7 @@
 import { heute, tagAnzeigen, tagKurz } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { kategorie } from '../kategorien.js';
+import { reiseZeile } from './bausteine.js';
 import { h } from './dom.js';
 
 /**
@@ -24,6 +25,7 @@ export function auswertungAnsicht(kontext) {
     return h(
       'div',
       { class: 'inhalt' },
+      reiseZeile(kontext, reise),
       h('h1', {}, 'Auswertung'),
       h('p', { class: 'leise leer', id: 'auswertung-leer' }, 'Noch keine Ausgaben. Sobald welche erfasst sind, steht hier, wofür wie viel ausgegeben wurde.'),
     );
@@ -118,9 +120,11 @@ export function auswertungAnsicht(kontext) {
   const hoechster = Math.max(...a.tage.map((t) => t.summe), 1);
   const ersterTag = a.tage[0];
   const letzterTag = a.tage[a.tage.length - 1];
+  // Alle Säulen passen ohne Scrollen nebeneinander; bei vielen Tagen werden die Lücken schmaler (4j, Variante A).
+  const dichte = a.tage.length > 90 ? ' lueckenlos' : a.tage.length > 31 ? ' eng' : '';
   const tage = h(
     'div',
-    { class: 'tage', id: 'auswertung-tage' },
+    { class: `tage${dichte}`, id: 'auswertung-tage' },
     a.tage.map((t) =>
       mitMass(
         h('span', {
@@ -144,6 +148,7 @@ export function auswertungAnsicht(kontext) {
   return h(
     'div',
     { class: 'inhalt' },
+    reiseZeile(kontext, reise),
     h('h1', {}, 'Auswertung'),
     kennzahlen,
     spanne,

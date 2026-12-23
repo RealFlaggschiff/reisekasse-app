@@ -1,7 +1,7 @@
 // @ts-check
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, nachkommastellen } from '../../app/js/geld.js';
+import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, nachkommastellen, waehrungen, waehrungenSuchen, waehrungsName } from '../../app/js/geld.js';
 
 describe('nachkommastellen', () => {
   for (const [code, stellen] of /** @type {const} */ ([['EUR', 2], ['USD', 2], ['JPY', 0], ['KWD', 3], ['THB', 2], ['CLP', 0]])) {
@@ -77,5 +77,46 @@ describe('betragAlsEingabe', () => {
       assert.equal(betragLesen(text, code), betrag);
     }
     assert.equal(betragAlsEingabe(6320, 'EUR'), '63,20');
+  });
+});
+
+describe('Währungen zur Auswahl (4j)', () => {
+  const codes = () => waehrungen().map((w) => w.code);
+
+  test('nur heute gültige, häufige zuerst, keine doppelt', () => {
+    const liste = codes();
+    assert.deepEqual(liste.slice(0, 4), ['EUR', 'USD', 'CHF', 'GBP']);
+    assert.equal(new Set(liste).size, liste.length);
+    assert.ok(liste.length > 140, `nur ${liste.length}`);
+    for (const code of ['THB', 'JPY', 'TRY', 'CZK', 'VND', 'SLE']) assert.ok(liste.includes(code), code);
+    for (const code of ['DEM', 'ATS', 'HRK', 'BGN', 'ANG', 'ZWL', 'SLL', 'CUC', 'XDR', 'XSU', 'XAU', 'XXX']) assert.ok(!liste.includes(code), code);
+  });
+
+  test('der Name einer nicht mehr gültigen Währung bleibt bekannt, für alte Reisen', () => {
+    assert.equal(waehrungsName('HRK'), 'Kroatischer Kuna');
+  });
+
+  const suchen = [
+    { begriff: 'thb', erster: 'THB' },
+    { begriff: 'baht', erster: 'THB' },
+    { begriff: 'Thailand', erster: 'THB' },
+    { begriff: 'Türkei', erster: 'TRY' },
+    { begriff: 'tuerkei', erster: 'TRY' },
+    { begriff: '  tschech ', erster: 'CZK' },
+    { begriff: 'dollar austral', erster: 'AUD' },
+    { begriff: 'Schweiz', erster: 'CHF' },
+  ];
+  for (const { begriff, erster } of suchen) {
+    test(`„${begriff}“ findet ${erster}`, () => assert.equal(waehrungenSuchen(begriff)[0]?.code, erster));
+  }
+
+  test('ohne Treffer leer; ohne Suchwort oder nur mit Zeichen auch', () => {
+    for (const begriff of ['xyzabc', '', '   ', '!?']) assert.deepEqual(waehrungenSuchen(begriff), [], begriff);
+  });
+
+  test('Kürzel vor Wortanfang vor Treffern mitten im Wort', () => {
+    const liste = waehrungenSuchen('ba').map((w) => w.code);
+    assert.equal(liste[0], 'BAM');
+    assert.ok(liste.indexOf('THB') < liste.indexOf('CUP'), 'Baht vor Kuba');
   });
 });

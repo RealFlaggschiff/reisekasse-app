@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { starteEdge } from './edge.js';
 import { setTimeout as pause } from 'node:timers/promises';
-import { reiseAnlegen } from './hilfen.js';
+import { reiseAnlegen, waehrungWaehlen } from './hilfen.js';
 import { starteServer } from '../../werkzeuge/server.js';
 
 /** @type {Awaited<ReturnType<typeof starteEdge>>} */
@@ -38,7 +38,7 @@ test('Fremdwährung: Kurs wird geholt, angezeigt und umgerechnet gespeichert', a
   await seite.warteAufElement('#waehrung');
   assert.equal(await seite.werte('document.querySelector("#waehrung").value'), 'EUR');
   assert.equal(await seite.werte('document.querySelector("#kurszeile").hidden'), true, 'in der Basiswährung keine Kurszeile');
-  await seite.waehle('#waehrung', 'THB');
+  await waehrungWaehlen(seite, '#waehrung', 'THB');
   await seite.warte('document.querySelector("#kurs-info")?.innerText.includes("36,608")');
   assert.match(await seite.text('#kurs-info'), /^1 EUR = 36,608 THB · EZB, \d{2}\.\d{2}\.\d{4}$/);
   assert.match(seite.kursAnfragen[0] ?? '', /^https:\/\/api\.frankfurter\.dev\/v2\/rate\/EUR\/THB\?date=\d{4}-\d{2}-\d{2}&providers=ecb$/);
@@ -74,7 +74,7 @@ test('Kursdienst gestört: verständliche Meldung, ohne Kurs kein Speichern', as
   const { seite } = edge;
   await seite.tippe('#neue-ausgabe');
   await seite.warteAufElement('#waehrung');
-  await seite.waehle('#waehrung', 'USD');
+  await waehrungWaehlen(seite, '#waehrung', 'USD');
   await seite.warteAufElement('#kurs');
   assert.match(await seite.text('#kurs-info'), /Störung/);
   await seite.fuelle('#betrag', '10');
@@ -109,8 +109,8 @@ test('bearbeiten: neues Datum oder kurzer Währungswechsel behalten den gespeich
   await seite.warteAufText('h1', 'Ausgabe bearbeiten');
   assert.equal(await seite.text('#kurs-info'), '1 EUR = 40 THB · mit der Ausgabe gespeichert');
   await seite.werte('(() => { const d = document.querySelector("#datum"); d.value = "2026-11-02"; d.dispatchEvent(new Event("change", { bubbles: true })); })()');
-  await seite.waehle('#waehrung', 'USD');
-  await seite.waehle('#waehrung', 'THB');
+  await waehrungWaehlen(seite, '#waehrung', 'USD');
+  await waehrungWaehlen(seite, '#waehrung', 'THB');
   assert.equal(await seite.text('#kurs-info'), '1 EUR = 40 THB · mit der Ausgabe gespeichert');
   assert.equal(await seite.text('#umgerechnet'), '= 10,00 €');
   assert.equal(seite.kursAnfragen.filter((u) => u.includes('/EUR/THB')).length, seite.kursAnfragen.slice(0, anfragen).filter((u) => u.includes('/EUR/THB')).length, 'kein neuer THB-Abruf');
@@ -127,7 +127,7 @@ test('Speichern während der Kurs noch geholt wird: gesperrt, und mehrfaches Tip
   const vorher = (await seite.werte(ZEILEN)).length;
   await seite.tippe('#neue-ausgabe');
   await seite.warteAufElement('#waehrung');
-  await seite.waehle('#waehrung', 'CHF');
+  await waehrungWaehlen(seite, '#waehrung', 'CHF');
   await seite.fuelle('#betrag', '9');
   await seite.fuelle('#beschreibung', 'Fondue');
   await seite.werte('(() => { const k = document.querySelector("#speichern"); k.click(); k.click(); k.click(); })()');
@@ -145,7 +145,7 @@ test('Einstellungen: Währungen der Reise; benutzte lassen sich nicht entfernen,
   await seite.tippe('nav.leiste button:last-child');
   await seite.warteAufText('h1', 'Einstellungen');
   assert.deepEqual(await seite.texte('#reise-waehrungen .waehrung-code'), ['THB', 'USD', 'CHF']);
-  await seite.waehle('#waehrung-neu', 'JPY');
+  await waehrungWaehlen(seite, '#waehrung-neu', 'JPY');
   await seite.warte('document.querySelectorAll("#reise-waehrungen li").length === 4');
   await seite.tippe('[aria-label="THB entfernen"]');
   assert.match(await seite.text('.fehler'), /kommt in Ausgaben vor/);
@@ -162,9 +162,11 @@ test('fester Kurs der Reise gilt beim Erfassen, ohne Abruf', async () => {
   const anfragen = seite.kursAnfragen.length;
   await seite.tippe('#neue-ausgabe');
   await seite.warteAufElement('#waehrung');
-  assert.equal(await seite.werte('document.querySelector("#waehrung optgroup").label'), 'Währungen der Reise');
-  assert.deepEqual(await seite.werte('[...document.querySelectorAll("#waehrung optgroup:first-child option")].map((o) => o.value)'), ['EUR', 'THB', 'USD', 'CHF']);
-  await seite.waehle('#waehrung', 'USD');
+  await seite.tippe('#waehrung');
+  assert.equal(await seite.text('#waehrung-suche .leise'), 'Währungen der Reise');
+  assert.deepEqual(await seite.werte('[...document.querySelectorAll("#waehrung-suche button")].slice(0, 4).map((k) => k.dataset.code)'), ['EUR', 'THB', 'USD', 'CHF']);
+  await seite.tippe('#waehrung');
+  await waehrungWaehlen(seite, '#waehrung', 'USD');
   await seite.warteAufText('#kurs-info', '1 EUR = 1,2 USD · fester Kurs der Reise');
   await seite.fuelle('#betrag', '12');
   assert.equal(await seite.text('#umgerechnet'), '= 10,00 €');
@@ -174,4 +176,49 @@ test('fester Kurs der Reise gilt beim Erfassen, ohne Abruf', async () => {
   assert.equal((await seite.werte(ZEILEN))[0], '🚕 Taxi Anna · für alle 12,00 $ 10,00 €');
   assert.equal(seite.kursAnfragen.length, anfragen, 'kein Abruf für USD');
   assert.deepEqual(seite.konsolenfehler.filter((f) => !/status of 503/.test(f)), []);
+});
+
+test('Währung suchen: klappt unter dem Betrag auf, findet nach Land, markiert, Enter nimmt den ersten Treffer', async () => {
+  const { seite } = edge;
+  const offen = () => seite.werte('!document.querySelector("#waehrung-suche").hidden');
+  await seite.tippe('#neue-ausgabe');
+  await seite.warteAufElement('#waehrung');
+  await seite.fuelle('#betrag', '12');
+  assert.equal(await offen(), false);
+  await seite.tippe('#waehrung');
+  assert.equal(await offen(), true);
+  assert.equal(await seite.werte('document.activeElement.id'), 'waehrung-begriff');
+  assert.equal(await seite.werte('document.querySelector("#waehrung").getAttribute("aria-expanded")'), 'true');
+
+  await seite.fuelle('#waehrung-begriff', 'Thailand');
+  assert.deepEqual(await seite.werte('[...document.querySelectorAll("#waehrung-suche button")].map((k) => k.dataset.code)'), ['THB']);
+  await seite.fuelle('#waehrung-begriff', 'baht');
+  assert.equal(await seite.text('#waehrung-suche mark'), 'Baht');
+  await seite.fuelle('#waehrung-begriff', 'xyz');
+  assert.match(await seite.text('#waehrung-suche'), /Keine Währung gefunden/);
+  const enter = '(() => { document.querySelector("#waehrung-begriff").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); })()';
+  await seite.werte(enter);
+  assert.equal(await offen(), true, 'ohne Treffer bleibt die Suche offen');
+
+  await seite.fuelle('#waehrung-begriff', 'thb');
+  await seite.werte(enter);
+  assert.equal(await offen(), false);
+  assert.equal(await seite.werte('document.querySelector("#waehrung").value'), 'THB');
+  assert.equal(await seite.werte('document.querySelector("#betrag").value'), '12', 'der Betrag bleibt stehen');
+  assert.equal(await seite.text('h1'), 'Neue Ausgabe', 'Enter speichert nicht');
+  await seite.tippe('.kopf .link');
+  await seite.warteAufElement('#ausgaben');
+});
+
+test('neue Reise: Basiswährung über die Suche wählen', async () => {
+  const { seite } = edge;
+  await seite.werte('location.hash = "reise-neu"');
+  await seite.warteAufText('h1', 'Neue Reise');
+  await waehrungWaehlen(seite, '#reise-waehrung', 'CZK');
+  assert.equal(await seite.text('#reise-waehrung'), 'CZK – Tschechische Krone');
+  await seite.fuelle('#reise-name', 'Prag');
+  await seite.fuelle('#person-name', 'Anna');
+  await seite.tippe('#reise-anlegen');
+  await seite.warteAufElement('#neue-ausgabe');
+  assert.match(await seite.text('#gesamt'), /CZK$/);
 });

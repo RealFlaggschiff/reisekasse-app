@@ -81,3 +81,40 @@ test('aufgeklappte Ausgaben einer Kategorie stehen mittig in ihrer Zeile', async
   assert.ok(Math.abs(abstand.oben - abstand.unten) <= 2, `oben ${abstand.oben}, unten ${abstand.unten}`);
   assert.deepEqual(seite.konsolenfehler, []);
 });
+
+test('jede Seite einer Reise hat oben „‹ Reisen“ und den Namen der Reise', async () => {
+  const { seite } = edge;
+  for (const ansicht of ['saldo', 'auswertung', 'einstellungen']) {
+    await seite.werte(`location.hash = '${ansicht}'`);
+    await seite.warteAufElement(`nav.leiste button[aria-current="page"]:nth-child(${{ saldo: 2, auswertung: 3, einstellungen: 4 }[ansicht]})`);
+    assert.equal(await seite.text('.reise-zeile .reise-hier'), 'Testreise', ansicht);
+    await seite.tippe('#zu-reisen');
+    await seite.warteAufElement('#reisen-liste');
+  }
+  await seite.werte("location.hash = 'saldo'");
+  await seite.tippe('#salden button');
+  await seite.warteAufElement('#zu-saldo');
+  assert.equal(await seite.text('.reise-zeile .reise-hier'), 'Testreise');
+});
+
+test('„Je Tag“ passt auch bei sehr langen Reisen ohne Scrollen in die Breite', async () => {
+  const { seite } = edge;
+  await seite.werte(`(async () => {
+    const { datenbankOeffnen } = await import('./js/datenbank.js');
+    const { kasseLaden } = await import('./js/kasse.js');
+    const kasse = await kasseLaden(await datenbankOeffnen(), { jetzt: () => new Date(), neueId: () => crypto.randomUUID() });
+    const reise = kasse.aktiveReise();
+    const [anna] = reise.personenIds;
+    await kasse.buchungSpeichern({ art: 'ausgabe', reiseId: reise.id, beschreibung: 'Flug', betrag: 9000, bezahltVon: anna, fuerPersonen: [anna], datum: '2025-12-01' });
+  })()`);
+  await seite.neuLaden();
+  await seite.sende('Emulation.setDeviceMetricsOverride', { width: 320, height: HOEHE, deviceScaleFactor: 2, mobile: true });
+  await seite.werte("location.hash = 'auswertung'");
+  await seite.warteAufElement('#auswertung-tage');
+  const tage = await seite.werte(`(() => { const t = document.querySelector('#auswertung-tage'); return { anzahl: t.children.length, inhalt: t.scrollWidth, platz: t.clientWidth, letzte: t.lastElementChild.getBoundingClientRect().right - t.getBoundingClientRect().right }; })()`);
+  assert.ok(tage.anzahl > 365, `${tage.anzahl} Säulen`);
+  const leererTag = await seite.werte(`document.querySelector('.tage').getBoundingClientRect().bottom - document.querySelector('.saeule.leer').getBoundingClientRect().bottom`);
+  assert.ok(Math.abs(leererTag) <= 0.5, `leere Tage stehen ${leererTag} Pixel über dem Boden`);
+  assert.ok(tage.inhalt <= tage.platz && tage.letzte <= 0.5, JSON.stringify(tage));
+  assert.deepEqual(seite.konsolenfehler, []);
+});

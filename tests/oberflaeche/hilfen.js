@@ -33,6 +33,18 @@ export async function chipTippen(seite, bereich, text) {
 }
 
 /**
+ * Wählt eine Währung über Suchfeld und Treffer.
+ * @param {import('./edge.js').Seite} seite
+ * @param {string} feld Selektor des Knopfs, z. B. `#waehrung`.
+ * @param {string} code
+ */
+export async function waehrungWaehlen(seite, feld, code) {
+  await seite.tippe(feld);
+  await seite.fuelle(`${feld}-suche input`, code);
+  await seite.tippe(`${feld}-suche button[data-code="${code}"]`);
+}
+
+/**
  * Namen der gedrückten Auswahlknöpfe in einem Bereich; wartet, bis der Bereich gezeichnet ist.
  * @param {import('./edge.js').Seite} seite
  * @param {string} bereich

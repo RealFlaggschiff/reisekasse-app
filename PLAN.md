@@ -6,10 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4k); Stufen 5 und 6 sind fertig
-- Nächster Schritt: 4j, zuerst Aussehen anhand von Bildern entscheiden
+- Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4j erledigt, 4k beim Nutzer); Stufen 5 und 6 sind fertig
+- Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md` (4k)
 - Danach: Stufe 7 (CSV-Import), braucht eine Export-Datei des Nutzers
-- Letzter grüner Stand: 23.12.2026, 393 Tests ohne Oberfläche; alle Oberflächentests zuletzt am 21.12.2026, seitdem nur die betroffenen
+- Letzter grüner Stand: 23.12.2026, 405 Tests ohne Oberfläche und alle 60 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -277,12 +277,19 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     und alle Geräte rechnen gleich. Ändern oder Löschen kann die Restcents späterer Ausgaben verschieben.
   - *Festgelegt (23.12.2026):* Gemessen wird die Abweichung vom genauen Anteil, nicht die Zahl der Restcents.
     Grund: Wer später dazukommt, muss nichts nachholen.
-- ⬜ 4j Bedienung verbessern
+- ✅ 4j Bedienung verbessern
   - „‹ Reisen“ auf allen Seiten einer Reise
   - Umschalter „Automatisch“, „Hell“, „Dunkel“ in den Einstellungen
   - Währungen suchen, nur noch heute gültige zur Auswahl
   - „Je Tag“ in der Auswertung ohne Scrollen, auch bei langen Reisen
-  - *Zu entscheiden:* Aussehen anhand von Bildern
+  - *Entschieden (23.12.2026):* „‹ Reisen“ in einer Zeile mit dem Namen der Reise (Variante B); auf „Saldo von …“ steht dort „‹ Saldo“
+  - *Entschieden (23.12.2026):* Die Währungssuche klappt unter dem Betrag auf (Variante B), genauso in „Neue Reise“ und den Einstellungen
+  - *Entschieden (23.12.2026):* „Je Tag“ zeigt immer alle Tage, die Säulen werden schmaler (Variante A)
+  - *Festgelegt (23.12.2026):* Zur Auswahl stehen rund 150 heute gültige Währungen aus einer festen Liste in `geld.js`. Alte wie der Lew
+    bleiben in vorhandenen Reisen gültig, lassen sich aber nicht neu wählen.
+  - *Festgelegt (23.12.2026):* Gesucht wird in Land, Name und Kürzel; ohne Suchwort stehen die Währungen der Reise und vier häufige da.
+  - *Festgelegt (23.12.2026):* Hell oder dunkel gilt je Gerät und liegt im `localStorage`, nicht in der Sicherung.
+    Grund: Nur so steht die Farbe schon beim Start fest und nichts blitzt auf.
 - ⬜ 4k Nachtest auf den Handys
   - Neu hochladen und nur 4h bis 4j prüfen
 

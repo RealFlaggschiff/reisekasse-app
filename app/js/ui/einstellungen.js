@@ -2,11 +2,13 @@
 /**
  * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen und Personen, ihr Abschluss, „Ich bin …“ und die Sicherung aller Reisen. Alle Reisen stehen in der Reisenübersicht.
  */
-import { GeldFehler, kursAnzeigen, kursLesen, waehrungen } from '../geld.js';
+import { GeldFehler, kursAnzeigen, kursLesen, waehrungsName } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
-import { abschliessenBereich, abschlussKarte, ausfuehren, waehrungsAuswahl } from './bausteine.js';
+import { abschliessenBereich, abschlussKarte, ausfuehren, reiseZeile } from './bausteine.js';
+import { darstellungsBereich } from './darstellung.js';
 import { h } from './dom.js';
 import { sicherungsBereich } from './sicherung.js';
+import { waehrungsWahl } from './waehrungswahl.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
@@ -33,12 +35,15 @@ export function einstellungenAnsicht(kontext) {
     autocomplete: 'off',
     onchange: () => aendern(() => kasse.reiseAendern(reise.id, { name: name.value })),
   });
-  const waehrung = waehrungsAuswahl('reise-waehrung', reise.basiswaehrung, waehrungen());
-  waehrung.disabled = hatBuchungen;
-  waehrung.addEventListener('change', () => aendern(() => kasse.reiseAendern(reise.id, { basiswaehrung: waehrung.value })));
+  const waehrung = waehrungsWahl({
+    id: 'reise-waehrung',
+    gewaehlt: reise.basiswaehrung,
+    beschriftung: (code) => `${code} – ${waehrungsName(code)}`,
+    beiWahl: (code) => void aendern(() => kasse.reiseAendern(reise.id, { basiswaehrung: code })),
+  });
+  waehrung.knopf.disabled = hatBuchungen;
 
   const reiseWaehrungen = kasse.reiseWaehrungen(reise.id);
-  const alleWaehrungen = waehrungen();
   const waehrungsListe = h(
     'ul',
     { class: 'liste', id: 'reise-waehrungen' },
@@ -70,7 +75,7 @@ export function einstellungenAnsicht(kontext) {
           'span',
           { class: 'waehrung-name' },
           h('span', { class: 'waehrung-code' }, w.code),
-          h('span', { class: 'leise' }, alleWaehrungen.find((a) => a.code === w.code)?.name ?? ''),
+          h('span', { class: 'leise' }, waehrungsName(w.code)),
         ),
         h(
           'button',
@@ -81,18 +86,13 @@ export function einstellungenAnsicht(kontext) {
       );
     }),
   );
-  const neueWaehrung = h(
-    'select',
-    {
-      id: 'waehrung-neu',
-      'aria-label': 'Währung hinzufügen',
-      onchange: () => aendern(() => kasse.waehrungHinzufuegen(reise.id, neueWaehrung.value)),
-    },
-    h('option', { value: '', selected: true, disabled: true }, '+ Währung hinzufügen …'),
-    alleWaehrungen
-      .filter((a) => a.code !== reise.basiswaehrung && !reiseWaehrungen.some((w) => w.code === a.code))
-      .map((a) => h('option', { value: a.code }, `${a.code} – ${a.name}`)),
-  );
+  const neueWaehrung = waehrungsWahl({
+    id: 'waehrung-neu',
+    gewaehlt: '',
+    beschriftung: () => '+ Währung hinzufügen …',
+    ohne: [reise.basiswaehrung, ...reiseWaehrungen.map((w) => w.code)],
+    beiWahl: (code) => void aendern(() => kasse.waehrungHinzufuegen(reise.id, code)),
+  });
 
   const personen = kasse.personenDerReise(reise);
   const neuePerson = h('input', { id: 'person-name', type: 'text', autocomplete: 'off', placeholder: 'Name' });
@@ -114,6 +114,7 @@ export function einstellungenAnsicht(kontext) {
   return h(
     'div',
     { class: 'inhalt' },
+    reiseZeile(kontext, reise),
     h('h1', {}, 'Einstellungen'),
     fehler,
 
@@ -126,13 +127,14 @@ export function einstellungenAnsicht(kontext) {
       h('label', { for: 'reise-name' }, 'Name der Reise'),
       name,
       h('label', { for: 'reise-waehrung' }, 'Basiswährung'),
-      waehrung,
+      waehrung.knopf,
+      waehrung.bereich,
       hatBuchungen ? h('p', { class: 'leise' }, 'Lässt sich nur ändern, solange die Reise keine Ausgaben hat.') : null,
 
       h('h2', {}, 'Weitere Währungen'),
       h('p', { class: 'leise' }, 'Ohne festen Kurs gilt der Tageskurs zum Datum der Ausgabe. Ein fester Kurs passt z. B. für Bargeld, das einmal getauscht wurde.'),
       waehrungsListe,
-      h('div', { class: 'abstand' }, neueWaehrung),
+      h('div', { class: 'abstand' }, neueWaehrung.knopf, neueWaehrung.bereich),
 
       h('h2', {}, 'Personen'),
       h('p', { class: 'leise' }, 'Zum Umbenennen auf einen Namen tippen.'),
@@ -197,6 +199,9 @@ export function einstellungenAnsicht(kontext) {
     h('h2', {}, 'Ich bin'),
     ichBinAuswahl,
     h('p', { class: 'leise' }, 'Dann zeigt die Ausgabenliste deinen eigenen Saldo.'),
+
+    h('h2', {}, 'Darstellung'),
+    darstellungsBereich(),
 
     h('h2', {}, 'Sicherung'),
     sicherungsBereich(kontext, { speichern: true }),

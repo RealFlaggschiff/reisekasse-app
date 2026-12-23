@@ -27,16 +27,34 @@ export async function ausfuehren(fehlerfeld, aktion) {
 }
 
 /**
- * Auswahlliste der Währungen.
- * @param {string} id
- * @param {string} gewaehlt
- * @param {{ code: string, name: string }[]} liste
+ * Text mit markierten Suchwörtern. Markiert wird, was wörtlich vorkommt (ohne Groß- und Kleinschreibung);
+ * Treffer über Umlaute („kase“ für „Käse“) zählen trotzdem, sind aber nicht markiert.
+ * @param {string} text
+ * @param {string[]} woerter
+ * @returns {(string | HTMLElement)[]}
  */
-export function waehrungsAuswahl(id, gewaehlt, liste) {
+export function markiert(text, woerter) {
+  const muster = woerter.filter((w) => w !== '').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (muster.length === 0) return [text];
+  // Mit einer Gruppe im Muster stehen die Treffer an den ungeraden Stellen.
+  return text
+    .split(new RegExp(`(${muster.join('|')})`, 'gi'))
+    .map((teil, i) => (i % 2 === 1 ? h('mark', {}, teil) : teil))
+    .filter((teil) => teil !== '');
+}
+
+/**
+ * Zeile über dem Titel jeder Seite einer Reise (4j, Variante B): Weg zurück links, Name der Reise rechts.
+ * @param {import('./app.js').Kontext} kontext
+ * @param {import('../eintraege.js').Reise} reise
+ * @param {{ id: string, ziel: string, text: string }} [zurueck]
+ */
+export function reiseZeile(kontext, reise, zurueck = { id: 'zu-reisen', ziel: 'reisen', text: 'Reisen' }) {
   return h(
-    'select',
-    { id },
-    liste.map(({ code, name }) => h('option', { value: code, selected: code === gewaehlt }, `${code} – ${name}`)),
+    'div',
+    { class: 'reise-zeile' },
+    h('button', { type: 'button', class: 'link zurueck', id: zurueck.id, onclick: () => kontext.gehe(zurueck.ziel) }, `‹ ${zurueck.text}`),
+    h('span', { class: 'leise reise-hier' }, reise.name),
   );
 }
 

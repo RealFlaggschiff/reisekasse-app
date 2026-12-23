@@ -6,6 +6,7 @@
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
+import { reiseZeile } from './bausteine.js';
 import { h } from './dom.js';
 
 /**
@@ -18,7 +19,7 @@ export function personAnsicht(kontext, personId) {
   const reise = kasse.aktiveReise();
   if (!reise) return h('div');
   const code = reise.basiswaehrung;
-  const zurueck = h('button', { type: 'button', class: 'link zurueck', id: 'zu-saldo', onclick: () => kontext.gehe('saldo') }, '‹ Saldo');
+  const zurueck = reiseZeile(kontext, reise, { id: 'zu-saldo', ziel: 'saldo', text: 'Saldo' });
   /** @type {ReturnType<typeof kasse.saldoNachvollziehen>} */
   let r;
   try {

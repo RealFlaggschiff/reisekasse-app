@@ -2,19 +2,79 @@
 /**
  * Währungen und Geldbeträge. Beträge sind ganze Zahlen in der kleinsten Einheit der Währung (R1).
  */
+import { beschreibungVergleichbar } from './kategorien.js';
 
 /** Diese Währungen stehen in Auswahllisten oben. */
 const HAEUFIG = ['EUR', 'USD', 'CHF', 'GBP'];
 
 /**
- * Alle Währungen, die der Browser kennt, mit deutschem Namen. Häufige zuerst, dann nach Code.
- * @returns {{ code: string, name: string }[]}
+ * Währungen, mit denen man heute bezahlen kann (ISO 4217, Stand Dezember 2026). Browser kennen je nach Handy
+ * bis zu 300, darunter abgeschaffte wie die D-Mark, Edelmetalle und Rechengrößen; die gehören in keine Auswahl.
+ */
+const GUELTIG = new Set(
+  (
+    'AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK ' +
+    'DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY ' +
+    'KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN ' +
+    'NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL ' +
+    'THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG'
+  ).split(' '),
+);
+
+/**
+ * Deutscher Name einer Währung, auch einer nicht mehr gültigen (z. B. in einer alten Reise).
+ * @param {string} code
+ */
+export function waehrungsName(code) {
+  return new Intl.DisplayNames(['de'], { type: 'currency' }).of(code) ?? code;
+}
+
+/**
+ * Eine Währung zur Auswahl, dazu das Land, solange das Kürzel eines nennt („TH“ in THB).
+ * @typedef {{ code: string, name: string, land: string }} Waehrung
+ */
+
+/** @type {Waehrung[] | undefined} Einmal gebaut; die Liste ändert sich nicht. */
+let auswahl;
+
+/**
+ * Heute gültige Währungen, die der Browser kennt. Häufige zuerst, dann nach Code.
+ * @returns {readonly Waehrung[]}
  */
 export function waehrungen() {
-  const namen = new Intl.DisplayNames(['de'], { type: 'currency' });
-  const alle = Intl.supportedValuesOf('currency');
+  if (auswahl) return auswahl;
+  const laender = new Intl.DisplayNames(['de'], { type: 'region' });
+  const alle = Intl.supportedValuesOf('currency').filter((c) => GUELTIG.has(c));
   const rest = alle.filter((c) => !HAEUFIG.includes(c)).sort();
-  return [...HAEUFIG.filter((c) => alle.includes(c)), ...rest].map((code) => ({ code, name: namen.of(code) ?? code }));
+  // Kürzel mit X gehören zu Währungsräumen, nicht zu einem Land.
+  auswahl = [...HAEUFIG.filter((c) => alle.includes(c)), ...rest].map((code) => ({
+    code,
+    name: waehrungsName(code),
+    land: code.startsWith('X') ? '' : (laender.of(code.slice(0, 2)) ?? ''),
+  }));
+  return auswahl;
+}
+
+/**
+ * Sucht in Kürzel, Name und Land; Schreibweise und Umlaute sind egal, alle Wörter müssen vorkommen.
+ * Zuerst passende Kürzel, dann Treffer am Wortanfang, dann der Rest.
+ * @param {string} begriff
+ * @returns {Waehrung[]} Leer ohne Suchwort.
+ */
+export function waehrungenSuchen(begriff) {
+  const gesucht = beschreibungVergleichbar(begriff);
+  if (gesucht === '') return [];
+  const woerter = gesucht.split(' ');
+  /** @type {[Waehrung[], Waehrung[], Waehrung[]]} */
+  const stufen = [[], [], []];
+  for (const w of waehrungen()) {
+    const text = ` ${beschreibungVergleichbar(`${w.code} ${w.name} ${w.land}`)}`;
+    if (!woerter.every((wort) => text.includes(wort))) continue;
+    if (w.code.toLowerCase().startsWith(gesucht)) stufen[0].push(w);
+    else if (woerter.every((wort) => text.includes(` ${wort}`))) stufen[1].push(w);
+    else stufen[2].push(w);
+  }
+  return stufen.flat();
 }
 
 /** Fehler beim Lesen eines Betrags, mit Meldung für die Oberfläche. */
