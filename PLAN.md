@@ -8,7 +8,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ## Stand
 - Aktuell: Stufe 8, 8a ist gebaut, offen ist dort nur die Prüfung auf dem iPhone; Stufen 5 bis 7 sind fertig
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
-- Nächster Schritt: „Abgleich je Reise oder gemeinsam?“ entscheiden (siehe „Offen“), dann 8b
+- Nächster Schritt: 8b (Abgleich über GitHub, alle Reisen gemeinsam)
 - Letzter grüner Stand: 23.12.2026, 554 Tests ohne Oberfläche und die betroffenen von 74 Oberflächentests grün; alle zuletzt am Ende von Stufe 7
 
 ## Technik
@@ -494,7 +494,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - „Zuletzt synchronisiert“ und verständliche Fehlermeldungen anzeigen
   - CSP um die GitHub-API erweitern
   - Zwei Geräte offline geändert, drei Geräte, Löschen gegen Bearbeiten und veraltetes `sha` testen
-  - *Zu entscheiden:* Abgleich je Reise oder für alle Reisen gemeinsam (siehe „Offen“)
+  - *Entschieden (23.12.2026):* Alle Reisen gemeinsam, mit einer Passphrase. Jedes verbundene Gerät sieht alle Reisen.
+    Grund: einmal einrichten; getrennte Gruppen kommen vielleicht später (siehe „Ideen“).
 - ⬜ 8c Einrichtung in den Einstellungen
   - Token und Passphrase eingeben
   - Vor Ablauf des Tokens rechtzeitig warnen
@@ -525,10 +526,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 
 ## Offen
 ### Fragen
-- Abgleich je Reise oder für alle Reisen gemeinsam? Vor Stufe 8 klären.
-  - Gemeinsam: eine Passphrase für alles, einfach, aber jedes Gerät mit Zugang sieht alle Reisen
-  - Je Reise: eigene Passphrase und eigener Ordner je Reise, Mitreisende sehen nur ihre gemeinsame Reise
+- Keine
 ### Ideen und Weiterentwicklungen
+- Mehrere getrennte Gruppen von Reisen abgleichen, jede mit eigener Passphrase; Mitreisende sehen nur ihre Gruppe (23.12.2026, vom Nutzer)
 - Aufteilung nach Anteilen, zum Beispiel ein Paar zählt doppelt (20.12.2026, von Claude)
 - Eigene Kategorien neben der festen Liste, z. B. „Tauchen“ (21.12.2026, vom Nutzer angeregt)
 - Fremde Listen als CSV importieren, mit Zuordnung der Spalten (23.12.2026, aus Stufe 7 zurückgestellt, bis es eine solche Liste gibt)
