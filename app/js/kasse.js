@@ -7,7 +7,7 @@ import { anteileAllerBuchungen, ausgabenSumme, ausgleichBerechnen, RechenFehler,
 import { auswertungBerechnen } from './auswertung.js';
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag, wiederhergestellt } from './eintraege.js';
-import { betragAnzeigen, GeldFehler, umrechnen } from './geld.js';
+import { betragAnzeigen, betragAusDezimal, GeldFehler, umrechnen } from './geld.js';
 import { neuerAls, SicherungsFehler, sicherungDateiname, sicherungErstellen as sicherungBauen, sicherungLesen } from './sicherung.js';
 import { beschreibungVergleichbar, istKategorie, kategorie, kategorieAusWoertern, SONSTIGES } from './kategorien.js';
 
@@ -18,6 +18,7 @@ import { beschreibungVergleichbar, istKategorie, kategorie, kategorieAusWoertern
 /** @typedef {import('./eintraege.js').Umgebung} Umgebung */
 /** @typedef {import('./datenbank.js').Datenbank} Datenbank */
 /** @typedef {import('./sicherung.js').Sicherung} Sicherung */
+/** @typedef {import('./altdatei.js').Altdatei} Altdatei */
 
 /**
  * Status einer Reise für die Reisenübersicht (6a).
@@ -33,6 +34,25 @@ import { beschreibungVergleichbar, istKategorie, kategorie, kategorieAusWoertern
  * Was vor dem Übernehmen einer Sicherung angezeigt wird. `reisen` sind die nicht gelöschten Reisen der Sicherung, neueste zuerst,
  * mit der Anzahl ihrer Buchungen.
  * @typedef {SicherungsZaehlung & { erstellt: string, reisen: { name: string, buchungen: number }[] }} SicherungsUebersicht
+ */
+
+/**
+ * Was der Nutzer beim Import aus der alten App festlegt (7b). `waehrungen` ordnet jedem Namen der Datei einen Code zu,
+ * `personen` jedem Namen die ID einer vorhandenen Person; leer oder ohne Eintrag wird die Person neu angelegt.
+ * @typedef {{ name: string, waehrungen: ReadonlyMap<string, string>, personen: ReadonlyMap<string, string>, abschliessen: boolean }} ImportAngaben
+ */
+
+/**
+ * Was der Import übernehmen würde. `doppelt` ist die Reise, in der schon `anzahl` dieser Ausgaben stehen.
+ * @typedef {object} ImportVorschau
+ * @property {number} anzahl
+ * @property {string | null} von
+ * @property {string | null} bis
+ * @property {string} basiswaehrung
+ * @property {number} summe
+ * @property {{ name: string, saldo: number }[]} salden
+ * @property {{ beschreibung: string, grund: string }[]} uebersprungen
+ * @property {{ name: string, anzahl: number } | null} doppelt
  */
 
 /**
@@ -882,6 +902,193 @@ export class Kasse {
       }
     }
     return [...zuSchreiben.values()];
+  }
+
+  /**
+   * Personen aller Reisen, dazu die neueste Reise mit ihnen, um Gleichnamige zu unterscheiden. Aus der neuesten Reise zuerst.
+   * @returns {{ id: string, name: string, reise: string }[]}
+   */
+  bekanntePersonen() {
+    /** @type {Map<string, { id: string, name: string, reise: string }>} */
+    const bekannt = new Map();
+    for (const reise of this.reisen()) {
+      for (const p of this.personenDerReise(reise)) {
+        if (!p.deleted && !bekannt.has(p.id)) bekannt.set(p.id, { id: p.id, name: p.name, reise: reise.name });
+      }
+    }
+    return [...bekannt.values()];
+  }
+
+  /**
+   * Rechnet aus, was der Import mit dieser Zuordnung übernehmen würde. Speichert nichts.
+   * @param {Altdatei} datei
+   * @param {Pick<ImportAngaben, 'waehrungen' | 'personen'>} zuordnung
+   * @returns {ImportVorschau}
+   */
+  importVorschau(datei, zuordnung) {
+    const { reise, namen, buchungen, uebersprungen } = this.importBauen(datei, zuordnung);
+    const salden = saldenBerechnen(reise, buchungen);
+    return {
+      anzahl: buchungen.length,
+      von: buchungen[0]?.datum ?? null,
+      bis: buchungen.at(-1)?.datum ?? null,
+      basiswaehrung: reise.basiswaehrung,
+      summe: ausgabenSumme(reise, buchungen),
+      salden: reise.personenIds.map((id, i) => ({ name: namen[i] ?? '', saldo: salden.get(id) ?? 0 })),
+      uebersprungen,
+      doppelt: this.gleicheReise(buchungen),
+    };
+  }
+
+  /**
+   * Übernimmt die Datei als neue Reise, in einem Schritt. Die gewählte Reise bleibt gewählt.
+   * @param {Altdatei} datei
+   * @param {ImportAngaben} angaben
+   * @returns {Promise<{ reise: Reise, anzahl: number }>}
+   */
+  async importUebernehmen(datei, angaben) {
+    const name = pruefeName(angaben.name, 'Die Reise', 60);
+    const gebaut = this.importBauen(datei, angaben);
+    if (gebaut.buchungen.length === 0) throw new KassenFehler('Keine Ausgabe der Datei lässt sich übernehmen.');
+    /** @type {Reise} */
+    const reise = { ...gebaut.reise, name, ...(angaben.abschliessen ? { abgeschlossen: gebaut.reise.updatedAt } : {}) };
+    const buchungen = gebaut.buchungen.map((b) => ({ ...b, kategorie: this.kategorieVorschlagen(b.beschreibung), kategorieVonHand: false }));
+    await this.db.schreibeMehrere([
+      ...gebaut.neuePersonen.map((objekt) => ({ speicher: /** @type {const} */ ('personen'), objekt })),
+      { speicher: 'reisen', objekt: reise },
+      ...buchungen.map((objekt) => ({ speicher: /** @type {const} */ ('buchungen'), objekt })),
+    ]);
+    for (const p of gebaut.neuePersonen) this.personen.set(p.id, p);
+    this.alleReisen.set(reise.id, reise);
+    for (const b of buchungen) this.alleBuchungen.set(b.id, b);
+    return { reise, anzahl: buchungen.length };
+  }
+
+  /**
+   * Baut Reise, neue Personen und Ausgaben, noch ohne Namen der Reise und Kategorien.
+   * @private
+   * @param {Altdatei} datei
+   * @param {Pick<ImportAngaben, 'waehrungen' | 'personen'>} zuordnung
+   */
+  importBauen(datei, zuordnung) {
+    /** @param {string} name */
+    const codeVon = (name) => {
+      const code = zuordnung.waehrungen.get(name);
+      if (!code) throw new KassenFehler(`Bitte die Währung für „${name}“ wählen.`);
+      pruefeWaehrung(code);
+      return code;
+    };
+    const basiswaehrung = codeVon(datei.basis);
+    /** @type {Map<string, string>} */
+    const kurse = new Map();
+    for (const { name, kurs } of datei.waehrungen) {
+      const code = codeVon(name);
+      if (code === basiswaehrung) {
+        // In der Basiswährung ist der Kurs immer 1 (R3); mit einem anderen würden die Beträge still falsch.
+        if (kurs !== '1') throw new KassenFehler(`„${name}“ hat einen eigenen Kurs und kann nicht auch ${code} sein. Bitte eine andere Währung wählen.`);
+        continue;
+      }
+      const bisher = kurse.get(code);
+      kurse.set(code, bisher === undefined || bisher === kurs ? kurs : '');
+    }
+
+    /** @type {Person[]} */
+    const neuePersonen = [];
+    /** @type {Map<string, Person>} Person je Name der Datei. */
+    const personen = new Map();
+    for (const name of datei.personen) {
+      const id = zuordnung.personen.get(name);
+      if (!id) {
+        const kurz = name.length > 40 ? `${name.slice(0, 39)}…` : name;
+        const person = neuerEintrag({ name: kurz }, this.umgebung, this.geraetId);
+        neuePersonen.push(person);
+        personen.set(name, person);
+        continue;
+      }
+      const vorhanden = this.personen.get(id);
+      if (!istVorhanden(vorhanden)) throw new KassenFehler('Eine ausgewählte Person gibt es nicht mehr.');
+      const anderer = [...personen].find(([, p]) => p.id === id);
+      if (anderer) throw new KassenFehler(`„${anderer[0]}“ und „${name}“ sind derselben Person zugeordnet.`);
+      personen.set(name, vorhanden);
+    }
+    const namen = [...personen.values()].map((p) => p.name);
+    pruefeEindeutig(namen);
+
+    // Nach Zeitpunkt sortiert und mit fortlaufender Erfassungszeit, damit Restcents (R4) in Vorschau und Reise gleich fallen.
+    const sortiert = [...datei.buchungen].sort((a, b) => vergleiche(a.datum, b.datum) || vergleiche(a.zeit, b.zeit));
+    const jetzt = this.umgebung.jetzt();
+    /** @type {Reise} */
+    const reise = {
+      ...neuerEintrag(
+        {
+          name: '',
+          basiswaehrung,
+          personenIds: [...personen.values()].map((p) => p.id),
+          waehrungen: [...kurse].map(([code, kurs]) => ({ code, kurs })),
+        },
+        this.umgebung,
+        this.geraetId,
+      ),
+    };
+    // Die Reisen stehen nach Anlagezeit; eine alte Reise soll nicht vor der laufenden stehen.
+    const beginn = sortiert[0] ? `${sortiert[0].datum}T${sortiert[0].zeit}:00.000Z` : reise.createdAt;
+    if (beginn < reise.createdAt) reise.createdAt = beginn;
+
+    const idVon = (/** @type {string} */ name) => personen.get(name)?.id ?? '';
+    /** @type {Buchung[]} */
+    const buchungen = [];
+    const uebersprungen = [...datei.uebersprungen];
+    sortiert.forEach((b, i) => {
+      const waehrung = codeVon(b.waehrung);
+      try {
+        const felder = pruefeEntwurf(
+          {
+            reiseId: reise.id,
+            art: 'ausgabe',
+            datum: b.datum,
+            zeit: b.zeit,
+            beschreibung: b.beschreibung,
+            betrag: betragAusDezimal(b.betrag, waehrung),
+            waehrung,
+            kurs: b.kurs,
+            bezahltVon: idVon(b.von),
+            fuerPersonen: b.fuer.map(idVon),
+          },
+          reise,
+        );
+        const createdAt = new Date(jetzt.getTime() - (sortiert.length - i)).toISOString();
+        buchungen.push({ ...neuerEintrag(felder, this.umgebung, this.geraetId), createdAt });
+      } catch (fehler) {
+        if (!(fehler instanceof KassenFehler || fehler instanceof GeldFehler)) throw fehler;
+        uebersprungen.push({ beschreibung: b.beschreibung, grund: fehler.message.replace(/\.$/, '') });
+      }
+    });
+    return { reise, neuePersonen, namen, buchungen, uebersprungen };
+  }
+
+  /**
+   * Reise, in der die meisten dieser Ausgaben schon stehen, mit gleichem Zeitpunkt, Text und Betrag. Die alte App vergibt
+   * keine Kennungen, deshalb lässt sich ein zweiter Import nur am Inhalt erkennen.
+   * @private
+   * @param {Buchung[]} buchungen
+   * @returns {{ name: string, anzahl: number } | null}
+   */
+  gleicheReise(buchungen) {
+    const schluessel = (/** @type {Buchung} */ b) => JSON.stringify([b.datum, b.zeit ?? '', b.beschreibung, b.betrag]);
+    /** @type {{ name: string, anzahl: number } | null} */
+    let beste = null;
+    for (const reise of this.reisen()) {
+      const hier = this.buchungenDerReise(reise.id).map(schluessel);
+      let anzahl = 0;
+      for (const b of buchungen) {
+        const stelle = hier.indexOf(schluessel(b));
+        if (stelle < 0) continue;
+        hier.splice(stelle, 1);
+        anzahl++;
+      }
+      if (anzahl > (beste?.anzahl ?? 0)) beste = { name: reise.name, anzahl };
+    }
+    return beste;
   }
 
   /**

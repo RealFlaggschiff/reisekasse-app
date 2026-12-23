@@ -8,8 +8,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ## Stand
 - Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4j erledigt, 4k beim Nutzer); Stufen 5 und 6 sind fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md` (4k)
-- Daneben: Stufe 7 (Import aus der alten App); 7a fertig, bei 7b ist das Lesen und Prüfen der Datei fertig (`altdatei.js`), der Assistent fehlt
-- Letzter grüner Stand: 23.12.2026, 474 Tests ohne Oberfläche; alle Oberflächentests zuletzt bei 405 Tests, seitdem nur die betroffenen
+- Daneben: Stufe 7 (Import aus der alten App); 7a und 7b fertig, als Nächstes 7c (nachkategorisieren)
+- Letzter grüner Stand: 23.12.2026, 493 Tests ohne Oberfläche; alle Oberflächentests zuletzt bei 405 Tests, seitdem nur die betroffenen
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -413,14 +413,15 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     - Name der Reise, Kategorien und eindeutige Kennungen fehlen
   - *Festgelegt (23.12.2026):* Rückzahlungen kennt die alte App nicht, nur einen Überweisungsvorschlag am Ende (Auskunft des Nutzers).
     Eine Buchung mit anderem `Type` wird deshalb übersprungen und gemeldet.
-- 🔄 7b Import-Assistent
+- ✅ 7b Import-Assistent
+  - Knopf „Aus alter App importieren …“ in den Einstellungen unter „Sicherung“
   - XML-Datei wählen und prüfen
   - Name der Reise aus dem Dateinamen vorschlagen
   - Währungen der alten App einmal zuordnen, z. B. „Dollar“ zu USD
   - Namen aus der Datei Personen zuordnen oder neu anlegen
   - Kategorie automatisch wie beim Erfassen
-  - In eine bestehende Reise oder als neue Reise importieren
-  - Duplikate erkennen
+  - Immer als neue Reise importieren
+  - Warnen, wenn dieselben Ausgaben schon in einer Reise stehen
   - Kaputte Buchungen überspringen und melden
   - Zusammenfassung mit Summe und Salden zeigen, dann importieren
   - Am Ende auf Wunsch die Reise gleich abschließen (6a)
@@ -434,6 +435,14 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     übersprungen und mit Grund gemeldet. Zu lange Beschreibungen werden auf 100 Zeichen gekürzt.
   - *Festgelegt (23.12.2026):* Übliche Namen wie „Dollar“ oder „฿“ schlägt die App als Währung vor; passt mehreres („Krone“), fragt sie.
   - *Festgelegt (23.12.2026):* Ist die Basiswährung nicht der Euro, werden die Kurse der Datei auf sie umgerechnet (12 gültige Stellen).
+  - *Entschieden (23.12.2026):* Alles auf einer Seite (Variante A) statt in drei Schritten; der Einstieg steht nur in den Einstellungen.
+    Grund: Der Import wird später kaum noch gebraucht.
+  - *Festgelegt (23.12.2026):* Nicht in eine bestehende Reise importieren. Grund: Eine Datei enthält immer eine ganze Reise.
+  - *Festgelegt (23.12.2026):* „Danach gleich abschließen“ ist vorgewählt. Die gerade gewählte Reise bleibt gewählt, und die importierte
+    steht in der Übersicht nach ihrem ersten Tag, nicht ganz oben.
+  - *Festgelegt (23.12.2026):* Gleiche Ausgaben erkennt die App an Datum, Uhrzeit, Beschreibung und Betrag. Sie warnt, verhindert den Import aber nicht.
+  - *Festgelegt (23.12.2026):* Kuna und Lew stehen nur beim Import zur Wahl. Sind zwei Namen dieselbe Währung mit verschiedenen Kursen,
+    behält jede Ausgabe ihren Kurs, und für die Reise gilt der Tageskurs.
 - ⬜ 7c Reisen nachkategorisieren
   - Gleich beim Import: am Ende des Assistenten „Jetzt Kategorien prüfen“ oder „Später“
   - Später jederzeit: „Kategorien prüfen“ in der Auswertung jeder Reise, auch für Reisen von vor Stufe 5

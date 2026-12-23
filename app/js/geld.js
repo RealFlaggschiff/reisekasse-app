@@ -21,6 +21,9 @@ const GUELTIG = new Set(
   ).split(' '),
 );
 
+/** Erst in den letzten Jahren durch den Euro ersetzt; sie kommen in alten Reisen vor, die der Import übernimmt (7b). */
+const FRUEHERE = ['BGN', 'HRK'];
+
 /**
  * Deutscher Name einer Währung, auch einer nicht mehr gültigen (z. B. in einer alten Reise).
  * @param {string} code
@@ -34,34 +37,38 @@ export function waehrungsName(code) {
  * @typedef {{ code: string, name: string, land: string }} Waehrung
  */
 
-/** @type {Waehrung[] | undefined} Einmal gebaut; die Liste ändert sich nicht. */
-let auswahl;
+/** @type {Map<boolean, Waehrung[]>} Je Wert von `auchFruehere` einmal gebaut; die Listen ändern sich nicht. */
+const auswahl = new Map();
 
 /**
  * Heute gültige Währungen, die der Browser kennt. Häufige zuerst, dann nach Code.
+ * @param {boolean} [auchFruehere] Auch die jüngst abgeschafften, für alte Reisen.
  * @returns {readonly Waehrung[]}
  */
-export function waehrungen() {
-  if (auswahl) return auswahl;
+export function waehrungen(auchFruehere = false) {
+  const fertig = auswahl.get(auchFruehere);
+  if (fertig) return fertig;
   const laender = new Intl.DisplayNames(['de'], { type: 'region' });
-  const alle = Intl.supportedValuesOf('currency').filter((c) => GUELTIG.has(c));
+  const alle = Intl.supportedValuesOf('currency').filter((c) => GUELTIG.has(c) || (auchFruehere && FRUEHERE.includes(c)));
   const rest = alle.filter((c) => !HAEUFIG.includes(c)).sort();
   // Kürzel mit X gehören zu Währungsräumen, nicht zu einem Land.
-  auswahl = [...HAEUFIG.filter((c) => alle.includes(c)), ...rest].map((code) => ({
+  const liste = [...HAEUFIG.filter((c) => alle.includes(c)), ...rest].map((code) => ({
     code,
     name: waehrungsName(code),
     land: code.startsWith('X') ? '' : (laender.of(code.slice(0, 2)) ?? ''),
   }));
-  return auswahl;
+  auswahl.set(auchFruehere, liste);
+  return liste;
 }
 
 /**
  * Sucht in Kürzel, Name und Land; Schreibweise und Umlaute sind egal, alle Wörter müssen vorkommen.
  * Zuerst passende Kürzel, dann Treffer am Wortanfang, dann der Rest.
  * @param {string} begriff
+ * @param {boolean} [auchFruehere] Wie bei `waehrungen`.
  * @returns {Waehrung[]} Leer ohne Suchwort.
  */
-export function waehrungenSuchen(begriff) {
+export function waehrungenSuchen(begriff, auchFruehere = false) {
   // Ein Bindestrich trennt Wörter, damit „Dollar“ den US-Dollar am Wortanfang findet.
   const vergleichbar = (/** @type {string} */ text) => beschreibungVergleichbar(text.replaceAll('-', ' '));
   const gesucht = vergleichbar(begriff);
@@ -69,7 +76,7 @@ export function waehrungenSuchen(begriff) {
   const woerter = gesucht.split(' ');
   /** @type {[Waehrung[], Waehrung[], Waehrung[]]} */
   const stufen = [[], [], []];
-  for (const w of waehrungen()) {
+  for (const w of waehrungen(auchFruehere)) {
     const text = ` ${vergleichbar(`${w.code} ${w.name} ${w.land}`)}`;
     if (!woerter.every((wort) => text.includes(wort))) continue;
     if (w.code.toLowerCase().startsWith(gesucht)) stufen[0].push(w);

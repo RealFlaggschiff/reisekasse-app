@@ -22,9 +22,10 @@ const HAEUFIGE = 4;
  * @param {string} [angaben.name] Name für Vorlesehilfen, wenn der Knopf kein eigenes Etikett hat.
  * @param {string[]} [angaben.derReise] Währungen der Reise, ohne Suchwort ganz oben.
  * @param {string[]} [angaben.ohne] Währungen, die nicht zur Wahl stehen.
+ * @param {boolean} [angaben.auchFruehere] Auch jüngst abgeschaffte Währungen finden, für alte Reisen.
  * @param {(code: string) => void} [angaben.beiWahl]
  */
-export function waehrungsWahl({ id, gewaehlt, beschriftung, klasse = 'auswahl', name, derReise = [], ohne = [], beiWahl }) {
+export function waehrungsWahl({ id, gewaehlt, beschriftung, klasse = 'auswahl', name, derReise = [], ohne = [], auchFruehere = false, beiWahl }) {
   const begriff = h('input', {
     id: `${id}-begriff`,
     type: 'search',
@@ -61,7 +62,7 @@ export function waehrungsWahl({ id, gewaehlt, beschriftung, klasse = 'auswahl', 
   );
   if (name) knopf.setAttribute('aria-label', gewaehlt ? `${name}: ${gewaehlt}` : name);
 
-  const gefunden = () => waehrungenSuchen(begriff.value).filter((w) => !ohne.includes(w.code));
+  const gefunden = () => waehrungenSuchen(begriff.value, auchFruehere).filter((w) => !ohne.includes(w.code));
 
   /** @param {boolean} offen */
   function zeigen(offen) {

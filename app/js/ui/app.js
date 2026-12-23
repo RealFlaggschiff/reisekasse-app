@@ -11,6 +11,7 @@ import { saldoAnsicht } from './saldo.js';
 import { reiseNeuAnsicht } from './reise-neu.js';
 import { reisenAnsicht } from './reisen.js';
 import { personAnsicht } from './person.js';
+import { altimportAnsicht } from './altimport.js';
 
 /**
  * Was jede Ansicht zum Arbeiten bekommt.
@@ -42,6 +43,7 @@ const ANSICHTEN = {
   einstellungen: { ansicht: einstellungenAnsicht, leiste: 'einstellungen' },
   'reise-neu': { ansicht: reiseNeuAnsicht, leiste: null },
   reisen: { ansicht: reisenAnsicht, leiste: null },
+  import: { ansicht: altimportAnsicht, leiste: null },
 };
 
 const LEISTE = [

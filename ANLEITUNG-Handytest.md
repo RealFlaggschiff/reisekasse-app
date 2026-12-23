@@ -33,6 +33,8 @@ Auf beiden Handys:
 - [ ] Neue Ausgabe → „EUR ▾“: Suchfeld mit Tastatur klappt auf, „Thailand“ findet THB, Antippen übernimmt.
 - [ ] Einstellungen → Darstellung: Hell, Dunkel und Automatisch wirken sofort und bleiben nach dem Neustart.
 - [ ] Auswertung: aufgeklappte Ausgaben stehen mittig, „Je Tag“ passt ohne Scrollen.
+- [ ] Einstellungen → „Aus alter App importieren …“: Die XML-Datei lässt sich auswählen, Summe und Salden stimmen mit der alten App überein
+  (höchstens wenige Cent Unterschied).
 
 ## Prüfliste
 

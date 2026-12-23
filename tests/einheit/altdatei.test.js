@@ -137,7 +137,7 @@ describe('Vorschläge für den Import', () => {
     ['€', 'EUR'], ['Euro', 'EUR'], ['$', 'USD'], ['Dollar', 'USD'], ['£', 'GBP'], ['Pfund', 'GBP'], ['Franken', 'CHF'], ['Fr.', 'CHF'],
     ['Baht', 'THB'], ['฿', 'THB'], ['thb', 'THB'], ['Forint', 'HUF'], ['Norwegische Krone', 'NOK'],
     // Mehrdeutig oder unbekannt: lieber fragen als raten.
-    ['Krone', ''], ['Qx', ''], ['', ''], ['DEM', ''], ['constructor', ''],
+    ['Krone', ''], ['Qx', ''], ['', ''], ['DEM', ''], ['Kuna', 'HRK'], ['HRK', 'HRK'], ['Lew', 'BGN'], ['constructor', ''],
   ];
   for (const [name, code] of waehrungen) {
     test(`Währung „${name}“ → ${code || 'nachfragen'}`, () => assert.equal(waehrungVorschlagen(name ?? ''), code));

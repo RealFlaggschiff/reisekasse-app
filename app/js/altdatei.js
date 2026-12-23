@@ -159,9 +159,9 @@ export function waehrungVorschlagen(name) {
   };
   const klein = gesucht.toLowerCase();
   if (Object.hasOwn(ueblich, klein)) return ueblich[klein] ?? '';
-  const genau = waehrungen().find((w) => w.code === gesucht.toUpperCase());
+  const genau = waehrungen(true).find((w) => w.code === gesucht.toUpperCase());
   if (genau) return genau.code;
-  const treffer = waehrungenSuchen(gesucht);
+  const treffer = waehrungenSuchen(gesucht, true);
   return treffer.length === 1 ? (treffer[0]?.code ?? '') : '';
 }
 
