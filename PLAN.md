@@ -6,10 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4j erledigt, 4k beim Nutzer); Stufen 5 bis 7 sind fertig
-- Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md` (4k)
-- Danach: Stufe 8 (Verschlüsselung und Abgleich)
-- Letzter grüner Stand: 23.12.2026, 514 Tests ohne Oberfläche und die betroffenen 45 von 73 Oberflächentests grün; alle zuletzt am Ende von Stufe 7
+- Aktuell: Stufe 8, 8a ist gebaut, offen ist dort nur die Prüfung auf dem iPhone; Stufen 5 bis 7 sind fertig
+- Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
+- Nächster Schritt: „Abgleich je Reise oder gemeinsam?“ entscheiden (siehe „Offen“), dann 8b
+- Letzter grüner Stand: 23.12.2026, 554 Tests ohne Oberfläche und die betroffenen von 74 Oberflächentests grün; alle zuletzt am Ende von Stufe 7
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -464,16 +464,25 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (23.12.2026):* Ausgaben ohne Beschreibung stehen einzeln da, mit Datum.
   - *Festgelegt (23.12.2026):* Bestätigte Kategorien gelten als selbst gewählt und werden für dieselbe Beschreibung künftig vorgeschlagen (5b).
 
-### Stufe 8 – Verschlüsselung und Abgleich ⬜
+### Stufe 8 – Verschlüsselung und Abgleich 🔄
 **Ziel:** Mehrere Geräte erfassen in derselben Reise, ohne gleichzeitig online sein zu müssen.
 
-- ⬜ 8a Verschlüsselung
+- 🔄 8a Verschlüsselung
   - Schlüssel mit PBKDF2-SHA-256 und mindestens 600.000 Runden ableiten, Salt aus der Metadatei
   - Mit AES-256-GCM und neuer zufälliger IV je Vorgang verschlüsseln
   - Schlüssel nicht exportierbar in IndexedDB ablegen, Passphrase nur einmal je Gerät eingeben
   - Dateiformat mit Versionsfeld festlegen
   - Auf dem iPhone prüfen, ob der Schlüssel erhalten bleibt und wie lange die Ableitung dauert
   - Hin und zurück, falsche Passphrase und beschädigte Datei testen
+  - Offen: Die Prüfung auf dem iPhone geht erst mit der Einrichtung in den Einstellungen (8c)
+  - *Festgelegt (23.12.2026):* Die Metadatei enthält einen verschlüsselten Prüfwert. Grund: So fällt eine falsche Passphrase sofort auf,
+    bevor ein Gerät Daten hochlädt, die sonst niemand lesen kann.
+  - *Festgelegt (23.12.2026):* Metadateien mit weniger als 600.000 oder mehr als 10 Millionen Runden werden abgelehnt.
+    Grund: Wer Zugriff auf das Daten-Repository hat, könnte sonst den Schutz schwächen oder das Handy blockieren.
+  - *Festgelegt (23.12.2026):* Eine neue Passphrase braucht mindestens 12 Zeichen; Leerzeichen am Rand zählen nicht.
+  - *Festgelegt (23.12.2026):* Jede Datei ist an ihren Zweck gebunden und lässt sich nicht gegen eine andere Art austauschen.
+  - *Festgelegt (23.12.2026):* Der Schlüssel liegt in einer eigenen Datenbank, geordnet nach dem Salt.
+    Grund: Die Reisen hängen nicht davon ab, und mehrere Schlüssel gehen auch, falls je Reise abgeglichen wird.
 - ⬜ 8b Abgleich über GitHub
   - Jedes Gerät schreibt nur seine eigene Datei
   - Metadatei mit Salt und Formatversion vom ersten Gerät anlegen

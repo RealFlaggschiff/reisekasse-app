@@ -7,7 +7,7 @@
 
 const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
-const VERSION = 'reisekasse-36';
+const VERSION = 'reisekasse-37';
 
 /** Alle Dateien der App. Ein Test prüft, dass die Liste zum Ordner passt. */
 const DATEIEN = [
@@ -50,6 +50,8 @@ const DATEIEN = [
   'js/abrechnung.js',
   'js/auswertung.js',
   'js/altdatei.js',
+  'js/verschluesselung.js',
+  'js/schluesselablage.js',
 ];
 
 sw.addEventListener('install', (ereignis) => {
