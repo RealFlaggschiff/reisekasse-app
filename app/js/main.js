@@ -31,8 +31,9 @@ async function starten() {
   );
   const kurse = await kursdienstLaden(db, umgebung.jetzt, (url, optionen) => fetch(url, optionen));
   dauerhaftenSpeicherAnfordern().catch((fehler) => console.warn('Dauerhafter Speicher nicht verfügbar:', fehler));
-  const oberflaeche = oberflaecheStarten(wurzel, kasse, kurse, umgebung.jetzt);
 
+  /** Gibt es erst, wenn die Oberfläche steht. */
+  let auffrischen = () => {};
   // Ohne Einrichtung macht der Abgleich nichts und fragt nirgends an.
   const laufend = await abgleichLaden({
     kasse,
@@ -46,9 +47,10 @@ async function starten() {
       const uhr = setTimeout(tun, ms);
       return () => clearTimeout(uhr);
     },
-    beiNeuem: oberflaeche.auffrischen,
+    beiNeuem: () => auffrischen(),
   });
   abgleich = laufend;
+  ({ auffrischen } = oberflaecheStarten(wurzel, kasse, kurse, laufend, umgebung.jetzt));
   window.addEventListener('online', () => void laufend.anstossen());
   // Eine App vom Home-Bildschirm startet beim Öffnen oft nicht neu. Beim Weglegen geht so auch die letzte Änderung noch hoch.
   document.addEventListener('visibilitychange', () => void laufend.anstossen());

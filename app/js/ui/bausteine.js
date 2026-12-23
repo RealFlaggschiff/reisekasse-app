@@ -2,6 +2,8 @@
 /**
  * Bausteine, die mehrere Ansichten brauchen.
  */
+import { AbgleichsFehler } from '../github.js';
+import { VerschluesselungsFehler } from '../verschluesselung.js';
 import { heute, tagKurz } from '../datum.js';
 import { KassenFehler } from '../kasse.js';
 import { KATEGORIEN } from '../kategorien.js';
@@ -18,7 +20,7 @@ export async function ausfuehren(fehlerfeld, aktion) {
   try {
     await aktion();
   } catch (fehler) {
-    if (fehler instanceof KassenFehler) {
+    if (fehler instanceof KassenFehler || fehler instanceof AbgleichsFehler || fehler instanceof VerschluesselungsFehler) {
       fehlerfeld.textContent = fehler.message;
     } else {
       fehlerfeld.textContent = 'Das hat nicht geklappt. Bitte noch einmal versuchen.';

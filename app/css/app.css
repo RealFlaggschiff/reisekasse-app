@@ -401,3 +401,32 @@ button.lupe { font-size: 1.2rem; min-width: var(--tippflaeche); }
 .treffer { color: var(--akzent); font-size: 0.85rem; font-weight: 600; margin: 6px 0 0; }
 .treffer:empty { display: none; }
 mark { background: var(--akzent-hell); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+/* Abgleich (8c) */
+.kopf-knoepfe { display: flex; flex: 0 0 auto; }
+#abgleichen { position: relative; }
+#abgleichen.laeuft { opacity: 0.45; }
+#abgleichen.mit-problem::after {
+  content: "!";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--minus);
+  color: var(--flaeche);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+.abgleich-zeile { margin: 0 0 8px; color: var(--text-leise); font-size: 0.85rem; }
+.abgleich-problem { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 4px 0 8px; }
+.abgleich-problem > span { min-width: 0; overflow-wrap: anywhere; }
+.abgleich-problem > button.link { flex: 0 0 auto; color: var(--warnung-text); font-weight: 600; }
+#abgleich-stand p { margin: 0; overflow-wrap: anywhere; }
+.abgleich-status { font-weight: 600; }
+.schritt { margin: 0; }
+/* Edge zeigt sonst neben „Anzeigen“ noch ein eigenes Auge. */
+input::-ms-reveal { display: none; }

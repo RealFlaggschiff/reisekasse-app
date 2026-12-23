@@ -37,6 +37,20 @@ Auf beiden Handys:
   (höchstens wenige Cent Unterschied).
 - [ ] Auswertung → „… prüfen ›“: ✓ und die Kategorien lassen sich gut treffen, nach „Rest stimmt so“ und „Fertig“ ist der Link weg.
 
+## Abgleich (Stufe 8)
+
+Nur mit erfundenen Daten, eingerichtet nach `ANLEITUNG-Abgleich.md`.
+
+- [ ] Einrichten auf dem ersten Handy: Alle Felder lassen sich gut ausfüllen, das Token lässt sich einfügen.
+- [ ] iPhone: Wie lange dauert es nach „Abgleich einschalten“? Ungefähre Sekunden notieren.
+- [ ] Einrichten auf dem zweiten Handy: Eine falsche Passphrase wird gemeldet, mit der richtigen erscheinen die Reisen.
+- [ ] Ausgabe auf Handy A erfassen, etwa 10 Sekunden warten, Handy B öffnen: Sie ist da.
+- [ ] Beide Handys im Flugmodus, auf jedem eine Ausgabe erfassen, Flugmodus aus: Nach kurzer Zeit haben beide alles.
+- [ ] Ausgabe auf A löschen: Auf B verschwindet sie.
+- [ ] ↻ neben der Lupe ist als Symbol gut zu erkennen; Antippen zeigt „✓ Abgeglichen heute, …“, nach ein paar Sekunden ist der Text weg.
+- [ ] iPhone: App ganz schließen und am nächsten Tag öffnen: Der Abgleich läuft ohne neue Eingabe der Passphrase.
+- [ ] iPhone: Dasselbe nach mehr als einer Woche ohne Benutzung.
+
 ## Prüfliste
 
 Jeden Punkt auf beiden Handys abhaken.

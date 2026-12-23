@@ -19,6 +19,8 @@ export function falschesGithub() {
     dateien,
     anfragen,
     privat: true,
+    /** Gültiges Token; ändern heißt: Das alte ist abgelaufen. */
+    token: ZUGANG.token,
     /** @type {((methode: string, pfad: string) => Response | Error | void | Promise<Response | Error | void>) | null} Greift vor jeder Antwort ein. */
     stoerung: null,
     /** @param {string} methode @param {RegExp} [pfad] */
@@ -33,7 +35,7 @@ export function falschesGithub() {
       const eingriff = await github.stoerung?.(methode, u.pathname);
       if (eingriff instanceof Error) throw eingriff;
       if (eingriff) return eingriff;
-      if (new Headers(init.headers).get('Authorization') !== `Bearer ${ZUGANG.token}`) return json(401, { message: 'Bad credentials' });
+      if (new Headers(init.headers).get('Authorization') !== `Bearer ${github.token}`) return json(401, { message: 'Bad credentials' });
       if (u.pathname === basis) return json(200, { private: github.privat });
       if (!u.pathname.startsWith(`${basis}/contents`)) return json(404, { message: 'Not Found' });
       const pfad = u.pathname.slice(`${basis}/contents`.length).replace(/^\//, '');

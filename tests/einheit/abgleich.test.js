@@ -2,7 +2,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
-import { abgleichLaden, AbgleichsFehler } from '../../app/js/abgleich.js';
+import { abgleichLaden, abgleichProblem, AbgleichsFehler } from '../../app/js/abgleich.js';
 import { mitAenderungsmeldung } from '../../app/js/datenbank.js';
 import { kasseLaden } from '../../app/js/kasse.js';
 import { VerschluesselungsFehler } from '../../app/js/verschluesselung.js';
@@ -10,7 +10,7 @@ import { falschesGithub, json, ZUGANG } from './falsches-github.js';
 import { speicherImArbeitsspeicher, testUmgebung } from './hilfen.js';
 
 const PASSPHRASE = 'vier bunte Käfer wandern';
-const EINRICHTUNG = { ...ZUGANG, passphrase: PASSPHRASE };
+const EINRICHTUNG = { ...ZUGANG, tokenBis: '', passphrase: PASSPHRASE };
 /** @typedef {ReturnType<typeof falschesGithub>} Github */
 
 let nummer = 0;
@@ -153,6 +153,8 @@ describe('Einrichten', () => {
     ['Repository leer', { repo: ' ' }, /Repository/],
     ['Token leer', { token: '' }, /Token/],
     ['Token mit Umlaut', { token: 'schlüssel' }, /Token/],
+    ['Datum gibt es nicht', { tokenBis: '2027-02-30' }, /Datum/],
+    ['Datum vorbei', { tokenBis: '2026-12-19' }, /Vergangenheit/],
   ];
   for (const [name, felder, meldung] of eingaben) {
     test(`abgelehnt ohne Anfrage: ${name}`, async () => {
@@ -485,4 +487,99 @@ describe('Von selbst', () => {
     assert.equal(github.anfragen.length, vorher + 1);
     assert.deepEqual(gesehen, [true, false]);
   });
+});
+
+describe('Einrichten in zwei Schritten', () => {
+  test('nach dem Zugang steht fest, ob man eine Passphrase ausdenkt, eingibt oder keine braucht', async () => {
+    const github = falschesGithub();
+    const a = await handy(github, { einrichten: false });
+    assert.equal(await a.abgleich.zugangPruefen(EINRICHTUNG), 'neu');
+    assert.equal(github.anzahl('PUT'), 0, 'prüfen schreibt nichts');
+    await a.abgleich.einrichten(EINRICHTUNG);
+    const b = await handy(github, { einrichten: false });
+    assert.equal(await b.abgleich.zugangPruefen(EINRICHTUNG), 'eingeben');
+    assert.equal(b.abgleich.zustand().eingerichtet, false);
+    assert.equal(await a.abgleich.zugangPruefen(EINRICHTUNG), 'bekannt');
+  });
+
+  test('neues Token ohne Passphrase: Der Zeitpunkt des letzten Abgleichs bleibt, nichts wird neu geladen', async () => {
+    const { github, a } = await zweiHandys();
+    await a.ab();
+    const { zuletzt } = a.abgleich.zustand();
+    github.token = 'neues-erfundenes-token';
+    await a.abgleich.abgleichen();
+    assert.equal(a.abgleich.zustand().beheben, 'zugang');
+    await a.abgleich.einrichten({ ...ZUGANG, token: github.token, tokenBis: '2027-12-20', passphrase: null });
+    assert.equal(a.abgleich.zustand().zuletzt, zuletzt);
+    assert.equal(a.abgleich.zustand().fehler, null);
+    const vorher = github.anfragen.length;
+    await a.ab();
+    assert.equal(github.anfragen.length, vorher + 1);
+    await a.starten();
+    await a.ab();
+    assert.equal(a.abgleich.zugang()?.tokenBis, '2027-12-20');
+  });
+
+  test('leeres Token heißt unverändert, aber nur für dasselbe Repository', async () => {
+    const { github, a } = await zweiHandys();
+    await a.abgleich.einrichten({ ...ZUGANG, token: '', tokenBis: '2027-12-20', passphrase: null });
+    await a.ab();
+    const vorher = github.anfragen.length;
+    await assert.rejects(a.abgleich.zugangPruefen({ ...ZUGANG, repo: 'anderes', token: '', tokenBis: '' }), fehler(/Token/));
+    assert.equal(github.anfragen.length, vorher);
+  });
+
+  test('die Oberfläche bekommt das Token nie zu sehen', async () => {
+    const { a } = await zweiHandys();
+    assert.deepEqual(a.abgleich.zugang(), { eigentuemer: ZUGANG.eigentuemer, repo: ZUGANG.repo, tokenBis: '' });
+    assert.ok(!JSON.stringify(a.abgleich.zustand()).includes(ZUGANG.token));
+  });
+
+  test('Schlüssel verschwunden: Nur die Passphrase ist neu einzugeben', async () => {
+    const { a } = await zweiHandys();
+    a.schluessel.clear();
+    await a.abgleich.abgleichen();
+    assert.equal(a.abgleich.zustand().beheben, 'passphrase');
+    await assert.rejects(a.abgleich.passphraseEingeben('ganz andere Wörter hier'), /falsch/);
+    await a.abgleich.passphraseEingeben(PASSPHRASE);
+    await a.ab();
+  });
+
+  test('neu eingerichtet, während noch ein Abgleich mit dem alten Token läuft: Dessen Fehler zählt nicht mehr', async () => {
+    const { github, a } = await zweiHandys();
+    github.token = 'neues-erfundenes-token';
+    const alt = a.abgleich.abgleichen();
+    await a.abgleich.einrichten({ ...EINRICHTUNG, token: github.token });
+    await alt;
+    assert.equal(a.abgleich.zustand().fehler, null);
+    await a.ab();
+  });
+});
+
+describe('Wann der Nutzer etwas tun muss', () => {
+  const gut = { eingerichtet: true, laeuft: false, zuletzt: null, fehler: null, vorlaeufig: false, beheben: null, hinweise: [], tokenBis: '' };
+  const HEUTE = '2026-12-20';
+  /** @type {[string, Partial<import('../../app/js/abgleich.js').Zustand>, { text: RegExp, beheben: string | null } | null][]} */
+  const faelle = [
+    ['alles gut', {}, null],
+    ['ohne Netz', { fehler: 'Keine Verbindung', vorlaeufig: true }, null],
+    ['Token abgelaufen', { fehler: 'Das Token ist ungültig', beheben: 'zugang' }, { text: /ungültig/, beheben: 'zugang' }],
+    ['ein Gerät macht Probleme', { hinweise: ['Eins.', 'Zwei.'] }, { text: /^Eins\. Zwei\.$/, beheben: null }],
+    ['Token läuft in 14 Tagen ab', { tokenBis: '2027-01-03' }, { text: /läuft am 03\.01\.2027 ab/, beheben: 'zugang' }],
+    ['Token läuft in 15 Tagen ab', { tokenBis: '2027-01-04' }, null],
+    ['Token läuft heute ab', { tokenBis: HEUTE }, { text: /läuft am 20\.12\.2026 ab/, beheben: 'zugang' }],
+    ['Datum vorbei', { tokenBis: '2026-12-19' }, { text: /seit dem 19\.12\.2026 abgelaufen/, beheben: 'zugang' }],
+    ['ohne Netz und Token läuft ab', { fehler: 'Keine Verbindung', vorlaeufig: true, tokenBis: '2026-12-25' }, { text: /läuft am/, beheben: 'zugang' }],
+    ['nicht eingerichtet', { eingerichtet: false, tokenBis: HEUTE }, null],
+  ];
+  for (const [name, felder, erwartet] of faelle) {
+    test(name, () => {
+      const problem = abgleichProblem({ ...gut, ...felder }, HEUTE);
+      if (erwartet === null) assert.equal(problem, null);
+      else {
+        assert.match(problem?.text ?? '', erwartet.text);
+        assert.equal(problem?.beheben, erwartet.beheben);
+      }
+    });
+  }
 });

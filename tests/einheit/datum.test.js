@@ -1,7 +1,7 @@
 // @ts-check
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heute, istKalendertag, tagAnzeigen, zeitraumAnzeigen } from '../../app/js/datum.js';
+import { heute, istKalendertag, tagAnzeigen, zeitpunktAnzeigen, zeitraumAnzeigen } from '../../app/js/datum.js';
 
 test('heute nimmt den Kalendertag der Ortszeit, auch kurz vor Mitternacht', () => {
   assert.equal(heute(new Date(2026, 11, 20, 23, 59, 59)), '2026-12-20');
@@ -34,4 +34,13 @@ test('Zeitraum kurz und ohne doppelte Angaben', () => {
     ['2026-12-28', '2027-01-03', '28.12.2026–03.01.2027'],
   ];
   for (const [von, bis, erwartet] of faelle) assert.equal(zeitraumAnzeigen(von ?? '', bis ?? ''), erwartet, `${von} bis ${bis}`);
+});
+
+test('Zeitpunkt in Ortszeit: heute, gestern oder mit Tag', () => {
+  const jetzt = new Date(2026, 11, 20, 15, 0);
+  /** @param {[number, number, number, number, number]} z */
+  const zeigt = (...z) => zeitpunktAnzeigen(new Date(...z).toISOString(), jetzt);
+  assert.equal(zeigt(2026, 11, 20, 0, 5), 'heute, 00:05');
+  assert.equal(zeigt(2026, 11, 19, 23, 59), 'gestern, 23:59');
+  assert.equal(zeigt(2026, 11, 14, 9, 12), 'Mo., 14. Dez., 09:12');
 });

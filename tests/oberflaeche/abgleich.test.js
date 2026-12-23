@@ -5,7 +5,7 @@ import { webcrypto } from 'node:crypto';
 import { starteEdge } from './edge.js';
 import { abgleichLaden } from '../../app/js/abgleich.js';
 import { kasseLaden } from '../../app/js/kasse.js';
-import { falschesGithub, ZUGANG } from '../einheit/falsches-github.js';
+import { falschesGithub, json, ZUGANG } from '../einheit/falsches-github.js';
 import { speicherImArbeitsspeicher, testUmgebung } from '../einheit/hilfen.js';
 import { starteServer } from '../../werkzeuge/server.js';
 
@@ -13,7 +13,7 @@ import { starteServer } from '../../werkzeuge/server.js';
 let edge;
 /** @type {Awaited<ReturnType<typeof starteServer>>} */
 let server;
-const EINRICHTUNG = { ...ZUGANG, passphrase: 'vier bunte Käfer wandern' };
+const EINRICHTUNG = { ...ZUGANG, tokenBis: '', passphrase: 'vier bunte Käfer wandern' };
 const github = falschesGithub();
 
 before(async () => {
@@ -59,26 +59,24 @@ test('zwei Geräte gleichen in der echten App ab: beim Start, nach einer Änderu
 
   await seite.githubErsetzen(github.abrufen);
   await seite.oeffne(server.url);
-  await seite.warteAufElement('#app h1');
-  const vorEinrichtung = github.anfragen.length;
-  // Einrichten geht in der App erst mit 8c, deshalb hier über die Module, wie es die Einstellungen dann tun.
-  await seite.werte(`(async () => {
-    const { abgleichLaden } = await import('./js/abgleich.js');
-    const { datenbankOeffnen } = await import('./js/datenbank.js');
-    const { schluesselablageOeffnen } = await import('./js/schluesselablage.js');
-    const abgleich = await abgleichLaden({
-      db: await datenbankOeffnen(),
-      abrufen: (url, o) => fetch(url, o),
-      ablageOeffnen: schluesselablageOeffnen,
-      zufall: (n) => crypto.getRandomValues(new Uint8Array(n)),
-    });
-    await abgleich.einrichten(${JSON.stringify(EINRICHTUNG)});
-  })()`);
-  assert.ok(github.anfragen.length > vorEinrichtung);
+  // Ein frisches Handy ohne Reise kommt schon beim Anlegen der ersten Reise zur Einrichtung.
+  await seite.tippe('#abgleich-einrichten');
+  await seite.fuelle('#abgleich-name', ZUGANG.eigentuemer);
+  assert.equal(await seite.werte(`document.querySelector('#abgleich-repo').value`), 'reisekasse-daten');
+  await seite.fuelle('#abgleich-token', ZUGANG.token);
+  await seite.tippe('#abgleich-weiter');
+  await seite.warteAufText('h1', 'Passphrase eingeben');
+  await seite.fuelle('#abgleich-passphrase', 'vier bunte Kaefer wandern');
+  await seite.tippe('#abgleich-weiter');
+  await seite.warte(`document.querySelector('#abgleich-fehler').textContent.includes('falsch')`);
+  await seite.fuelle('#abgleich-passphrase', EINRICHTUNG.passphrase);
+  await seite.tippe('#abgleich-weiter');
+  await seite.warte(`document.querySelector('#reisen-liste')?.innerText.includes('Rom')`, 10000);
+  assert.match(await seite.text('.meldung'), /Abgleich ist eingerichtet/);
 
   await seite.neuLaden();
-  // Das leere Formular „Neue Reise“ macht den Reisen vom anderen Gerät von selbst Platz.
-  await seite.warte(`document.body.innerText.includes('Pizza')`, 10000);
+  await seite.werte(`location.hash = '#ausgaben'`);
+  await seite.warteAufElement('#neue-ausgabe');
   assert.equal(await seite.text('#reise-titel'), 'Rom');
 
   await seite.tippe('#neue-ausgabe');
@@ -114,6 +112,44 @@ test('zwei Geräte gleichen in der echten App ab: beim Start, nach einer Änderu
   await seite.werte(`window.dispatchEvent(new Event('online'))`);
   await seite.warte(`document.body.innerText.includes('Eis')`);
   assert.deepEqual(seite.konsolenfehler, []);
+});
+
+test('Symbol neben der Lupe: Text nur nach dem Antippen, bei Problemen „!“ mit Grund und „Beheben“', async () => {
+  const { seite } = edge;
+  const problem = () => seite.werte(`document.querySelector('#abgleichen').classList.contains('mit-problem')`);
+  await seite.warte(`!document.querySelector('#abgleichen').classList.contains('laeuft')`);
+  assert.equal(await seite.werte(`document.querySelector('#abgleich-text').hidden`), true);
+  await seite.tippe('#abgleichen');
+  await seite.warte(`/^✓ Abgeglichen heute, \\d\\d:\\d\\d$/.test(document.querySelector('#abgleich-text').innerText)`);
+  await seite.warte(`document.querySelector('#abgleich-text').hidden`, 9000);
+
+  // Störung, die von selbst vorbeigeht: Grund als Text, kein „!“.
+  github.stoerung = () => json(503, {});
+  await seite.tippe('#abgleichen');
+  await seite.warte(`document.querySelector('#abgleich-text').innerText.includes('Störung')`);
+  assert.equal(await problem(), false);
+  github.stoerung = null;
+
+  github.token = 'neues-erfundenes-token';
+  await seite.tippe('#abgleichen');
+  await seite.warte(`document.querySelector('#abgleich-text').innerText.includes('Token')`);
+  assert.equal(await problem(), true);
+  assert.match(await seite.text('#abgleich-text'), /Zuletzt abgeglichen heute, \d\d:\d\d/);
+  assert.equal(await seite.werte(`document.querySelector('#abgleichen').getAttribute('aria-label')`), 'Abgleich: Problem ansehen');
+
+  await seite.tippe('#abgleich-beheben');
+  await seite.warteAufText('h1', 'Zugang zu GitHub');
+  assert.equal(await seite.werte(`document.querySelector('#abgleich-name').value`), ZUGANG.eigentuemer);
+  assert.equal(await seite.werte(`document.querySelector('#abgleich-token').value`), '');
+  await seite.fuelle('#abgleich-token', github.token);
+  await seite.werte(`document.querySelector('#abgleich-bis').value = '2199-12-20'`);
+  await seite.tippe('#abgleich-weiter');
+  // Die Passphrase kennt das Gerät noch, Schritt 2 entfällt.
+  await seite.warteAufText('h1', 'Einstellungen');
+  await seite.warte(`document.querySelector('#abgleich-stand').innerText.includes('Zuletzt synchronisiert heute')`);
+  assert.match(await seite.text('#abgleich-stand'), /beispiel\/reisekasse-daten\s+Token gültig bis 20\.12\.2199/);
+  // 401 und 503 schreibt der Browser selbst in die Konsole.
+  assert.deepEqual(seite.konsolenfehler.filter((f) => !/status of (401|503)/.test(f)), []);
 });
 
 test('ohne nachgebautes GitHub kommt kein Test hinaus', async () => {

@@ -19,14 +19,16 @@ const ZEITLIMIT_MS = 30_000;
 export class AbgleichsFehler extends Error {
   /**
    * @param {string} meldung
-   * @param {{ vorlaeufig?: boolean, fruehestens?: number }} [art] `vorlaeufig`: Geht wahrscheinlich von selbst vorbei,
+   * @param {{ vorlaeufig?: boolean, fruehestens?: number, beheben?: 'zugang' | 'passphrase' | null }} [art] `vorlaeufig`: Geht wahrscheinlich von selbst vorbei,
    *   ein späterer Versuch lohnt sich. `fruehestens`: Zeitpunkt in ms, vor dem GitHub keinen Versuch möchte.
+   *   `beheben`: was der Nutzer neu eingeben muss, damit es wieder geht.
    */
-  constructor(meldung, { vorlaeufig = false, fruehestens = 0 } = {}) {
+  constructor(meldung, { vorlaeufig = false, fruehestens = 0, beheben = null } = {}) {
     super(meldung);
     this.name = 'AbgleichsFehler';
     this.vorlaeufig = vorlaeufig;
     this.fruehestens = fruehestens;
+    this.beheben = beheben;
   }
 }
 
@@ -103,7 +105,7 @@ export class Datenlager {
     const antwort = await this.anfrage('GET', '');
     if (antwort.status === 404) return false;
     if (alsJson(antwort)?.private !== true) {
-      throw new AbgleichsFehler('Dieses Repository ist öffentlich. Für die Reisedaten bitte ein privates anlegen und eintragen.');
+      throw new AbgleichsFehler('Dieses Repository ist öffentlich. Für die Reisedaten bitte ein privates anlegen und eintragen.', { beheben: 'zugang' });
     }
     return true;
   }
@@ -158,7 +160,7 @@ function alsJson(antwort) {
 /** @param {Antwort} antwort */
 function pruefeStatus({ status, ok, kopf, text }) {
   if (ok) return;
-  if (status === 401) throw new AbgleichsFehler('Das Token ist ungültig oder abgelaufen. Bitte ein neues eintragen.');
+  if (status === 401) throw new AbgleichsFehler('Das Token ist ungültig oder abgelaufen. Bitte ein neues eintragen.', { beheben: 'zugang' });
   if (status === 404) throw nichtGefunden();
   const aufgebraucht = kopf.get('x-ratelimit-remaining') === '0';
   if (status === 429 || (status === 403 && (aufgebraucht || /rate limit/i.test(text)))) {
@@ -168,7 +170,9 @@ function pruefeStatus({ status, ok, kopf, text }) {
       fruehestens: Number.isFinite(frei) ? frei : 0,
     });
   }
-  if (status === 403) throw new AbgleichsFehler('Das Token darf das nicht. Es braucht für das Daten-Repository das Recht „Contents: Read and write“.');
+  if (status === 403) {
+    throw new AbgleichsFehler('Das Token darf das nicht. Es braucht für das Daten-Repository das Recht „Contents: Read and write“.', { beheben: 'zugang' });
+  }
   if (status >= 500) throw new AbgleichsFehler('GitHub hat gerade eine Störung. Die App versucht es später noch einmal.', { vorlaeufig: true });
   // Beim Lesen kommt 409, während GitHub ein neues Repository noch anlegt.
   if (status === 409) throw new KonfliktFehler();
@@ -176,7 +180,7 @@ function pruefeStatus({ status, ok, kopf, text }) {
 }
 
 function nichtGefunden() {
-  return new AbgleichsFehler('Das Daten-Repository wurde nicht gefunden, oder das Token gilt nicht dafür.');
+  return new AbgleichsFehler('Das Daten-Repository wurde nicht gefunden, oder das Token gilt nicht dafür.', { beheben: 'zugang' });
 }
 
 function unbrauchbar() {

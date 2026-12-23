@@ -6,10 +6,11 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 8, 8a und 8b sind gebaut, aber in der App noch nicht einzuschalten; das kommt mit 8c
+- Aktuell: Stufe 8 ist gebaut; offen ist nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
-- Nächster Schritt: 8c, zuerst Bilder zur Auswahl für die Einrichtung, „Zuletzt synchronisiert“ und den Knopf
-- Letzter grüner Stand: 23.12.2026, 599 Tests ohne Oberfläche und alle 76 Oberflächentests grün
+- Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
+- Nächster Schritt: Stufe 9
+- Letzter grüner Stand: 23.12.2026, 618 Tests ohne Oberfläche und alle 80 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -37,8 +38,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Marktanalyse und Bildschirmentwurf: `INSPIRATION.md`
 - Bundle für den Privatrechner: `npm run bundle` (legt `reisekasse.bundle` und `reisekasse-hochladen.bat` neben den Projektordner)
 - Stand von zu Hause zurückholen: `reisekasse-zurueck.bundle` neben den Projektordner legen, dann `npm run zurueck`
-- Anleitungen: `ANLEITUNG-Hochladen.md` (Bundle, Batch-Datei, GitHub Pages), `ANLEITUNG-Handytest.md` (Installieren, Prüfliste);
-  in Stufe 8 kommt eine für Token und Passphrase
+- Anleitungen: `ANLEITUNG-Hochladen.md` (Bundle, Batch-Datei, GitHub Pages), `ANLEITUNG-Handytest.md` (Installieren, Prüfliste),
+  `ANLEITUNG-Abgleich.md` (Daten-Repository, Token, Passphrase)
 - Die App liegt nach dem Hochladen unter https://realflaggschiff.github.io/reisekasse-app/
 
 ## Projektregeln
@@ -474,7 +475,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Dateiformat mit Versionsfeld festlegen
   - Auf dem iPhone prüfen, ob der Schlüssel erhalten bleibt und wie lange die Ableitung dauert
   - Hin und zurück, falsche Passphrase und beschädigte Datei testen
-  - Offen: Die Prüfung auf dem iPhone geht erst mit der Einrichtung in den Einstellungen (8c)
+  - Offen: Die Prüfung auf dem iPhone, beim Nutzer
   - *Festgelegt (23.12.2026):* Die Metadatei enthält einen verschlüsselten Prüfwert. Grund: So fällt eine falsche Passphrase sofort auf,
     bevor ein Gerät Daten hochlädt, die sonst niemand lesen kann.
   - *Festgelegt (23.12.2026):* Metadateien mit weniger als 600.000 oder mehr als 10 Millionen Runden werden abgelehnt.
@@ -492,7 +493,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Eigenen Stand über die Contents-API mit `sha` hochladen
   - Beim Start, kurz nach Änderungen und per Knopf abgleichen, offline warten
   - „Zuletzt synchronisiert“ und verständliche Fehlermeldungen anzeigen
-  - Offen: Knopf und Anzeige kommen zusammen mit der Einrichtung (8c), Bilder vorher zur Auswahl
+  - Offen: Prüfung mit echtem GitHub, beim Nutzer
   - CSP um die GitHub-API erweitern
   - Zwei Geräte offline geändert, drei Geräte, Löschen gegen Bearbeiten und veraltetes `sha` testen
   - *Entschieden (23.12.2026):* Alle Reisen gemeinsam, mit einer Passphrase. Jedes verbundene Gerät sieht alle Reisen.
@@ -506,11 +507,22 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (23.12.2026):* Nach einem ungültigen Token versucht es die App in dieser Sitzung nicht von selbst weiter. Grund: GitHub sperrt sonst.
   - *Festgelegt (23.12.2026):* Eine Änderung ist immer neuer als die Fassung, die sie ersetzt, auch wenn die Uhr des Geräts nachgeht.
   - *Festgelegt (23.12.2026):* Neue Daten erscheinen von selbst, außer es steht gerade ein Eingabefeld auf dem Bildschirm.
-- ⬜ 8c Einrichtung in den Einstellungen
+- ✅ 8c Einrichtung in den Einstellungen
   - Token und Passphrase eingeben
   - Vor Ablauf des Tokens rechtzeitig warnen; laut Dokumentation kann die App das Ablaufdatum nicht abfragen, es muss mit eingegeben werden
   - Deutlich hinweisen: Passphrase vergessen heißt Daten auf GitHub verloren
   - Anleitung für Token und Daten-Repository schreiben
+  - *Entschieden (23.12.2026):* Einrichtung in zwei Schritten (Variante B): erst der Zugang, dann die Passphrase.
+    Grund: Nach dem Zugang weiß die App, ob eine Passphrase auszudenken oder einzugeben ist.
+  - *Entschieden (23.12.2026):* Symbol neben der Lupe (Variante C). Der Text „Abgeglichen heute, 14:32“ kommt nur nach dem Antippen
+    und verschwindet nach einigen Sekunden.
+  - *Entschieden (23.12.2026):* Ein rotes „!“ erscheint nur, wenn der Nutzer etwas tun muss, auch zwei Wochen vor Ablauf des Tokens.
+    Antippen zeigt den Grund und, wenn möglich, „Beheben“.
+  - *Entschieden (23.12.2026):* Die Passphrase ist beim Eintippen sichtbar und lässt sich verbergen, statt sie zweimal einzugeben.
+  - *Festgelegt (23.12.2026):* „Abgleich einrichten“ steht auch unter „Erste Reise anlegen“. Grund: Ein zweites Handy hat noch keine
+    Reise und kommt sonst nicht in die Einstellungen.
+  - *Festgelegt (23.12.2026):* „Token gültig bis“ darf leer bleiben. Grund: GitHub erlaubt Token ohne Ablauf.
+  - *Festgelegt (23.12.2026):* Für ein neues Token ist die Passphrase nicht noch einmal nötig.
 
 ### Stufe 9 – Backup, Export und App-Sperre ⬜
 **Ziel:** Daten sichern und mitnehmen, App vor neugierigen Blicken schützen.
@@ -538,6 +550,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ### Fragen
 - Keine
 ### Ideen und Weiterentwicklungen
+- Abgleich auf einem Gerät wieder ausschalten und das Token dort löschen; bisher geht das nur über GitHub (23.12.2026, von Claude)
 - Mehrere getrennte Gruppen von Reisen abgleichen, jede mit eigener Passphrase; Mitreisende sehen nur ihre Gruppe (23.12.2026, vom Nutzer)
 - Aufteilung nach Anteilen, zum Beispiel ein Paar zählt doppelt (20.12.2026, von Claude)
 - Eigene Kategorien neben der festen Liste, z. B. „Tauchen“ (21.12.2026, vom Nutzer angeregt)

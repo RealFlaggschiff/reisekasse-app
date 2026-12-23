@@ -3,6 +3,7 @@
  * Rahmen der Oberfläche: Navigation über die Adresse (#…), damit die Zurück-Taste auf Android funktioniert.
  */
 import { h } from './dom.js';
+import { abgleichAnsicht } from './abgleich.js';
 import { ausgabenAnsicht } from './ausgaben.js';
 import { auswertungAnsicht } from './auswertung.js';
 import { einstellungenAnsicht } from './einstellungen.js';
@@ -19,6 +20,8 @@ import { kategorienPruefenAnsicht } from './kategorien-pruefen.js';
  * @typedef {object} Kontext
  * @property {import('../kasse.js').Kasse} kasse
  * @property {import('../kurse.js').Kursdienst} kurse
+ * @property {import('../abgleich.js').Abgleich} abgleich
+ * @property {(tun: () => void) => void} beiAbgleich Ruft `tun` bei jeder Änderung am Abgleich auf, solange die Ansicht steht.
  * @property {() => Date} jetzt Uhr; Tests können sie ersetzen.
  * @property {(ziel: string, optionen?: { ersetzen?: boolean }) => void} gehe Wechselt zur Ansicht, z. B. `ausgaben`.
  *   Mit `ersetzen` ersetzt sie den Eintrag im Verlauf, damit „Zurück“ nicht in ein gespeichertes Formular führt.
@@ -46,6 +49,7 @@ const ANSICHTEN = {
   'reise-neu': { ansicht: reiseNeuAnsicht, leiste: null },
   reisen: { ansicht: reisenAnsicht, leiste: null },
   import: { ansicht: altimportAnsicht, leiste: null },
+  abgleich: { ansicht: abgleichAnsicht, leiste: null },
 };
 
 const LEISTE = [
@@ -63,23 +67,31 @@ const RUECKGAENGIG_MS = 6000;
  * @param {HTMLElement} wurzel
  * @param {import('../kasse.js').Kasse} kasse
  * @param {import('../kurse.js').Kursdienst} kurse
+ * @param {import('../abgleich.js').Abgleich} abgleich
  * @param {() => Date} jetzt
  * @returns {{ auffrischen: () => void }} `auffrischen` zeigt neue Daten vom Abgleich. Steht gerade ein Eingabefeld oder
  *   „Rückgängig“ auf dem Bildschirm, bleibt er, wie er ist, damit nichts Eingetipptes verschwindet; dann zeigt die nächste
  *   Ansicht die neuen Daten.
  */
-export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
+export function oberflaecheStarten(wurzel, kasse, kurse, abgleich, jetzt) {
   /** @type {string | null} */
   let meldung = kasse.hinweise.length > 0 ? kasse.hinweise.join(' ') : null;
   /** @type {{ text: string, aktion: () => Promise<void> } | null} */
   let angebot = null;
   /** Steht „Neue Reise“ nur da, weil es noch keine Reise gibt? */
   let ohneReise = false;
+  /** Was die aktuelle Ansicht bei Änderungen am Abgleich tut. @type {(() => void)[]} */
+  let beiAbgleich = [];
+  abgleich.beobachten(() => beiAbgleich.forEach((tun) => tun()));
 
   /** @type {Kontext} */
   const kontext = {
     kasse,
     kurse,
+    abgleich,
+    beiAbgleich: (tun) => {
+      beiAbgleich.push(tun);
+    },
     jetzt,
     gehe: (ziel, optionen) => {
       if (location.hash === `#${ziel}`) zeichnen();
@@ -99,7 +111,9 @@ export function oberflaecheStarten(wurzel, kasse, kurse, jetzt) {
 
   function zeichnen() {
     const [name = '', parameter = ''] = location.hash.replace(/^#/, '').split('/');
-    ohneReise = kasse.reisen().length === 0;
+    // Einrichten lässt sich der Abgleich auch ohne Reise: Ein zweites Handy bekommt seine Reisen erst darüber.
+    ohneReise = kasse.reisen().length === 0 && name !== 'abgleich';
+    beiAbgleich = [];
     const eintrag = ohneReise ? ANSICHTEN['reise-neu'] : (ANSICHTEN[name] ?? ANSICHTEN.ausgaben);
     if (!eintrag) return;
     const ergebnis = eintrag.ansicht(kontext, decodeURIComponent(parameter));

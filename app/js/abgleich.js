@@ -6,6 +6,7 @@
  * Gerät schreibt nur seine eigene. Ein Abgleich liest, was sich bei den anderen geändert hat, führt es nach `id`
  * zusammen und lädt danach den eigenen Stand hoch. So hat jedes Gerät am Ende alles, egal wer wann online war.
  */
+import { heute, istKalendertag, tagKurz } from './datum.js';
 import { AbgleichsFehler, Datenlager, KonfliktFehler } from './github.js';
 import { KassenFehler } from './kasse.js';
 import { entschluesseln, metadateiAnlegen, metadateiLesen, schluesselAbleiten, verschluesseln, VerschluesselungsFehler } from './verschluesselung.js';
@@ -33,6 +34,7 @@ export { AbgleichsFehler };
  * @property {string} eigentuemer
  * @property {string} repo
  * @property {string} token
+ * @property {string} tokenBis Letzter gültiger Tag des Tokens laut Nutzer, leer ohne Ablauf. GitHub verrät ihn der App nicht.
  * @property {string} salt aus der Metadatei; dazu gehört der Schlüssel in der Schlüsselablage
  * @property {Record<string, string>} gesehen Je Datei die `sha` der Fassung, die schon übernommen ist.
  * @property {string} hochgeladen Prüfsumme des Stands in der eigenen Datei, leer vor dem ersten Hochladen.
@@ -45,8 +47,18 @@ export { AbgleichsFehler };
  * @property {boolean} laeuft
  * @property {string | null} zuletzt
  * @property {string | null} fehler Warum der letzte Abgleich nicht geklappt hat.
+ * @property {boolean} vorlaeufig Der Fehler geht wahrscheinlich von selbst vorbei, z. B. ohne Netz.
+ * @property {'zugang' | 'passphrase' | null} beheben Was neu einzugeben ist, damit es wieder geht.
  * @property {string[]} hinweise Was sich von einzelnen Geräten nicht übernehmen ließ.
+ * @property {string} tokenBis
  */
+
+/**
+ * Etwas, um das sich der Nutzer kümmern muss.
+ * @typedef {{ text: string, beheben: 'zugang' | 'passphrase' | null }} Problem
+ */
+
+/** @typedef {{ eigentuemer: string, repo: string, token: string, tokenBis: string }} Zugangseingabe Ein leeres Token heißt: unverändert. */
 
 const METADATEI = 'reisekasse.json';
 const GERAETEDATEI = /^geraet-[A-Za-z0-9-]+\.json$/;
@@ -55,6 +67,25 @@ const NACH_AENDERUNG_MS = 5_000;
 const ERSTER_NEUVERSUCH_MS = 60_000;
 const HOECHSTENS_NEUVERSUCH_MS = 30 * 60_000;
 const VERSUCHE_BEI_KONFLIKT = 4;
+/** So viele Tage vorher erinnert die App daran, dass das Token abläuft. */
+const TOKEN_ERINNERUNG_TAGE = 14;
+
+/**
+ * Muss der Nutzer etwas tun? Was von selbst vorbeigeht, zählt nicht.
+ * @param {Zustand} zustand
+ * @param {string} heuteTag
+ * @returns {Problem | null}
+ */
+export function abgleichProblem(zustand, heuteTag) {
+  if (!zustand.eingerichtet) return null;
+  if (zustand.fehler && !zustand.vorlaeufig) return { text: zustand.fehler, beheben: zustand.beheben };
+  if (zustand.hinweise.length > 0) return { text: zustand.hinweise.join(' '), beheben: null };
+  if (zustand.tokenBis === '') return null;
+  const tage = Math.round((Date.parse(zustand.tokenBis) - Date.parse(heuteTag)) / 86_400_000);
+  if (tage > TOKEN_ERINNERUNG_TAGE) return null;
+  const tag = tagKurz(zustand.tokenBis);
+  return { text: tage < 0 ? `Das Token ist seit dem ${tag} abgelaufen.` : `Das Token läuft am ${tag} ab.`, beheben: 'zugang' };
+}
 
 /**
  * @param {Umfeld} umfeld
@@ -96,8 +127,21 @@ export class Abgleich {
       laeuft: this.lauf !== null,
       zuletzt: this.einrichtung?.zuletzt ?? null,
       fehler: this.fehler?.message ?? null,
+      vorlaeufig: this.fehler?.vorlaeufig ?? false,
+      beheben: this.fehler?.beheben ?? null,
       hinweise: [...this.hinweise],
+      tokenBis: this.einrichtung?.tokenBis ?? '',
     };
+  }
+
+  /**
+   * Eingerichteter Zugang zum Anzeigen, ohne das Token.
+   * @returns {{ eigentuemer: string, repo: string, tokenBis: string } | null}
+   */
+  zugang() {
+    if (!this.einrichtung) return null;
+    const { eigentuemer, repo, tokenBis } = this.einrichtung;
+    return { eigentuemer, repo, tokenBis };
   }
 
   /**
@@ -111,24 +155,59 @@ export class Abgleich {
   }
 
   /**
+   * Erster Schritt der Einrichtung: Prüft den Zugang bei GitHub, ohne etwas zu ändern.
+   * @param {Zugangseingabe} eingabe
+   * @returns {Promise<'neu' | 'eingeben' | 'bekannt'>} Ob die Passphrase auszudenken ist (erstes Gerät), einzugeben ist
+   *   oder das Gerät den Schlüssel schon hat.
+   */
+  async zugangPruefen(eingabe) {
+    const lager = new Datenlager(this.zugangLesen(eingabe), this.umfeld.abrufen);
+    await lager.pruefen();
+    const vorhanden = await this.beiKonfliktNochmal(() => this.metadateiHolen(lager));
+    if (!vorhanden) return 'neu';
+    return (await (await this.umfeld.ablageOeffnen()).laden(vorhanden.salt)) ? 'bekannt' : 'eingeben';
+  }
+
+  /**
    * Richtet den Abgleich auf diesem Gerät ein. Das erste Gerät legt die Metadatei an, jedes weitere muss dieselbe
    * Passphrase nennen. Lädt noch keine Reisedaten hoch. Die Passphrase wird nirgends aufbewahrt.
-   * @param {{ eigentuemer: string, repo: string, token: string, passphrase: string }} eingabe
+   * @param {Zugangseingabe & { passphrase: string | null }} eingabe Ohne Passphrase, wenn das Gerät den Schlüssel schon hat.
    */
   async einrichten(eingabe) {
-    const zugang = zugangPruefen(eingabe);
+    const zugang = this.zugangLesen(eingabe);
     const lager = new Datenlager(zugang, this.umfeld.abrufen);
     await lager.pruefen();
     const { salt, schluessel } = await this.beiKonfliktNochmal(() => this.schluesselFinden(lager, eingabe.passphrase));
     await (await this.umfeld.ablageOeffnen()).ablegen(salt, schluessel);
+    // Ein Abgleich mit dem alten Zugang endet erst, sonst meldet er danach noch dessen Fehler.
+    while (this.lauf) await this.lauf;
+    const bisher = this.einrichtung;
+    const dasselbe = bisher && bisher.eigentuemer === zugang.eigentuemer && bisher.repo === zugang.repo && bisher.salt === salt;
     /** @type {Einrichtung} */
-    const einrichtung = { schluessel: 'abgleich', ...zugang, salt, gesehen: {}, hochgeladen: '', zuletzt: null };
-    await this.umfeld.db.schreibe('einstellungen', einrichtung);
+    const einrichtung = {
+      schluessel: 'abgleich',
+      ...zugang,
+      salt,
+      gesehen: dasselbe ? { ...bisher.gesehen } : {},
+      hochgeladen: dasselbe ? bisher.hochgeladen : '',
+      zuletzt: dasselbe ? bisher.zuletzt : null,
+    };
     this.einrichtung = einrichtung;
     this.fehler = null;
     this.hinweise = [];
     this.fehlversuche = 0;
+    await this.umfeld.db.schreibe('einstellungen', einrichtung);
     this.melden();
+  }
+
+  /**
+   * Gibt nur die Passphrase neu ein, der Zugang bleibt.
+   * @param {string} passphrase
+   */
+  async passphraseEingeben(passphrase) {
+    if (!this.einrichtung) throw new AbgleichsFehler('Der Abgleich ist noch nicht eingerichtet.');
+    const { eigentuemer, repo, token, tokenBis } = this.einrichtung;
+    await this.einrichten({ eigentuemer, repo, token, tokenBis, passphrase });
   }
 
   /**
@@ -258,31 +337,33 @@ export class Abgleich {
    */
   async schluesselHolen(einrichtung, lager, dateien) {
     const sha = dateien.get(METADATEI);
-    if (sha === undefined) throw new AbgleichsFehler('Im Daten-Repository fehlt die Metadatei. Bitte den Abgleich neu einrichten.');
+    if (sha === undefined) throw new AbgleichsFehler('Im Daten-Repository fehlt die Metadatei. Bitte den Abgleich neu einrichten.', { beheben: 'zugang' });
     if (einrichtung.gesehen[METADATEI] !== sha) {
       const text = await lager.lesen(METADATEI);
       if (text === null) throw new KonfliktFehler();
       if (metadatei(text).salt !== einrichtung.salt) {
-        throw new AbgleichsFehler('Der Abgleich wurde mit einer anderen Passphrase neu eingerichtet. Bitte die neue Passphrase eingeben.');
+        throw new AbgleichsFehler('Der Abgleich wurde mit einer anderen Passphrase neu eingerichtet. Bitte die neue Passphrase eingeben.', {
+          beheben: 'passphrase',
+        });
       }
       einrichtung.gesehen[METADATEI] = sha;
     }
     const schluessel = await (await this.umfeld.ablageOeffnen()).laden(einrichtung.salt);
-    if (!schluessel) throw new AbgleichsFehler('Der Schlüssel ist auf diesem Gerät nicht mehr da. Bitte die Passphrase neu eingeben.');
+    if (!schluessel) throw schluesselFehlt();
     return schluessel;
   }
 
   /**
+   * Metadatei aus dem Repository; null, wenn dies das erste Gerät ist.
    * @private
    * @param {Datenlager} lager
-   * @param {string} passphrase
    */
-  async schluesselFinden(lager, passphrase) {
+  async metadateiHolen(lager) {
     const dateien = await lager.auflisten();
-    const text = dateien.has(METADATEI) ? await lager.lesen(METADATEI) : null;
-    if (text !== null) {
-      const vorhanden = metadatei(text);
-      return { salt: vorhanden.salt, schluessel: await schluesselAbleiten(passphrase, vorhanden) };
+    if (dateien.has(METADATEI)) {
+      const text = await lager.lesen(METADATEI);
+      if (text === null) throw new KonfliktFehler();
+      return metadatei(text);
     }
     if ([...dateien.keys()].some((name) => GERAETEDATEI.test(name))) {
       throw new AbgleichsFehler(
@@ -290,9 +371,46 @@ export class Abgleich {
           'Die Reisen auf den Geräten bleiben erhalten.',
       );
     }
+    return null;
+  }
+
+  /**
+   * @private
+   * @param {Datenlager} lager
+   * @param {string | null} passphrase
+   */
+  async schluesselFinden(lager, passphrase) {
+    const vorhanden = await this.metadateiHolen(lager);
+    if (passphrase === null) {
+      const schluessel = vorhanden && (await (await this.umfeld.ablageOeffnen()).laden(vorhanden.salt));
+      if (!schluessel) throw schluesselFehlt();
+      return { salt: vorhanden.salt, schluessel };
+    }
+    if (vorhanden) return { salt: vorhanden.salt, schluessel: await schluesselAbleiten(passphrase, vorhanden) };
     const neu = await metadateiAnlegen(passphrase, this.umfeld.zufall);
     await lager.schreiben(METADATEI, JSON.stringify(neu.metadatei), undefined);
     return { salt: neu.metadatei.salt, schluessel: neu.schluessel };
+  }
+
+  /**
+   * Prüft die Eingaben, bevor etwas ins Netz geht.
+   * @private
+   * @param {Zugangseingabe} eingabe
+   * @returns {Zugangseingabe}
+   */
+  zugangLesen(eingabe) {
+    const eigentuemer = eingabe.eigentuemer.trim();
+    const repo = eingabe.repo.trim();
+    const { tokenBis } = eingabe;
+    if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(eigentuemer)) throw new AbgleichsFehler('Bitte den Benutzernamen bei GitHub eintragen, dem das Daten-Repository gehört.');
+    if (!/^[A-Za-z0-9._-]+$/.test(repo) || /^\.+$/.test(repo)) throw new AbgleichsFehler('Bitte den Namen des Daten-Repositorys eintragen, zum Beispiel „reisekasse-daten“.');
+    const bisher = this.einrichtung;
+    const dasselbe = bisher?.eigentuemer === eigentuemer && bisher.repo === repo;
+    const token = eingabe.token.trim() || (dasselbe ? bisher.token : '');
+    if (!/^[A-Za-z0-9_-]+$/.test(token)) throw new AbgleichsFehler('Bitte das Token vollständig und ohne Leerzeichen eintragen.');
+    if (tokenBis !== '' && !istKalendertag(tokenBis)) throw new AbgleichsFehler('Dieses Datum gibt es nicht. Bitte den letzten gültigen Tag des Tokens eintragen.');
+    if (tokenBis !== '' && tokenBis < heute(this.umfeld.jetzt())) throw new AbgleichsFehler('Das Datum liegt in der Vergangenheit. Bitte ein gültiges Token eintragen.');
+    return { eigentuemer, repo, token, tokenBis };
   }
 
   /**
@@ -334,19 +452,8 @@ function metadatei(text) {
   }
 }
 
-/**
- * Prüft die Eingaben, bevor etwas ins Netz geht.
- * @param {{ eigentuemer: string, repo: string, token: string }} eingabe
- * @returns {import('./github.js').Zugang}
- */
-function zugangPruefen(eingabe) {
-  const eigentuemer = eingabe.eigentuemer.trim();
-  const repo = eingabe.repo.trim();
-  const token = eingabe.token.trim();
-  if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(eigentuemer)) throw new AbgleichsFehler('Bitte den Benutzernamen bei GitHub eintragen, dem das Daten-Repository gehört.');
-  if (!/^[A-Za-z0-9._-]+$/.test(repo) || /^\.+$/.test(repo)) throw new AbgleichsFehler('Bitte den Namen des Daten-Repositorys eintragen, zum Beispiel „reisekasse-daten“.');
-  if (!/^[A-Za-z0-9_-]+$/.test(token)) throw new AbgleichsFehler('Bitte das Token vollständig und ohne Leerzeichen eintragen.');
-  return { eigentuemer, repo, token };
+function schluesselFehlt() {
+  return new AbgleichsFehler('Der Schlüssel ist auf diesem Gerät nicht mehr da. Bitte die Passphrase neu eingeben.', { beheben: 'passphrase' });
 }
 
 /** @param {string} text */
@@ -361,7 +468,7 @@ function istEinrichtung(o) {
   const e = /** @type {Record<string, unknown>} */ (o);
   return (
     e.schluessel === 'abgleich' &&
-    [e.eigentuemer, e.repo, e.token, e.salt, e.hochgeladen].every((wert) => typeof wert === 'string') &&
+    [e.eigentuemer, e.repo, e.token, e.tokenBis, e.salt, e.hochgeladen].every((wert) => typeof wert === 'string') &&
     typeof e.gesehen === 'object' &&
     e.gesehen !== null &&
     (e.zuletzt === null || typeof e.zuletzt === 'string')

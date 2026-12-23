@@ -5,6 +5,7 @@
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { kategorie } from '../kategorien.js';
+import { abgleichSymbol } from './abgleich.js';
 import { abschlussKarte, markiert } from './bausteine.js';
 import { h } from './dom.js';
 
@@ -157,10 +158,12 @@ export function ausgabenAnsicht(kontext) {
         )
       : null;
 
+  const abgleich = sucht ? null : abgleichSymbol(kontext);
   const inhalt = h(
     'div',
     { class: 'inhalt' },
-    reiseKopf(kontext, reise, lupe),
+    reiseKopf(kontext, reise, [abgleich?.knopf, lupe]),
+    abgleich?.text,
     reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
     sucht ? suchZeile : kennzahlen,
     sucht ? treffer : null,
@@ -201,13 +204,13 @@ function eigenerSaldo(saldo, code) {
  * Kopf mit dem Namen der Reise und dem Weg zur Reisenübersicht.
  * @param {import('./app.js').Kontext} kontext
  * @param {import('../eintraege.js').Reise} reise
- * @param {HTMLElement | null} lupe
+ * @param {(HTMLElement | null | undefined)[]} knoepfe rechts neben dem Namen
  */
-function reiseKopf(kontext, reise, lupe) {
+function reiseKopf(kontext, reise, knoepfe) {
   return h(
     'div',
     {},
     h('button', { type: 'button', class: 'link zurueck', id: 'zu-reisen', onclick: () => kontext.gehe('reisen') }, '‹ Reisen'),
-    h('div', { class: 'kopf' }, h('h1', { id: 'reise-titel' }, reise.name), lupe),
+    h('div', { class: 'kopf' }, h('h1', { id: 'reise-titel' }, reise.name), h('div', { class: 'kopf-knoepfe' }, knoepfe)),
   );
 }

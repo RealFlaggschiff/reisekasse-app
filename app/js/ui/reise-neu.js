@@ -123,6 +123,14 @@ export function reiseNeuAnsicht(kontext) {
     fruehereBereich,
     fehler,
     ersteReise ? h('div', { class: 'abstand' }, sicherungsBereich(kontext, { speichern: false })) : null,
+    ersteReise && !kontext.abgleich.zustand().eingerichtet
+      ? h(
+          'div',
+          { class: 'abstand' },
+          h('p', { class: 'leise' }, 'Schon Reisen auf einem anderen Handy? Dann hier den Abgleich einrichten.'),
+          h('div', { class: 'zeile' }, h('button', { type: 'button', id: 'abgleich-einrichten', onclick: () => kontext.gehe('abgleich') }, 'Abgleich einrichten')),
+        )
+      : null,
     h(
       'div',
       { class: 'unten-fest' },

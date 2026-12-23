@@ -90,6 +90,17 @@ export function uhrzeit(jetzt) {
 }
 
 /**
+ * Zeitpunkt in der Ortszeit, mitten im Satz: „heute, 14:32“, „gestern, 21:05“ oder „Mo., 14. Dez., 09:12“.
+ * @param {string} iso
+ * @param {Date} jetzt
+ */
+export function zeitpunktAnzeigen(iso, jetzt) {
+  const zeit = new Date(iso);
+  const tag = tagAnzeigen(heute(zeit), heute(jetzt));
+  return `${tag === 'Heute' || tag === 'Gestern' ? tag.toLowerCase() : tag}, ${uhrzeit(zeit)}`;
+}
+
+/**
  * Prüft eine Uhrzeit `SS:MM` von 00:00 bis 23:59.
  * @param {string} text
  */

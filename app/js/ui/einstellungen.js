@@ -1,10 +1,11 @@
 // @ts-check
 /**
- * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen und Personen, ihr Abschluss, „Ich bin …“, die Sicherung aller Reisen und der Import aus der alten App. Alle Reisen stehen in der Reisenübersicht.
+ * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen und Personen, ihr Abschluss, „Ich bin …“, der Abgleich, die Sicherung aller Reisen und der Import aus der alten App. Alle Reisen stehen in der Reisenübersicht.
  */
 import { GeldFehler, kursAnzeigen, kursLesen, waehrungsName } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
 import { abschliessenBereich, abschlussKarte, ausfuehren, reiseZeile } from './bausteine.js';
+import { abgleichBereich } from './abgleich.js';
 import { altimportBereich } from './altimport.js';
 import { darstellungsBereich } from './darstellung.js';
 import { h } from './dom.js';
@@ -200,6 +201,9 @@ export function einstellungenAnsicht(kontext) {
     h('h2', {}, 'Ich bin'),
     ichBinAuswahl,
     h('p', { class: 'leise' }, 'Dann zeigt die Ausgabenliste deinen eigenen Saldo.'),
+
+    h('h2', {}, 'Abgleich'),
+    abgleichBereich(kontext),
 
     h('h2', {}, 'Darstellung'),
     darstellungsBereich(),
