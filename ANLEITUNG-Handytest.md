@@ -22,7 +22,7 @@ Achtung iPhone: Wer das Symbol löscht, löscht alle Daten der App.
 ## Nachtest vom 23.12.2026
 
 Nur das prüfen, was sich nach dem ersten Test geändert hat. Die App nicht neu installieren, sonst sind die Daten weg:
-nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn in den Einstellungen „Darstellung“ steht.
+nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn in den Einstellungen „Abgleich“ steht.
 
 Auf beiden Handys:
 
@@ -47,6 +47,11 @@ Nur mit erfundenen Daten, eingerichtet nach `ANLEITUNG-Abgleich.md`.
 - [ ] Ausgabe auf Handy A erfassen, etwa 10 Sekunden warten, Handy B öffnen: Sie ist da.
 - [ ] Beide Handys im Flugmodus, auf jedem eine Ausgabe erfassen, Flugmodus aus: Nach kurzer Zeit haben beide alles.
 - [ ] Ausgabe auf A löschen: Auf B verschwindet sie.
+- [ ] Dieselbe Reise auf beiden ändern: Beide im Flugmodus, auf A eine Person hinzufügen, auf B die Reise umbenennen, Flugmodus aus.
+  Danach haben beide den neuen Namen und die neue Person.
+- [ ] Neue Reise auf A anlegen: B zeigt weiter seine bisherige Reise, die neue steht unter „‹ Reisen“.
+- [ ] Auf B eine Ausgabe halb eintippen, auf A eine andere speichern, etwa 10 Sekunden warten, B kurz sperren und entsperren:
+  Die Eingabe auf B ist noch da, und nach dem Speichern stehen beide Ausgaben in der Liste.
 - [ ] ↻ neben der Lupe ist als Symbol gut zu erkennen; Antippen zeigt „✓ Abgeglichen heute, …“, nach ein paar Sekunden ist der Text weg.
 - [ ] iPhone: App ganz schließen und am nächsten Tag öffnen: Der Abgleich läuft ohne neue Eingabe der Passphrase.
 - [ ] iPhone: Dasselbe nach mehr als einer Woche ohne Benutzung.
