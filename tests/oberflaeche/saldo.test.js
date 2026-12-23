@@ -96,6 +96,23 @@ test('Abrechnung teilen: kurz ist vorgewählt, mit allen Ausgaben auf Wunsch', a
   assert.match(ausfuehrlich.text, /\nZahlungen: -20,00\s€\n/);
 });
 
+test('„Per Mail“ öffnet eine Mail mit Betreff und Zeilenumbrüchen, passend zur gewählten Fassung', async () => {
+  const { seite } = edge;
+  const mail = async () => {
+    const adresse = await seite.werte('document.querySelector("#per-mail").getAttribute("href")');
+    const [, betreff = '', text = ''] = /^mailto:\?subject=([^&]*)&body=([^&]*)$/.exec(adresse) ?? [];
+    return { betreff: decodeURIComponent(betreff), text: decodeURIComponent(text) };
+  };
+  const ausfuehrlich = await mail();
+  assert.equal(ausfuehrlich.betreff, 'Reisekasse: Rom');
+  assert.match(ausfuehrlich.text, /\r\nAnna\r\nBezahlt: 30,00\s€\r\n/);
+  await chipTippen(seite, '#teilen-umfang', 'Kurz');
+  const kurz = await mail();
+  assert.match(kurz.text, /^Reisekasse: Rom\r\nGesamt: 30,00\s€ \(1 Ausgabe\)\r\n/);
+  assert.doesNotMatch(kurz.text, /Bezahlt:/);
+  assert.doesNotMatch(kurz.text, /[^\r]\n/, 'jeder Umbruch als CR LF, wie es mailto verlangt');
+});
+
 test('ohne Teilen-Dialog landet die Abrechnung in der Zwischenablage', async () => {
   const { seite } = edge;
   await seite.werte(`(() => {

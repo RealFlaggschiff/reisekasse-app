@@ -94,6 +94,7 @@ button, .knopf {
   cursor: pointer;
   touch-action: manipulation;
 }
+a.knopf { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 button:active { transform: scale(0.98); }
 button.haupt {
   width: 100%;
@@ -112,7 +113,7 @@ button.link {
   padding: 0 4px;
   min-height: 40px;
 }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+button:focus-visible, a.knopf:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
 
 /* Eingaben */
 label { display: block; font-size: 0.9rem; color: var(--text-leise); margin: 14px 0 6px; }
@@ -129,7 +130,7 @@ input, select {
 }
 input.betrag { font-size: 2rem; font-weight: 600; min-height: 64px; }
 .zeile { display: flex; gap: 8px; align-items: center; }
-.zeile > * { flex: 1; }
+.zeile > * { flex: 1; min-width: 0; }
 .zeile > .fest { flex: 0 0 auto; }
 
 /* Auswahlknöpfe für Personen */
@@ -213,7 +214,9 @@ nav.leiste {
 nav.leiste button {
   border: none;
   background: none;
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px;
   font-size: 0.85rem;
   color: var(--text-leise);
 }
@@ -305,7 +308,7 @@ button.kategorie-zeile[aria-expanded="true"] .kategorie-kopf > span:first-child:
 .balken-spur { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--akzent-hell); }
 .balken { display: block; height: 100%; border-radius: 3px; background: var(--akzent); }
 .kategorie-ausgaben { list-style: none; margin: 0 0 8px; padding: 0 0 0 12px; border-left: 2px solid var(--akzent-hell); }
-.kategorie-ausgaben > li > button.zeilenknopf { all: unset; display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; font-size: 0.9rem; cursor: pointer; }
+.kategorie-ausgaben > li > button.zeilenknopf { all: unset; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 40px; font-size: 0.9rem; cursor: pointer; }
 .person-verbrauch { display: block !important; padding: 8px 0; }
 .person-verbrauch > .leise { display: block; margin-top: 2px; font-size: 0.85rem; }
 .tage { display: flex; align-items: flex-end; gap: 3px; height: 96px; margin-top: 8px; overflow-x: auto; }

@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Teilen über den Teilen-Dialog des Handys; wo es den nicht gibt, in die Zwischenablage.
+ * Teilen über den Teilen-Dialog des Handys; wo es den nicht gibt, in die Zwischenablage. Für Mails eine eigene Adresse.
  */
 import { KassenFehler } from '../kasse.js';
 
@@ -25,4 +25,14 @@ export async function teilen(titel, text) {
     return 'kopiert';
   }
   throw new KassenFehler('Teilen geht auf diesem Gerät nicht.');
+}
+
+/**
+ * Adresse, die eine neue Mail mit Betreff und Text öffnet. Über den Teilen-Dialog verlieren manche Mailprogramme
+ * die Zeilenumbrüche; in einer `mailto`-Adresse sind sie als CR LF festgelegt (RFC 6068).
+ * @param {string} titel
+ * @param {string} text
+ */
+export function mailAdresse(titel, text) {
+  return `mailto:?subject=${encodeURIComponent(titel)}&body=${encodeURIComponent(text.replace(/\r?\n/g, '\r\n'))}`;
 }

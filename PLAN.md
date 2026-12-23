@@ -6,8 +6,8 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4 (4a und 4g beim Nutzer); Stufen 5 und 6 sind fertig
-- Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und testet nach `ANLEITUNG-Handytest.md` (4g)
+- Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4k); Stufen 5 und 6 sind fertig
+- Nächster Schritt: 4i
 - Danach: Stufe 7 (CSV-Import), braucht eine Export-Datei des Nutzers
 - Letzter grüner Stand: 21.12.2026, 383 Tests ohne Oberfläche und alle 47 Oberflächentests grün
 
@@ -192,7 +192,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ### Stufe 4 – Auf das Handy 🔄
 **Ziel:** Die Grundfunktionen zum ersten Mal auf echten Handys prüfen.
 
-- 🔄 4a Deployment auf GitHub Pages
+- ✅ 4a Deployment auf GitHub Pages
   - Anleitung für den Privatrechner schreiben: Bundle übertragen, hochladen, Pages einrichten
   - Pfade und Service Worker auf die Pages-Adresse einstellen
   - Hochladen und Pages einschalten durch den Nutzer nach `ANLEITUNG-Hochladen.md`
@@ -255,11 +255,31 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     in verschiedenen Basiswährungen, wird die Sicherung abgelehnt (aus dem Code-Review).
   - *Festgelegt (21.12.2026):* Geteilt wird nur, wo der Browser Dateien teilen kann (iPhone); sonst kommt die Datei als Download
     (Android und Rechner kennen JSON-Dateien im Teilen-Dialog nicht).
-- ⬜ 4g Installation und Test auf den Handys
+- ✅ 4g Installation und Test auf den Handys
   - iPhone über Safari „Zum Home-Bildschirm“ installieren
   - Android über Chrome „App installieren“
   - Offline-Start, Erfassen, Fremdwährung, Teilen und Sicherung prüfen
   - Rückmeldungen als neue Punkte aufnehmen
+  - *Rückmeldung (23.12.2026):* Alles Wesentliche läuft auf beiden Handys; neun Anmerkungen stehen in 4h, 4i und 4j
+- ✅ 4h Darstellungsfehler aus dem Handytest
+  - Untere Leiste passt auch auf schmale Handys, nichts lässt sich seitlich scrollen, die Leiste bleibt sichtbar
+  - Aufgeklappte Ausgaben in der Auswertung stehen mittig in ihrer Zeile
+  - „Per Mail“ im Saldo öffnet eine neue Mail mit Betreff und Text samt Zeilenumbrüchen
+  - *Rückmeldung (23.12.2026):* Android; seit „Auswertung“ war die Leiste rund 375 Pixel breit, viele Android-Handys haben 360
+  - *Festgelegt (23.12.2026):* „Per Mail“ ist eine `mailto`-Adresse und nimmt die gewählte Fassung („Kurz“ oder „Mit allen Ausgaben“).
+    Grund: Über den Teilen-Dialog verlor das Mailprogramm am Android die Umbrüche.
+- ⬜ 4i Restcents gerecht verteilen → R4
+  - Restcent bekommt, wer bisher am wenigsten zu viel getragen hat, statt immer die ersten Personen
+  - Salden, Rechnung je Person, Auswertung und Vorschau rechnen gleich
+  - *Rückmeldung (23.12.2026):* Centbeträge wichen bei gleich beteiligten Personen um 2 Cent ab
+- ⬜ 4j Bedienung verbessern
+  - „‹ Reisen“ auf allen Seiten einer Reise
+  - Umschalter „Automatisch“, „Hell“, „Dunkel“ in den Einstellungen
+  - Währungen suchen, nur noch heute gültige zur Auswahl
+  - „Je Tag“ in der Auswertung ohne Scrollen, auch bei langen Reisen
+  - *Zu entscheiden:* Aussehen anhand von Bildern
+- ⬜ 4k Nachtest auf den Handys
+  - Neu hochladen und nur 4h bis 4j prüfen
 
 ### Stufe 5 – Kategorien und Auswertung ✅ 21.12.2026
 **Ziel:** Sehen, wofür wie viel ausgegeben wurde, ohne dass das Erfassen länger dauert.

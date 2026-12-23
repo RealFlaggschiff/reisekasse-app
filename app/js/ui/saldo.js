@@ -6,7 +6,7 @@ import { abrechnungsText } from '../abrechnung.js';
 import { betragAnzeigen } from '../geld.js';
 import { abschliessenBereich, abschlussKarte, ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
-import { teilen } from './teilen.js';
+import { mailAdresse, teilen } from './teilen.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
@@ -86,6 +86,8 @@ export function saldoAnsicht(kontext) {
     ['kurz', 'Kurz'],
     ['ausfuehrlich', 'Mit allen Ausgaben'],
   ];
+  const titel = `Reisekasse: ${reise.name}`;
+  const perMail = h('a', { class: 'knopf', id: 'per-mail', href: mailAdresse(titel, abrechnungsText(kasse, reise.id, umfang)) }, 'Per Mail');
   const umfangWahl = h(
     'div',
     { class: 'chips', id: 'teilen-umfang', role: 'group', 'aria-label': 'Was teilen?' },
@@ -98,6 +100,7 @@ export function saldoAnsicht(kontext) {
           'aria-pressed': String(wert === umfang),
           onclick: (/** @type {MouseEvent} */ e) => {
             umfang = wert;
+            perMail.href = mailAdresse(titel, abrechnungsText(kasse, reise.id, umfang));
             const gewaehlt = /** @type {HTMLButtonElement} */ (e.currentTarget);
             for (const knopf of umfangWahl.children) knopf.setAttribute('aria-pressed', String(knopf === gewaehlt));
           },
@@ -115,7 +118,7 @@ export function saldoAnsicht(kontext) {
       onclick: () =>
         ausfuehren(fehler, async () => {
           status.textContent = '';
-          const ergebnis = await teilen(`Reisekasse: ${reise.name}`, abrechnungsText(kasse, reise.id, umfang));
+          const ergebnis = await teilen(titel, abrechnungsText(kasse, reise.id, umfang));
           if (ergebnis === 'kopiert') status.textContent = 'Abrechnung kopiert. Jetzt in WhatsApp oder Mail einfügen.';
         }),
     },
@@ -143,6 +146,7 @@ export function saldoAnsicht(kontext) {
     h('p', { class: 'leise' }, 'Kurz: Salden und Überweisungen. Mit allen Ausgaben: zusätzlich je Person, was sie bezahlt und verbraucht hat.'),
     umfangWahl,
     h('p', { class: 'leise' }, 'Beim Teilen verlässt die Abrechnung das Gerät unverschlüsselt, zum Beispiel über WhatsApp oder Mail.'),
+    perMail,
     status,
   );
   return { inhalt, fuss };
