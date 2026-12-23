@@ -1,7 +1,7 @@
 // @ts-check
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, nachkommastellen, waehrungen, waehrungenSuchen, waehrungsName } from '../../app/js/geld.js';
+import { betragAlsEingabe, betragAnzeigen, betragAusDezimal, betragLesen, GeldFehler, nachkommastellen, waehrungen, waehrungenSuchen, waehrungsName } from '../../app/js/geld.js';
 
 describe('nachkommastellen', () => {
   for (const [code, stellen] of /** @type {const} */ ([['EUR', 2], ['USD', 2], ['JPY', 0], ['KWD', 3], ['THB', 2], ['CLP', 0]])) {
@@ -104,6 +104,8 @@ describe('Währungen zur Auswahl (4j)', () => {
     { begriff: 'tuerkei', erster: 'TRY' },
     { begriff: '  tschech ', erster: 'CZK' },
     { begriff: 'dollar austral', erster: 'AUD' },
+    { begriff: 'dollar', erster: 'USD' },
+    { begriff: 'US-Dollar', erster: 'USD' },
     { begriff: 'Schweiz', erster: 'CHF' },
   ];
   for (const { begriff, erster } of suchen) {
@@ -118,5 +120,26 @@ describe('Währungen zur Auswahl (4j)', () => {
     const liste = waehrungenSuchen('ba').map((w) => w.code);
     assert.equal(liste[0], 'BAM');
     assert.ok(liste.indexOf('THB') < liste.indexOf('CUP'), 'Baht vor Kuba');
+  });
+});
+
+describe('betragAusDezimal', () => {
+  const faelle = /** @type {const} */ ([
+    ['12.34', 'EUR', 1234],
+    ['125', 'EUR', 12500],
+    ['0.05', 'EUR', 5],
+    ['12.345', 'EUR', 1235],
+    ['12.344999', 'EUR', 1234],
+    ['99.999', 'EUR', 10000],
+    ['12500000', 'JPY', 12500000],
+    ['99.5', 'JPY', 100],
+    ['1.2345', 'KWD', 1235],
+    ['0.004', 'EUR', 0],
+  ]);
+  for (const [text, code, erwartet] of faelle) {
+    test(`„${text}“ ${code}`, () => assert.equal(betragAusDezimal(text, code), erwartet));
+  }
+  test('zu groß oder keine Dezimalzahl', () => {
+    for (const text of ['1234567890123', '1,5', '', '-1', '1e5']) assert.throws(() => betragAusDezimal(text, 'EUR'), GeldFehler, text);
   });
 });

@@ -8,8 +8,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ## Stand
 - Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4j erledigt, 4k beim Nutzer); Stufen 5 und 6 sind fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md` (4k)
-- Danach: Stufe 7 (Import aus der alten App); für 7a fehlt noch ein Beispiel mit Rückzahlung
-- Letzter grüner Stand: 23.12.2026, 405 Tests ohne Oberfläche und alle 60 Oberflächentests grün
+- Daneben: Stufe 7 (Import aus der alten App); 7a fertig, bei 7b ist das Lesen und Prüfen der Datei fertig (`altdatei.js`), der Assistent fehlt
+- Letzter grüner Stand: 23.12.2026, 474 Tests ohne Oberfläche; alle Oberflächentests zuletzt bei 405 Tests, seitdem nur die betroffenen
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -400,9 +400,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ### Stufe 7 – Import aus der alten App 🔄
 **Ziel:** Alte Reisen aus der XML-Datei der alten App übernehmen, nur lokal verarbeitet.
 
-- 🔄 7a Format der alten App klären
+- ✅ 7a Format der alten App klären
   - Aufbau der XML-Datei an einer erfundenen Beispielreise des Nutzers festhalten
-  - Noch offen: ein Beispiel mit Rückzahlung und eines mit Centbetrag
   - *Festgelegt (23.12.2026):* Aufbau, soweit im Beispiel zu sehen:
     - `Crewmember` mit `Name`: eine Person
     - `Currencies` mit `BasicCurrency`: die Basiswährung; darin je `Currency` ein freier `Name` und `EuroValue`,
@@ -412,8 +411,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     - `Date` steht englisch mit AM/PM da, z. B. „Jan 5, 2026 9:07:00 AM“; auf anderen Handys kann es anders aussehen
     - `Type` ist bei Ausgaben 0
     - Name der Reise, Kategorien und eindeutige Kennungen fehlen
-  - *Zu entscheiden:* Wie stehen Rückzahlungen in der Datei? Vermutlich ein anderer `Type`; bis dahin wird Unbekanntes gemeldet, nie geraten
-- ⬜ 7b Import-Assistent
+  - *Festgelegt (23.12.2026):* Rückzahlungen kennt die alte App nicht, nur einen Überweisungsvorschlag am Ende (Auskunft des Nutzers).
+    Eine Buchung mit anderem `Type` wird deshalb übersprungen und gemeldet.
+- 🔄 7b Import-Assistent
   - XML-Datei wählen und prüfen
   - Name der Reise aus dem Dateinamen vorschlagen
   - Währungen der alten App einmal zuordnen, z. B. „Dollar“ zu USD
@@ -430,6 +430,10 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (23.12.2026):* Der Kurs aus der Datei wird fester Kurs der Reise. Grund: So bleiben die alten Abrechnungen gültig.
   - *Festgelegt (23.12.2026):* Die Summe kann um einzelne Cents von der alten App abweichen: Sie rundet erst die Summe,
     wir jede Ausgabe (R2).
+  - *Festgelegt (23.12.2026):* Fehlen Personen, Basiswährung oder Ausgaben, wird die Datei abgelehnt; einzelne kaputte Buchungen werden
+    übersprungen und mit Grund gemeldet. Zu lange Beschreibungen werden auf 100 Zeichen gekürzt.
+  - *Festgelegt (23.12.2026):* Übliche Namen wie „Dollar“ oder „฿“ schlägt die App als Währung vor; passt mehreres („Krone“), fragt sie.
+  - *Festgelegt (23.12.2026):* Ist die Basiswährung nicht der Euro, werden die Kurse der Datei auf sie umgerechnet (12 gültige Stellen).
 - ⬜ 7c Reisen nachkategorisieren
   - Gleich beim Import: am Ende des Assistenten „Jetzt Kategorien prüfen“ oder „Später“
   - Später jederzeit: „Kategorien prüfen“ in der Auswertung jeder Reise, auch für Reisen von vor Stufe 5

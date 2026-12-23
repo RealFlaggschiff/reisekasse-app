@@ -62,13 +62,15 @@ export function waehrungen() {
  * @returns {Waehrung[]} Leer ohne Suchwort.
  */
 export function waehrungenSuchen(begriff) {
-  const gesucht = beschreibungVergleichbar(begriff);
+  // Ein Bindestrich trennt Wörter, damit „Dollar“ den US-Dollar am Wortanfang findet.
+  const vergleichbar = (/** @type {string} */ text) => beschreibungVergleichbar(text.replaceAll('-', ' '));
+  const gesucht = vergleichbar(begriff);
   if (gesucht === '') return [];
   const woerter = gesucht.split(' ');
   /** @type {[Waehrung[], Waehrung[], Waehrung[]]} */
   const stufen = [[], [], []];
   for (const w of waehrungen()) {
-    const text = ` ${beschreibungVergleichbar(`${w.code} ${w.name} ${w.land}`)}`;
+    const text = ` ${vergleichbar(`${w.code} ${w.name} ${w.land}`)}`;
     if (!woerter.every((wort) => text.includes(wort))) continue;
     if (w.code.toLowerCase().startsWith(gesucht)) stufen[0].push(w);
     else if (woerter.every((wort) => text.includes(` ${wort}`))) stufen[1].push(w);
@@ -139,6 +141,23 @@ export function betragLesen(text, code) {
   const ganzOhneNullen = ganz.replace(/^0+/, '');
   if (ganzOhneNullen.length > HOECHSTENS_GANZE_STELLEN) throw new GeldFehler('Der Betrag ist zu groß.');
   return Number(ganzOhneNullen || '0') * 10 ** stellen + Number(bruch.padEnd(stellen, '0') || '0');
+}
+
+/**
+ * Wandelt eine Dezimalzahl mit Punkt („12.34“) in die kleinste Einheit um, ohne Fließkomma. Anders als beim Eintippen
+ * wird kaufmännisch gerundet, wenn die Währung weniger Nachkommastellen hat; so liest der Import Beträge anderer Apps.
+ * @param {string} text
+ * @param {string} code
+ * @returns {number}
+ */
+export function betragAusDezimal(text, code) {
+  const treffer = /^(\d+)(?:\.(\d+))?$/.exec(text);
+  if (!treffer) throw new GeldFehler('Der Betrag ist keine gültige Zahl.');
+  const ganz = (treffer[1] ?? '').replace(/^0+/, '');
+  if (ganz.length > HOECHSTENS_GANZE_STELLEN) throw new GeldFehler('Der Betrag ist zu groß.');
+  const stellen = nachkommastellen(code);
+  const bruch = (treffer[2] ?? '').padEnd(stellen + 1, '0');
+  return Number(`${ganz}${bruch.slice(0, stellen)}` || '0') + (Number(bruch[stellen]) >= 5 ? 1 : 0);
 }
 
 /**
