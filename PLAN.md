@@ -6,10 +6,10 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4j erledigt, 4k beim Nutzer); Stufen 5 und 6 sind fertig
+- Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4j erledigt, 4k beim Nutzer); Stufen 5 bis 7 sind fertig
 - Nächster Schritt: Nutzer lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md` (4k)
-- Daneben: Stufe 7 (Import aus der alten App); 7a und 7b fertig, als Nächstes 7c (nachkategorisieren)
-- Letzter grüner Stand: 23.12.2026, 493 Tests ohne Oberfläche; alle Oberflächentests zuletzt bei 405 Tests, seitdem nur die betroffenen
+- Danach: Stufe 8 (Verschlüsselung und Abgleich)
+- Letzter grüner Stand: 23.12.2026, 500 Tests ohne Oberfläche und alle 72 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -397,7 +397,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     einer Ausgabe erhalten, bis „Fertig“ oder eine andere Reise.
   - *Festgelegt (21.12.2026):* Markiert wird, was wörtlich vorkommt; Treffer nur über Umlaute („kase“) sind nicht markiert.
 
-### Stufe 7 – Import aus der alten App 🔄
+### Stufe 7 – Import aus der alten App ✅
 **Ziel:** Alte Reisen aus der XML-Datei der alten App übernehmen, nur lokal verarbeitet.
 
 - ✅ 7a Format der alten App klären
@@ -443,7 +443,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (23.12.2026):* Gleiche Ausgaben erkennt die App an Datum, Uhrzeit, Beschreibung und Betrag. Sie warnt, verhindert den Import aber nicht.
   - *Festgelegt (23.12.2026):* Kuna und Lew stehen nur beim Import zur Wahl. Sind zwei Namen dieselbe Währung mit verschiedenen Kursen,
     behält jede Ausgabe ihren Kurs, und für die Reise gilt der Tageskurs.
-- ⬜ 7c Reisen nachkategorisieren
+- ✅ 7c Reisen nachkategorisieren
   - Gleich beim Import: am Ende des Assistenten „Jetzt Kategorien prüfen“ oder „Später“
   - Später jederzeit: „Kategorien prüfen“ in der Auswertung jeder Reise, auch für Reisen von vor Stufe 5
   - Gezeigt werden Ausgaben ohne Kategorie und solche, deren Kategorie automatisch gewählt wurde
@@ -452,6 +452,13 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Selbst gewählte Kategorien werden nie überschrieben
   - Fortschritt bleibt erhalten, wenn man zwischendurch aufhört
   - *Wunsch des Nutzers (21.12.2026):* alte Reisen gleich beim Import oder später nachkategorisieren
+  - *Entschieden (23.12.2026):* Alles in einer Liste (Variante A) statt eine Ausgabe nach der anderen: nicht erkannte oben,
+    ✓ bestätigt, Antippen ändert, „Rest stimmt so“ bestätigt alles Übrige. Grund: Meist stimmt die automatische Wahl schon.
+  - *Entschieden (23.12.2026):* Kategorien lassen sich auch in abgeschlossenen Reisen prüfen (Ausnahme zu 6a).
+    Grund: Der Import schließt Reisen meist gleich ab, und an Beträgen und Salden ändert sich nichts.
+  - *Festgelegt (23.12.2026):* Geprüfte Zeilen bleiben bis zum Verlassen der Seite stehen, damit man sich korrigieren kann.
+  - *Festgelegt (23.12.2026):* Ausgaben ohne Beschreibung stehen einzeln da, mit Datum.
+  - *Festgelegt (23.12.2026):* Bestätigte Kategorien gelten als selbst gewählt und werden für dieselbe Beschreibung künftig vorgeschlagen (5b).
 
 ### Stufe 8 – Verschlüsselung und Abgleich ⬜
 **Ziel:** Mehrere Geräte erfassen in derselben Reise, ohne gleichzeitig online sein zu müssen.

@@ -310,6 +310,23 @@ button.auswahl:disabled { color: var(--text-leise); }
 #import-uebersprungen ul { margin: 4px 0 0; padding-left: 20px; }
 #import-uebersprungen li { overflow-wrap: anywhere; }
 
+/* Kategorien prüfen (7c) */
+#import-fertig:focus { outline: none; }
+.zeile > button.haupt { min-height: var(--tippflaeche); padding: 0 8px; }
+.liste > li.pruef-zeile { flex-wrap: wrap; gap: 4px 10px; padding: 8px 0; }
+.pruef-text { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.pruef-text > .leise { display: block; }
+.pruef-zeile .kategorie-wahl { flex: 0 0 auto; margin: 0; min-height: 44px; }
+.pruef-zeile .kategorie-wahl[aria-expanded="true"]::after { content: " ▴"; }
+button.kategorie-stimmt { flex: 0 0 auto; width: 44px; min-height: 44px; padding: 0; border-radius: 999px; border-color: var(--akzent); color: var(--akzent); font-weight: 600; }
+button.kategorie-stimmt[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
+.pruef-zeile .chips { flex: 1 0 100%; margin: 4px 0; order: 2; }
+#kategorien-pruefen { margin-top: 12px; }
+/* Auf sehr schmalen Handys steht die Kategorie unter dem Text, sonst brechen Wörter mittendrin um. */
+@media (max-width: 340px) {
+  .pruef-zeile .kategorie-wahl { order: 1; flex: 1 0 100%; min-height: 36px; }
+}
+
 /* Symbol der Kategorie als eigene Spalte in der Ausgabenliste */
 .buchung-text { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .kategorie-symbol { flex: 0 0 28px; text-align: center; font-size: 1.3rem; line-height: 1; }

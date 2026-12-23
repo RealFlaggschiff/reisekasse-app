@@ -12,6 +12,7 @@ import { reiseNeuAnsicht } from './reise-neu.js';
 import { reisenAnsicht } from './reisen.js';
 import { personAnsicht } from './person.js';
 import { altimportAnsicht } from './altimport.js';
+import { kategorienPruefenAnsicht } from './kategorien-pruefen.js';
 
 /**
  * Was jede Ansicht zum Arbeiten bekommt.
@@ -40,6 +41,7 @@ const ANSICHTEN = {
   saldo: { ansicht: saldoAnsicht, leiste: 'saldo' },
   person: { ansicht: personAnsicht, leiste: 'saldo' },
   auswertung: { ansicht: auswertungAnsicht, leiste: 'auswertung' },
+  kategorien: { ansicht: kategorienPruefenAnsicht, leiste: 'auswertung' },
   einstellungen: { ansicht: einstellungenAnsicht, leiste: 'einstellungen' },
   'reise-neu': { ansicht: reiseNeuAnsicht, leiste: null },
   reisen: { ansicht: reisenAnsicht, leiste: null },

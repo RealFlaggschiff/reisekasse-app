@@ -6,9 +6,9 @@
 import { tagKurz } from '../datum.js';
 import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, kursAnzeigen, kursLesen, umrechnen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
-import { KATEGORIEN, kategorie, SONSTIGES } from '../kategorien.js';
+import { kategorie, SONSTIGES } from '../kategorien.js';
 import { KursFehler } from '../kurse.js';
-import { abschlussKarte, ausfuehren, reiseZeile } from './bausteine.js';
+import { abschlussKarte, ausfuehren, kategorieChips, reiseZeile } from './bausteine.js';
 import { h } from './dom.js';
 import { waehrungsWahl } from './waehrungswahl.js';
 
@@ -223,23 +223,12 @@ export function erfassenAnsicht(kontext, parameter) {
     kategorieKnopf.replaceChildren(`${k.symbol} ${k.name}`, ...(kategorieSelbst ? [] : [h('span', { class: 'leise' }, ' · automatisch')]));
     if (!kategorienOffen) return;
     kategorieListe.replaceChildren(
-      ...KATEGORIEN.map((wahl) =>
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'chip',
-            'aria-pressed': String(wahl.id === k.id),
-            onclick: () => {
-              kategorieId = wahl.id;
-              kategorieSelbst = true;
-              kategorieNeuGewaehlt = true;
-              kategorienZeigen(false);
-            },
-          },
-          `${wahl.symbol} ${wahl.name}`,
-        ),
-      ),
+      ...kategorieChips(k.id, (id) => {
+        kategorieId = id;
+        kategorieSelbst = true;
+        kategorieNeuGewaehlt = true;
+        kategorienZeigen(false);
+      }),
     );
   }
   const datum = h('input', {

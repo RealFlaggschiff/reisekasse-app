@@ -35,6 +35,7 @@ Auf beiden Handys:
 - [ ] Auswertung: aufgeklappte Ausgaben stehen mittig, „Je Tag“ passt ohne Scrollen.
 - [ ] Einstellungen → „Aus alter App importieren …“: Die XML-Datei lässt sich auswählen, Summe und Salden stimmen mit der alten App überein
   (höchstens wenige Cent Unterschied).
+- [ ] Auswertung → „… prüfen ›“: ✓ und die Kategorien lassen sich gut treffen, nach „Rest stimmt so“ und „Fertig“ ist der Link weg.
 
 ## Prüfliste
 

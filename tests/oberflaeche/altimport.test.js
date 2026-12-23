@@ -101,8 +101,10 @@ test('importieren: Reise steht abgeschlossen in der Übersicht, auch nach dem Ne
   await seite.fuelle('#import-name', 'Schweden 2024');
   assert.deepEqual(await gewaehlt(seite, '#import-abschliessen'), ['Ja']);
   await seite.tippe('#import-uebernehmen');
+  await seite.warteAufText('h1', 'Reise importiert');
+  assert.match(await seite.text('#app .karte'), /^Schweden 2024\s+2 Ausgaben, die Kategorien sind automatisch gewählt/);
+  await seite.tippe('#import-spaeter');
   await seite.warteAufText('h1', 'Reisen');
-  assert.equal(await seite.text('.meldung'), 'Reise „Schweden 2024“ mit 2 Ausgaben importiert.');
   for (const neu of [false, true]) {
     if (neu) await seite.neuLaden();
     await seite.warteAufElement('#reisen-liste');
@@ -124,6 +126,10 @@ test('noch einmal: Warnung vor doppelten Ausgaben, ohne Abschluss importieren', 
   assert.equal(await seite.text('#import-uebernehmen'), 'Trotzdem importieren');
   await chipTippen(seite, '#import-abschliessen', 'Nein');
   await seite.tippe('#import-uebernehmen');
+  await seite.tippe('#import-kategorien');
+  await seite.warteAufText('h1', 'Kategorien prüfen');
+  assert.equal(await seite.text('.reise-hier'), 'Kroatien');
+  await seite.werte(`location.hash = 'reisen'`);
   await seite.warteAufText('h1', 'Reisen');
   // Beide Reisen haben denselben Beginn; ihre Reihenfolge ist egal.
   assert.deepEqual((await seite.texte('#reisen-liste .schild')).sort(), ['Abgeschlossen', 'Läuft', 'Läuft']);

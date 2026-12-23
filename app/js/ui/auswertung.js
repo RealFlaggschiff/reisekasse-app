@@ -47,6 +47,7 @@ export function auswertungAnsicht(kontext) {
 
   const heuteTag = heute(kontext.jetzt());
   const ausgaben = kasse.buchungenDerReise(reise.id).filter((b) => b.art === 'ausgabe');
+  const zuPruefen = kasse.kategorienOffen(reise.id).reduce((summe, k) => summe + k.ids.length, 0);
   const groesste = a.kategorien[0]?.summe ?? 1;
   const kategorien = h(
     'ul',
@@ -152,7 +153,14 @@ export function auswertungAnsicht(kontext) {
     h('h1', {}, 'Auswertung'),
     kennzahlen,
     spanne,
-    h('h2', {}, 'Nach Kategorien'),
+    h(
+      'div',
+      { class: 'kopf' },
+      h('h2', {}, 'Nach Kategorien'),
+      zuPruefen > 0
+        ? h('button', { type: 'button', class: 'link', id: 'kategorien-pruefen', 'aria-label': `${zuPruefen} Kategorien prüfen`, onclick: () => kontext.gehe('kategorien') }, `${zuPruefen} prüfen ›`)
+        : null,
+    ),
     h('p', { class: 'leise' }, 'Zum Anzeigen der Ausgaben auf eine Kategorie tippen.'),
     kategorien,
     h('h2', {}, 'Je Person'),

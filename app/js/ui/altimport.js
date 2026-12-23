@@ -6,7 +6,7 @@ import { altdateiAuslesen, altdateiPruefen, ImportFehler, reiseNameVorschlagen, 
 import { zeitraumAnzeigen } from '../datum.js';
 import { betragAnzeigen, kursAnzeigen, waehrungsName } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
-import { ausfuehren } from './bausteine.js';
+import { ausfuehren, ausgabenAnzahl } from './bausteine.js';
 import { h } from './dom.js';
 import { waehrungsWahl } from './waehrungswahl.js';
 
@@ -163,8 +163,9 @@ export function altimportAnsicht(kontext) {
         await ausfuehren(fehler, async () => {
           const { reise, anzahl } = await kasse.importUebernehmen(datei, { name: name.value, waehrungen, personen, abschliessen });
           offen = null;
-          kontext.melde(`Reise „${reise.name}“ mit ${anzahlText(anzahl)} importiert.`);
-          kontext.gehe('reisen', { ersetzen: true });
+          seite.replaceChildren(...fertigTeile(kontext, reise, anzahl));
+          window.scrollTo(0, 0);
+          document.getElementById('import-fertig')?.focus();
         });
         importieren.disabled = false;
       },
@@ -187,7 +188,7 @@ export function altimportAnsicht(kontext) {
   }
   vorschauZeichnen();
 
-  return h(
+  const seite = h(
     'div',
     { class: 'inhalt' },
     kopf,
@@ -206,11 +207,47 @@ export function altimportAnsicht(kontext) {
     importieren,
     fehler,
   );
+  return seite;
 }
 
-/** @param {number} anzahl */
-function anzahlText(anzahl) {
-  return anzahl === 1 ? '1 Ausgabe' : `${anzahl} Ausgaben`;
+/**
+ * Nach dem Import: gleich die Kategorien prüfen oder später (7c).
+ * @param {import('./app.js').Kontext} kontext
+ * @param {import('../eintraege.js').Reise} reise
+ * @param {number} anzahl
+ * @returns {HTMLElement[]}
+ */
+function fertigTeile(kontext, reise, anzahl) {
+  const fehler = h('p', { class: 'fehler', role: 'alert' });
+  return [
+    h('h1', { id: 'import-fertig', tabIndex: -1 }, 'Reise importiert'),
+    h(
+      'div',
+      { class: 'karte' },
+      h('strong', {}, reise.name),
+      h('p', { class: 'leise' }, `${ausgabenAnzahl(anzahl)}, die Kategorien sind automatisch gewählt. Prüfen geht auch später in der Auswertung.`),
+      h(
+        'div',
+        { class: 'zeile' },
+        h('button', { type: 'button', id: 'import-spaeter', onclick: () => kontext.gehe('reisen', { ersetzen: true }) }, 'Später'),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'haupt',
+            id: 'import-kategorien',
+            onclick: () =>
+              ausfuehren(fehler, async () => {
+                await kontext.kasse.reiseWaehlen(reise.id);
+                kontext.gehe('kategorien', { ersetzen: true });
+              }),
+          },
+          'Jetzt prüfen',
+        ),
+      ),
+      fehler,
+    ),
+  ];
 }
 
 /**
@@ -228,7 +265,7 @@ function vorschauTeile(v, gekuerzt) {
       h(
         'div',
         { class: 'karte', id: 'import-summe' },
-        h('div', { class: 'zeile-rechnung' }, h('span', {}, anzahlText(v.anzahl)), h('strong', {}, betragAnzeigen(v.summe, v.basiswaehrung))),
+        h('div', { class: 'zeile-rechnung' }, h('span', {}, ausgabenAnzahl(v.anzahl)), h('strong', {}, betragAnzeigen(v.summe, v.basiswaehrung))),
         v.von && v.bis ? h('p', { class: 'leise' }, zeitraumAnzeigen(v.von, v.bis)) : null,
         v.salden.map(({ name, saldo }) =>
           h(

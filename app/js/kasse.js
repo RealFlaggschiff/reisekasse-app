@@ -37,6 +37,12 @@ import { beschreibungVergleichbar, istKategorie, kategorie, kategorieAusWoertern
  */
 
 /**
+ * Ausgaben mit gleicher Beschreibung, deren Kategorie noch niemand geprüft hat (7c). `kategorie` ist der Vorschlag;
+ * `erkannt` ist falsch, wenn er nur mangels Treffer „Sonstiges“ heißt. `summe` in der Basiswährung, `datum` das neueste.
+ * @typedef {{ beschreibung: string, datum: string, ids: string[], summe: number, kategorie: string, erkannt: boolean }} OffeneKategorie
+ */
+
+/**
  * Was der Nutzer beim Import aus der alten App festlegt (7b). `waehrungen` ordnet jedem Namen der Datei einen Code zu,
  * `personen` jedem Namen die ID einer vorhandenen Person; leer oder ohne Eintrag wird die Person neu angelegt.
  * @typedef {{ name: string, waehrungen: ReadonlyMap<string, string>, personen: ReadonlyMap<string, string>, abschliessen: boolean }} ImportAngaben
@@ -544,8 +550,18 @@ export class Kasse {
    * @returns {string} Kennung der Kategorie
    */
   kategorieVorschlagen(beschreibung) {
+    return this.gelernteKategorie(beschreibung) ?? kategorieAusWoertern(beschreibung);
+  }
+
+  /**
+   * Kategorie, die der Nutzer für dieselbe Beschreibung zuletzt selbst gewählt hat.
+   * @private
+   * @param {string} beschreibung
+   * @returns {string | undefined}
+   */
+  gelernteKategorie(beschreibung) {
     const gesucht = beschreibungVergleichbar(beschreibung);
-    if (gesucht === '') return SONSTIGES;
+    if (gesucht === '') return undefined;
     /** @type {Buchung | undefined} */
     let frueher;
     for (const b of this.alleBuchungen.values()) {
@@ -553,7 +569,58 @@ export class Kasse {
       if (beschreibungVergleichbar(b.beschreibung) !== gesucht) continue;
       if (!frueher || b.updatedAt > frueher.updatedAt) frueher = b;
     }
-    return frueher?.kategorie ?? kategorieAusWoertern(beschreibung);
+    return frueher?.kategorie;
+  }
+
+  /**
+   * Ausgaben der Reise, deren Kategorie fehlt oder automatisch gewählt wurde, gleiche Beschreibungen zusammen (7c).
+   * Nicht erkannte zuerst, dann nach Summe. Ohne Beschreibung steht jede Ausgabe für sich.
+   * @param {string} reiseId
+   * @returns {OffeneKategorie[]}
+   */
+  kategorienOffen(reiseId) {
+    /** @type {Map<string, Buchung[]>} */
+    const gruppen = new Map();
+    for (const b of this.buchungenDerReise(reiseId)) {
+      if (b.art !== 'ausgabe' || (b.kategorieVonHand && b.kategorie)) continue;
+      const schluessel = beschreibungVergleichbar(b.beschreibung) || `ohne-${b.id}`;
+      gruppen.set(schluessel, [...(gruppen.get(schluessel) ?? []), b]);
+    }
+    return [...gruppen.values()]
+      .flatMap((liste) => {
+        const [neueste] = liste;
+        if (!neueste) return [];
+        const vorschlag = this.kategorieVorschlagen(neueste.beschreibung);
+        return {
+          beschreibung: neueste.beschreibung,
+          datum: neueste.datum,
+          ids: liste.map((b) => b.id),
+          summe: liste.reduce((summe, b) => summe + b.betragBasis, 0),
+          kategorie: vorschlag,
+          erkannt: vorschlag !== SONSTIGES || this.gelernteKategorie(neueste.beschreibung) !== undefined,
+        };
+      })
+      .sort((a, b) => Number(a.erkannt) - Number(b.erkannt) || b.summe - a.summe || a.beschreibung.localeCompare(b.beschreibung, 'de'));
+  }
+
+  /**
+   * Legt Kategorien fest, wie vom Nutzer gewählt, alle in einem Schritt (7c). Geht auch in einer abgeschlossenen Reise,
+   * weil sich an Beträgen und Salden nichts ändert.
+   * @param {string} reiseId
+   * @param {{ ids: readonly string[], kategorie: string }[]} festlegungen
+   */
+  async kategorienFestlegen(reiseId, festlegungen) {
+    this.reise(reiseId);
+    const buchungen = festlegungen.flatMap(({ ids, kategorie: neu }) => {
+      if (!istKategorie(neu)) throw new KassenFehler('Die Kategorie ist unbekannt.');
+      return ids.map((id) => {
+        const b = this.buchung(id);
+        if (b.reiseId !== reiseId || b.art !== 'ausgabe') throw new KassenFehler('Die Ausgabe gehört nicht zur Reise.');
+        return geaendert(b, { kategorie: neu, kategorieVonHand: true }, this.umgebung, this.geraetId);
+      });
+    });
+    await this.db.schreibeMehrere(buchungen.map((objekt) => ({ speicher: /** @type {const} */ ('buchungen'), objekt })));
+    for (const b of buchungen) this.alleBuchungen.set(b.id, b);
   }
 
   /** @param {string} id */

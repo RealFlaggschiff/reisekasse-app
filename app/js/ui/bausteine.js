@@ -4,6 +4,7 @@
  */
 import { heute, tagKurz } from '../datum.js';
 import { KassenFehler } from '../kasse.js';
+import { KATEGORIEN } from '../kategorien.js';
 import { h } from './dom.js';
 
 /**
@@ -41,6 +42,23 @@ export function markiert(text, woerter) {
     .split(new RegExp(`(${muster.join('|')})`, 'gi'))
     .map((teil, i) => (i % 2 === 1 ? h('mark', {}, teil) : teil))
     .filter((teil) => teil !== '');
+}
+
+/** @param {number} anzahl */
+export function ausgabenAnzahl(anzahl) {
+  return anzahl === 1 ? '1 Ausgabe' : `${anzahl} Ausgaben`;
+}
+
+/**
+ * Auswahlknöpfe für alle Kategorien.
+ * @param {string} gewaehlt Kennung der gedrückten Kategorie.
+ * @param {(id: string) => void} beiWahl
+ * @returns {HTMLElement[]}
+ */
+export function kategorieChips(gewaehlt, beiWahl) {
+  return KATEGORIEN.map((k) =>
+    h('button', { type: 'button', class: 'chip', 'aria-pressed': String(k.id === gewaehlt), onclick: () => beiWahl(k.id) }, `${k.symbol} ${k.name}`),
+  );
 }
 
 /**
