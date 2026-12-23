@@ -41,6 +41,7 @@ describe('Kategorie aus der Beschreibung', () => {
     ['Skipass', 'aktivitaeten'],
     // je Kategorie ein typischer Fall
     ['Hotel', 'unterkunft'],
+    ['Ferienhaus', 'unterkunft'],
     ['Flug nach Bangkok', 'anreise'],
     ['Taxi', 'transport'],
     ['Tuk-Tuk', 'transport'],

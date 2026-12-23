@@ -51,7 +51,7 @@ export function istKategorie(id) {
  */
 const WOERTER = {
   unterkunft: [
-    'unterkunft', 'hotel', 'hostel', 'pension', 'motel', 'übernachtung', 'ferienwohnung', 'fewo', 'apartment', 'appartement',
+    'unterkunft', 'hotel', 'hostel', 'pension', 'motel', 'übernachtung', 'ferienwohnung', 'ferienhaus', 'fewo', 'apartment', 'appartement',
     'airbnb', 'zimmer', 'hütte', 'camping', 'campingplatz', 'zeltplatz', 'stellplatz', 'lodge', 'resort', 'bungalow',
     'herberge', 'jugendherberge', 'guesthouse', 'booking', 'accommodation', 'endreinigung',
   ],
