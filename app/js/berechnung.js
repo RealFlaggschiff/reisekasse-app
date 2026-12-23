@@ -8,6 +8,8 @@
  * Was die Berechnung von einer Ausgabe oder Zahlung braucht.
  * Bei einer Zahlung ist `bezahltVon` der Überweisende und `fuerPersonen` enthält genau den Empfänger.
  * @typedef {object} Buchung
+ * @property {string} id
+ * @property {string} createdAt Anlagezeit als ISO-Text in UTC; bestimmt die Reihenfolge beim Verteilen der Restcents (R4).
  * @property {string} reiseId
  * @property {'ausgabe' | 'zahlung'} art
  * @property {number} betragBasis Betrag in der Basiswährung der Reise.
@@ -44,13 +46,15 @@ function pruefeBetrag(betrag) {
 }
 
 /**
- * Verteilt einen Betrag gleichmäßig. Restcents bekommen die ersten Personen in der Reihenfolge der Reise (R4).
+ * Verteilt einen Betrag gleichmäßig. Restcents bekommt, wer bisher am wenigsten zu viel getragen hat,
+ * bei Gleichstand die ersten Personen in der Reihenfolge der Reise (R4).
  * @param {number} betrag
  * @param {readonly string[]} fuerPersonen
  * @param {readonly string[]} reihenfolge Personen der Reise in ihrer festen Reihenfolge.
+ * @param {ReadonlyMap<string, bigint>} [zuVielGetragen] Bisherige Abweichung vom genauen Anteil je Person, in beliebiger Einheit.
  * @returns {Map<string, number>} Anteil je Person, in der Reihenfolge der Reise.
  */
-export function anteileBerechnen(betrag, fuerPersonen, reihenfolge) {
+export function anteileBerechnen(betrag, fuerPersonen, reihenfolge, zuVielGetragen = new Map()) {
   pruefeBetrag(betrag);
   if (fuerPersonen.length === 0) throw new RechenFehler('Die Ausgabe ist für niemanden.');
   if (new Set(fuerPersonen).size !== fuerPersonen.length) throw new RechenFehler('Eine Person ist doppelt ausgewählt.');
@@ -62,7 +66,57 @@ export function anteileBerechnen(betrag, fuerPersonen, reihenfolge) {
   const betragOhneVorzeichen = Math.abs(betrag);
   const grundanteil = Math.floor(betragOhneVorzeichen / geordnet.length);
   const rest = betragOhneVorzeichen - grundanteil * geordnet.length;
-  return new Map(geordnet.map((p, i) => [p, vorzeichen * (grundanteil + (i < rest ? 1 : 0)) || 0]));
+  const abweichung = (/** @type {string} */ p) => zuVielGetragen.get(p) ?? 0n;
+  // Sortieren ist stabil: bei Gleichstand bleibt die Reihenfolge der Reise.
+  const nachAbweichung = [...geordnet].sort((a, b) => (abweichung(a) < abweichung(b) ? -1 : abweichung(a) > abweichung(b) ? 1 : 0));
+  const mitRestcent = new Set(nachAbweichung.slice(0, rest));
+  return new Map(geordnet.map((p) => [p, vorzeichen * (grundanteil + (mitRestcent.has(p) ? 1 : 0)) || 0]));
+}
+
+/**
+ * Anteile aller Buchungen einer Reise. Die Restcents gleichen sich über die Buchungen hinweg aus, damit sie sich nicht
+ * immer bei denselben Personen sammeln (R4). Es zählt die Reihenfolge des Anlegens, nicht die der Liste: So rechnet jedes
+ * Gerät gleich, und eine neue Ausgabe ändert die Anteile der bisherigen nicht. Gelöschtes zählt nicht (R8).
+ * @param {{ id: string, personenIds: readonly string[] }} reise
+ * @param {readonly Buchung[]} buchungen
+ * @returns {Map<string, Map<string, number>>} Je Buchung (ID) der Anteil je Person, in der Reihenfolge der Reise.
+ */
+export function anteileAllerBuchungen(reise, buchungen) {
+  const gueltig = buchungen
+    .filter((b) => !b.deleted && b.reiseId === reise.id)
+    .sort((a, b) => vergleiche(a.createdAt, b.createdAt) || vergleiche(a.id, b.id));
+  // Die Abweichung vom genauen Anteil ist ein Bruch. Auf einem gemeinsamen Nenner bleibt sie eine ganze Zahl (R1).
+  const nenner = [...new Set(gueltig.map((b) => b.fuerPersonen.length))].filter((n) => n > 0).reduce((k, n) => kgv(k, BigInt(n)), 1n);
+  /** @type {Map<string, bigint>} */
+  const zuVielGetragen = new Map();
+  /** @type {Map<string, Map<string, number>>} */
+  const ergebnis = new Map();
+  for (const b of gueltig) {
+    const anteile = anteileBerechnen(b.betragBasis, b.fuerPersonen, reise.personenIds, zuVielGetragen);
+    const genau = (BigInt(b.betragBasis) * nenner) / BigInt(b.fuerPersonen.length);
+    for (const [p, anteil] of anteile) zuVielGetragen.set(p, (zuVielGetragen.get(p) ?? 0n) + BigInt(anteil) * nenner - genau);
+    ergebnis.set(b.id, anteile);
+  }
+  return ergebnis;
+}
+
+/**
+ * @param {string} a
+ * @param {string} b
+ */
+function vergleiche(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Kleinstes gemeinsames Vielfaches.
+ * @param {bigint} a
+ * @param {bigint} b
+ */
+function kgv(a, b) {
+  let [x, y] = [a, b];
+  while (y !== 0n) [x, y] = [y, x % y];
+  return (a / x) * b;
 }
 
 /**
@@ -73,13 +127,13 @@ export function anteileBerechnen(betrag, fuerPersonen, reihenfolge) {
  */
 export function saldenBerechnen(reise, buchungen) {
   const salden = new Map(reise.personenIds.map((p) => [p, 0]));
+  const anteile = anteileAllerBuchungen(reise, buchungen);
   for (const b of buchungen) {
     if (b.deleted || b.reiseId !== reise.id) continue;
     const bisher = salden.get(b.bezahltVon);
     if (bisher === undefined) throw new RechenFehler('Wer bezahlt hat, gehört nicht zur Reise.');
-    pruefeBetrag(b.betragBasis);
     salden.set(b.bezahltVon, bisher + b.betragBasis);
-    for (const [person, anteil] of anteileBerechnen(b.betragBasis, b.fuerPersonen, reise.personenIds)) {
+    for (const [person, anteil] of anteile.get(b.id) ?? []) {
       salden.set(person, (salden.get(person) ?? 0) - anteil);
     }
   }
@@ -109,10 +163,10 @@ export function saldoZerlegen(reise, buchungen, personId) {
   const verbraucht = [];
   /** @type {Posten<B>[]} */
   const zahlungen = [];
+  const anteile = anteileAllerBuchungen(reise, buchungen);
   for (const b of buchungen) {
     if (b.deleted || b.reiseId !== reise.id) continue;
-    pruefeBetrag(b.betragBasis);
-    const anteil = anteileBerechnen(b.betragBasis, b.fuerPersonen, reise.personenIds).get(personId) ?? 0;
+    const anteil = anteile.get(b.id)?.get(personId) ?? 0;
     if (b.art === 'ausgabe') {
       if (b.bezahltVon === personId) bezahlt.push({ buchung: b, betrag: b.betragBasis });
       if (anteil > 0) verbraucht.push({ buchung: b, betrag: anteil });

@@ -3,7 +3,7 @@
  * Zustand der App und alle Änderungen daran. Jede Änderung wird sofort gespeichert.
  * Kennt weder Oberfläche noch IndexedDB direkt, damit Tests sie mit einem Speicher im Arbeitsspeicher prüfen können.
  */
-import { ausgabenSumme, ausgleichBerechnen, RechenFehler, saldenBerechnen, saldoZerlegen } from './berechnung.js';
+import { anteileAllerBuchungen, ausgabenSumme, ausgleichBerechnen, RechenFehler, saldenBerechnen, saldoZerlegen } from './berechnung.js';
 import { auswertungBerechnen } from './auswertung.js';
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag, wiederhergestellt } from './eintraege.js';
@@ -628,6 +628,32 @@ export class Kasse {
     const buchungen = this.buchungenDerReise(reiseId);
     const salden = saldenBerechnen(reise, buchungen);
     return { summe: ausgabenSumme(reise, buchungen), salden, ueberweisungen: ausgleichBerechnen(salden, reise.personenIds) };
+  }
+
+  /**
+   * Anteile, die eine Ausgabe beim Speichern bekäme, für die Vorschau beim Erfassen. Restcents hängen auch
+   * von den bisherigen Ausgaben ab (R4).
+   * @param {string} reiseId
+   * @param {number} betragBasis
+   * @param {readonly string[]} fuerPersonen
+   * @param {string} [id] Beim Bearbeiten die Ausgabe selbst; sie behält ihren Platz in der Reihenfolge.
+   * @returns {Map<string, number>}
+   */
+  anteileVorschau(reiseId, betragBasis, fuerPersonen, id) {
+    const reise = this.reise(reiseId);
+    const vorher = id ? this.buchung(id) : undefined;
+    const entwurf = {
+      id: vorher?.id ?? 'vorschau',
+      createdAt: vorher?.createdAt ?? this.umgebung.jetzt().toISOString(),
+      reiseId,
+      art: /** @type {const} */ ('ausgabe'),
+      betragBasis,
+      bezahltVon: '',
+      fuerPersonen,
+      deleted: false,
+    };
+    const andere = this.buchungenDerReise(reiseId).filter((b) => b.id !== id);
+    return anteileAllerBuchungen(reise, [...andere, entwurf]).get(entwurf.id) ?? new Map();
   }
 
   /**

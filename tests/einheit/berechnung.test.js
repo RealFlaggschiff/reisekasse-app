@@ -2,15 +2,19 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  anteileAllerBuchungen,
   anteileBerechnen,
   ausgabenSumme,
   ausgleichBerechnen,
   RechenFehler,
   saldenBerechnen,
+  saldoZerlegen,
 } from '../../app/js/berechnung.js';
 
 const REIHENFOLGE = ['anna', 'ben', 'carla'];
 const REISE = { id: 'r1', personenIds: REIHENFOLGE };
+
+let zaehler = 0;
 
 /**
  * Baut eine Buchung mit allen Feldern, die die Berechnung liest.
@@ -18,7 +22,10 @@ const REISE = { id: 'r1', personenIds: REIHENFOLGE };
  * @returns {import('../../app/js/berechnung.js').Buchung}
  */
 function buchung(felder) {
+  const nummer = String(++zaehler).padStart(5, '0');
   return {
+    id: `b${nummer}`,
+    createdAt: `2026-12-20T10:00:00.${nummer}Z`,
     reiseId: 'r1',
     art: 'ausgabe',
     betragBasis: 0,
@@ -87,6 +94,103 @@ describe('anteileBerechnen', () => {
       assert.throws(() => anteileBerechnen(betrag, fuer, REIHENFOLGE), RechenFehler);
     });
   }
+});
+
+describe('Restcents über alle Buchungen (R4)', () => {
+  /** @param {number[]} betraege */
+  const reihe = (betraege) => betraege.map((betragBasis) => buchung({ betragBasis }));
+  /**
+   * Summe der Anteile je Person.
+   * @param {{ id: string, personenIds: readonly string[] }} reise
+   * @param {readonly import('../../app/js/berechnung.js').Buchung[]} buchungen
+   */
+  function verbrauch(reise, buchungen) {
+    const summen = new Map(reise.personenIds.map((p) => [p, 0]));
+    for (const anteile of anteileAllerBuchungen(reise, buchungen).values()) {
+      for (const [p, anteil] of anteile) summen.set(p, (summen.get(p) ?? 0) + anteil);
+    }
+    return summen;
+  }
+
+  test('den Restcent bekommt, wer bisher am wenigsten zu viel getragen hat', () => {
+    const anteile = [...anteileAllerBuchungen(REISE, reihe([1000, 1000, 1000])).values()].map((a) => Object.fromEntries(a));
+    assert.deepEqual(anteile, [
+      { anna: 334, ben: 333, carla: 333 },
+      { anna: 333, ben: 334, carla: 333 },
+      { anna: 333, ben: 333, carla: 334 },
+    ]);
+  });
+
+  test('bei immer denselben Personen bleibt höchstens 1 Cent Unterschied, auch nach vielen Ausgaben', () => {
+    const z = zufall(5);
+    const buchungen = Array.from({ length: 300 }, () => buchung({ betragBasis: 1 + Math.floor(z() * 50_000) }));
+    for (const anzahl of [1, 2, 5, 17, 300]) {
+      const werte = [...verbrauch(REISE, buchungen.slice(0, anzahl)).values()];
+      assert.ok(Math.max(...werte) - Math.min(...werte) <= 1, `nach ${anzahl}: ${werte.join(', ')}`);
+    }
+  });
+
+  test('bei wechselnden Personen bleibt jeder nahe am genauen Anteil', () => {
+    const z = zufall(8);
+    const personen = Array.from({ length: 7 }, (_, i) => `p${i}`);
+    const reise = { id: 'r1', personenIds: personen };
+    const genau = new Map(personen.map((p) => [p, 0]));
+    const buchungen = Array.from({ length: 400 }, () => {
+      const fuer = personen.filter(() => z() < 0.5);
+      if (fuer.length === 0) fuer.push('p3');
+      const b = buchung({ betragBasis: 1 + Math.floor(z() * 9_000), bezahltVon: 'p0', fuerPersonen: fuer });
+      for (const p of fuer) genau.set(p, (genau.get(p) ?? 0) + b.betragBasis / fuer.length);
+      return b;
+    });
+    for (const [p, summe] of verbrauch(reise, buchungen)) {
+      assert.ok(Math.abs(summe - (genau.get(p) ?? 0)) < 2, `${p}: ${summe} statt ${genau.get(p)}`);
+    }
+  });
+
+  test('wer später dazukommt, muss keine Restcents nachholen', () => {
+    const frueher = Array.from({ length: 30 }, () => buchung({ betragBasis: 101, fuerPersonen: ['anna', 'ben'] }));
+    const gemeinsam = reihe([100, 100, 100]);
+    const alle = anteileAllerBuchungen(REISE, [...frueher, ...gemeinsam]);
+    const carla = gemeinsam.reduce((s, b) => s + (alle.get(b.id)?.get('carla') ?? 0), 0);
+    assert.equal(carla, 100);
+  });
+
+  test('die Reihenfolge der Liste ist egal, es zählt die Anlagezeit, bei gleicher Zeit die ID', () => {
+    const liste = [
+      ...reihe([1000, 1001, 500, 700]),
+      buchung({ id: 'x2', createdAt: '2026-12-21T10:00:00.000Z', betragBasis: 100 }),
+      buchung({ id: 'x1', createdAt: '2026-12-21T10:00:00.000Z', betragBasis: 101 }),
+    ];
+    const vorwaerts = saldenBerechnen(REISE, liste);
+    assert.deepEqual(saldenBerechnen(REISE, [...liste].reverse()), vorwaerts);
+  });
+
+  test('eine neue Ausgabe ändert die Anteile der bisherigen nicht', () => {
+    const bisher = reihe([1000, 1001, 500]);
+    const vorher = anteileAllerBuchungen(REISE, bisher);
+    const nachher = anteileAllerBuchungen(REISE, [buchung({ betragBasis: 1000 }), ...bisher]);
+    for (const [id, anteile] of vorher) assert.deepEqual(nachher.get(id), anteile);
+  });
+
+  test('gelöschte Ausgaben und andere Reisen verschieben keine Restcents', () => {
+    const [erste, zweite] = reihe([1000, 1000]);
+    assert.ok(erste && zweite);
+    const anteile = anteileAllerBuchungen(REISE, [{ ...erste, deleted: true }, buchung({ reiseId: 'r2', betragBasis: 1000 }), zweite]);
+    assert.deepEqual([...anteile.keys()], [zweite.id]);
+    assert.deepEqual(Object.fromEntries(anteile.get(zweite.id) ?? []), { anna: 334, ben: 333, carla: 333 });
+  });
+
+  test('sehr große Beträge bleiben exakt', () => {
+    const buchungen = reihe([9_007_199_254_740_991, 1000]);
+    const anteile = anteileAllerBuchungen(REISE, buchungen);
+    for (const b of buchungen) assert.equal([...(anteile.get(b.id)?.values() ?? [])].reduce((s, a) => s + a, 0), b.betragBasis);
+  });
+
+  test('der nachgerechnete Saldo einer Person stimmt mit den Salden überein', () => {
+    const buchungen = [...reihe([1000, 1001, 500, 2000]), buchung({ art: 'zahlung', betragBasis: 334, bezahltVon: 'ben', fuerPersonen: ['anna'] })];
+    const salden = saldenBerechnen(REISE, buchungen);
+    for (const p of REIHENFOLGE) assert.equal(saldoZerlegen(REISE, [...buchungen].reverse(), p).saldo, salden.get(p), p);
+  });
 });
 
 describe('saldenBerechnen', () => {

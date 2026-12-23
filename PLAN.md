@@ -7,9 +7,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 
 ## Stand
 - Aktuell: Stufe 4, Rückmeldungen aus dem Handytest vom 23.12.2026 (4h bis 4k); Stufen 5 und 6 sind fertig
-- Nächster Schritt: 4i
+- Nächster Schritt: 4j, zuerst Aussehen anhand von Bildern entscheiden
 - Danach: Stufe 7 (CSV-Import), braucht eine Export-Datei des Nutzers
-- Letzter grüner Stand: 21.12.2026, 383 Tests ohne Oberfläche und alle 47 Oberflächentests grün
+- Letzter grüner Stand: 23.12.2026, 393 Tests ohne Oberfläche; alle Oberflächentests zuletzt am 21.12.2026, seitdem nur die betroffenen
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -54,7 +54,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Jeder Kurs ist von Hand überschreibbar
   - Fehlt ein Kurs, danach fragen, nie still 1:1 rechnen
 - **R4** Jede Ausgabe wird gleichmäßig auf die ausgewählten Personen verteilt (20.12.2026, aus 1a)
-  - Restcents nach der Personen-Reihenfolge der Reise verteilen
+  - Den Restcent bekommt, wer bisher am wenigsten zu viel getragen hat; bei Gleichstand gilt die Personen-Reihenfolge der Reise
+    (seit 23.12.2026 aus 4i, vorher immer die Personen-Reihenfolge)
   - Die Summe der Anteile stimmt immer exakt
 - **R5** Saldo je Person = bezahlt − eigener Anteil, in der Basiswährung der Reise (20.12.2026, aus 1a)
 - **R6** Ausgleich mit möglichst wenigen Überweisungen (20.12.2026, aus 1a)
@@ -268,10 +269,14 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Rückmeldung (23.12.2026):* Android; seit „Auswertung“ war die Leiste rund 375 Pixel breit, viele Android-Handys haben 360
   - *Festgelegt (23.12.2026):* „Per Mail“ ist eine `mailto`-Adresse und nimmt die gewählte Fassung („Kurz“ oder „Mit allen Ausgaben“).
     Grund: Über den Teilen-Dialog verlor das Mailprogramm am Android die Umbrüche.
-- ⬜ 4i Restcents gerecht verteilen → R4
+- ✅ 4i Restcents gerecht verteilen → R4
   - Restcent bekommt, wer bisher am wenigsten zu viel getragen hat, statt immer die ersten Personen
   - Salden, Rechnung je Person, Auswertung und Vorschau rechnen gleich
   - *Rückmeldung (23.12.2026):* Centbeträge wichen bei gleich beteiligten Personen um 2 Cent ab
+  - *Festgelegt (23.12.2026):* Es zählt die Reihenfolge des Anlegens. Grund: So ändert eine neue Ausgabe die Anteile der bisherigen nicht,
+    und alle Geräte rechnen gleich. Ändern oder Löschen kann die Restcents späterer Ausgaben verschieben.
+  - *Festgelegt (23.12.2026):* Gemessen wird die Abweichung vom genauen Anteil, nicht die Zahl der Restcents.
+    Grund: Wer später dazukommt, muss nichts nachholen.
 - ⬜ 4j Bedienung verbessern
   - „‹ Reisen“ auf allen Seiten einer Reise
   - Umschalter „Automatisch“, „Hell“, „Dunkel“ in den Einstellungen

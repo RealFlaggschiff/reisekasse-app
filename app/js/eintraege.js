@@ -30,7 +30,7 @@
  *   waehrungen?: ReiseWaehrung[],
  *   abgeschlossen?: string,
  * }} Reise
- * `personenIds` legt auch die Reihenfolge für Restcents fest (R4). Ältere Reisen haben keine `waehrungen`.
+ * `personenIds` legt auch fest, wer bei Gleichstand den Restcent bekommt (R4). Ältere Reisen haben keine `waehrungen`.
  * `abgeschlossen` ist der Zeitpunkt des Abschlusses als ISO-Text in UTC (6a); fehlt, solange die Reise läuft.
  */
 

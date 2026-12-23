@@ -12,7 +12,7 @@ let zaehler = 0;
  */
 function buchung(felder) {
   return {
-    id: `b${++zaehler}`, reiseId: 'r1', art: 'ausgabe', datum: '2026-12-19', betragBasis: 3000, bezahltVon: 'anna',
+    id: `b${++zaehler}`, createdAt: '2026-12-19T10:00:00.000Z', reiseId: 'r1', art: 'ausgabe', datum: '2026-12-19', betragBasis: 3000, bezahltVon: 'anna',
     fuerPersonen: ['anna', 'ben', 'carla'], deleted: false, kategorie: 'essen', ...felder,
   };
 }

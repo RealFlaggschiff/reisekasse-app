@@ -45,12 +45,12 @@ test('Saldo je Person nachvollziehen: Einzelposten in zeitlicher Reihenfolge, Su
 
   const a = kasse.saldoNachvollziehen(reise.id, anna);
   assert.deepEqual(a.bezahlt.map((p) => [p.buchung.id, p.betrag]), [[pizza.id, 1000]]);
-  assert.deepEqual(a.verbraucht.map((p) => [p.buchung.id, p.betrag]), [[hotel.id, 1093], [pizza.id, 334]], 'Hotel 32,78 € durch 3, Restcent bei Anna');
+  assert.deepEqual(a.verbraucht.map((p) => [p.buchung.id, p.betrag]), [[hotel.id, 1092], [pizza.id, 334]], 'Anna trug schon den Restcent der Pizza, beim Hotel (32,78 €) sind Ben und Carla dran');
   assert.deepEqual(a.zahlungen.map((p) => [p.buchung.id, p.betrag]), [[zahlung.id, -500]]);
-  assert.deepEqual([a.summeBezahlt, a.summeVerbraucht, a.summeZahlungen, a.saldo], [1000, 1427, -500, -927]);
+  assert.deepEqual([a.summeBezahlt, a.summeVerbraucht, a.summeZahlungen, a.saldo], [1000, 1426, -500, -926]);
 
   const c = kasse.saldoNachvollziehen(reise.id, carla);
-  assert.deepEqual(c.verbraucht.map((p) => [p.buchung.id, p.betrag]), [[hotel.id, 1092], [taxi.id, 395], [pizza.id, 333]]);
+  assert.deepEqual(c.verbraucht.map((p) => [p.buchung.id, p.betrag]), [[hotel.id, 1093], [taxi.id, 395], [pizza.id, 333]]);
   assert.deepEqual(c.zahlungen.map((p) => p.betrag), [500]);
 
   const { salden } = kasse.abrechnung(reise.id);

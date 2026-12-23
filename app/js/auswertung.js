@@ -3,12 +3,12 @@
  * Auswertung einer Reise (5c): wofür wie viel ausgegeben wurde, je Person und je Tag.
  * Nur Ausgaben, keine Zahlungen, alles in der Basiswährung (R7). Beträge sind ganze Zahlen (R1).
  */
-import { anteileBerechnen } from './berechnung.js';
+import { anteileAllerBuchungen } from './berechnung.js';
 import { kategorie, KATEGORIEN } from './kategorien.js';
 
 /**
  * Was die Auswertung von einer Buchung braucht.
- * @typedef {import('./berechnung.js').Buchung & { id: string, datum: string, kategorie?: string }} AuswertungsBuchung
+ * @typedef {import('./berechnung.js').Buchung & { datum: string, kategorie?: string }} AuswertungsBuchung
  */
 
 /**
@@ -48,11 +48,13 @@ export function auswertungBerechnen(reise, buchungen) {
   /** @type {Map<string, number>} */
   const jeTag = new Map();
 
+  // Zahlungen gehen immer an eine Person und haben keine Restcents, sie fehlen hier also nicht.
+  const anteile = anteileAllerBuchungen(reise, ausgaben);
   for (const b of ausgaben) {
     const id = kategorie(b.kategorie).id;
     const k = jeKategorie.get(id) ?? { summe: 0, anzahl: 0 };
     jeKategorie.set(id, { summe: k.summe + b.betragBasis, anzahl: k.anzahl + 1 });
-    for (const [person, anteil] of anteileBerechnen(b.betragBasis, b.fuerPersonen, reise.personenIds)) {
+    for (const [person, anteil] of anteile.get(b.id) ?? []) {
       const kategorien = jePerson.get(person);
       if (kategorien && anteil !== 0) kategorien.set(id, (kategorien.get(id) ?? 0) + anteil);
     }

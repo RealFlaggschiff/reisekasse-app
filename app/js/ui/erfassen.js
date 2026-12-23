@@ -3,7 +3,6 @@
  * Ansicht „Ausgabe erfassen“ und „bearbeiten“, auch für Zahlungen.
  * Ziel: Betrag, Beschreibung, Speichern – alles andere ist sinnvoll vorbelegt (R9).
  */
-import { anteileBerechnen } from '../berechnung.js';
 import { tagKurz } from '../datum.js';
 import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, kursAnzeigen, kursLesen, umrechnen, waehrungen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
@@ -21,6 +20,7 @@ export function erfassenAnsicht(kontext, parameter) {
   const { kasse } = kontext;
   const reise = kasse.aktiveReise();
   if (!reise) return h('div');
+  const reiseId = reise.id;
   const personen = kasse.personenDerReise(reise);
   const code = reise.basiswaehrung;
   const fehler = h('p', { class: 'fehler', role: 'alert', id: 'fehler' });
@@ -318,7 +318,7 @@ export function erfassenAnsicht(kontext, parameter) {
     if (cent <= 0) return;
     if (waehrung !== code) umgerechnet.textContent = `= ${betragAnzeigen(cent, code)}`;
     if (art === 'zahlung' || fuer.size === 0) return;
-    const anteile = anteileBerechnen(cent, [...fuer], reise?.personenIds ?? []);
+    const anteile = kasse.anteileVorschau(reiseId, cent, [...fuer], vorhanden?.id);
     const werte = [...anteile.values()];
     const kleinster = Math.min(...werte);
     const mehr = [...anteile].filter(([, w]) => w > kleinster).map(([id]) => kasse.personen.get(id)?.name ?? '');

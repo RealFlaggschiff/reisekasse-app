@@ -14,6 +14,36 @@ async function kasseMitReise() {
   return { db, umgebung, kasse, reise, anna, ben, carla };
 }
 
+describe('Restcents gerecht verteilen (4i)', () => {
+  test('mehrere krumme Ausgaben: Salden, Auswertung und Vorschau weichen höchstens 1 Cent ab', async () => {
+    const { kasse, umgebung, reise, anna, ben, carla } = await kasseMitReise();
+    const dora = await kasse.personHinzufuegen(reise.id, 'Dora');
+    const alle = [anna, ben, carla];
+    /** @param {number} betrag @param {string} datum */
+    const neu = async (betrag, datum) => {
+      umgebung.weiter(1000);
+      return kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum, beschreibung: '', betrag, bezahltVon: dora.id, fuerPersonen: alle });
+    };
+    await neu(2000, '2026-12-20');
+    const zweite = await neu(1001, '2026-12-18');
+    await neu(550, '2026-12-19');
+
+    const { salden } = kasse.abrechnung(reise.id);
+    assert.deepEqual(alle.map((p) => salden.get(p)), [-1184, -1184, -1183]);
+    assert.deepEqual(kasse.auswertung(reise.id).personen.map((p) => p.summe), [1184, 1184, 1183, 0]);
+
+    // Vorschau einer neuen Ausgabe: Carla ist mit dem Restcent dran, und genau so wird gespeichert.
+    const vorschau = kasse.anteileVorschau(reise.id, 1000, alle);
+    assert.deepEqual([...vorschau.values()], [333, 333, 334]);
+    await neu(1000, '2026-12-01');
+    assert.deepEqual(alle.map((p) => kasse.abrechnung(reise.id).salden.get(p)), [-1517, -1517, -1517]);
+
+    // Beim Bearbeiten behält die Ausgabe ihren Platz in der Reihenfolge.
+    const vorher = kasse.saldoNachvollziehen(reise.id, ben).verbraucht.find((p) => p.buchung.id === zweite.id)?.betrag;
+    assert.equal(kasse.anteileVorschau(reise.id, 1001, alle, zweite.id).get(ben), vorher);
+  });
+});
+
 describe('Ausgaben speichern', () => {
   test('neue Ausgabe in der Basiswährung mit Kurs 1', async () => {
     const { db, kasse, reise, anna, ben, carla } = await kasseMitReise();
