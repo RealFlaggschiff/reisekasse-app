@@ -10,11 +10,11 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
 - Nächster Schritt: Stufe 10, wenn der Nutzer sie startet
-- Letzter grüner Stand: 24.12.2026, 690 Tests ohne Oberfläche und alle 96 Oberflächentests grün
+- Letzter grüner Stand: 24.12.2026, 691 Tests ohne Oberfläche grün; alle 96 Oberflächentests zuletzt vor der Änderung am Service Worker (Fassung 46), danach nur `unterpfad`
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
-- Eigener Service Worker und eigenes Manifest
+- Eigener Service Worker und eigenes Manifest; der Service Worker löscht nur eigene Zwischenspeicher (`reisekasse-…`), weil unter derselben Adresse auch die NFL-App liegt
 - Daten direkt in IndexedDB
 - Typprüfung über JSDoc mit dem TypeScript aus VS Code
 - Tests mit `node --test`, Oberflächentests mit dem vorhandenen Edge (headless, Handy-Maße)

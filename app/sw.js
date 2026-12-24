@@ -7,7 +7,9 @@
 
 const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
-const VERSION = 'reisekasse-45';
+/** Vorsilbe aller Zwischenspeicher dieser App. Unter derselben Adresse (…github.io) können weitere Apps liegen. */
+const VORSILBE = 'reisekasse-';
+const VERSION = `${VORSILBE}46`;
 
 /** Alle Dateien der App. Ein Test prüft, dass die Liste zum Ordner passt. */
 const DATEIEN = [
@@ -73,7 +75,7 @@ sw.addEventListener('activate', (ereignis) => {
   ereignis.waitUntil(
     (async () => {
       for (const name of await caches.keys()) {
-        if (name !== VERSION) await caches.delete(name);
+        if (name.startsWith(VORSILBE) && name !== VERSION) await caches.delete(name);
       }
       await sw.clients.claim();
     })(),
