@@ -23,12 +23,16 @@ async function geraet(github) {
   const kasse = await kasseLaden(db, umgebung);
   /** @type {Map<string, CryptoKey>} */
   const schluessel = new Map();
+  const ablage = { kaputt: false };
   const starten = () =>
     abgleichLaden({
       kasse,
       db,
       abrufen: (github ?? falschesGithub()).abrufen,
-      ablageOeffnen: async () => ({ laden: async (s) => schluessel.get(s), ablegen: async (s, k) => void schluessel.set(s, k) }),
+      ablageOeffnen: async () => {
+        if (ablage.kaputt) throw new Error('Der Speicher für den Schlüssel lässt sich nicht öffnen.');
+        return { laden: async (s) => schluessel.get(s), ablegen: async (s, k) => void schluessel.set(s, k) };
+      },
       jetzt: umgebung.jetzt,
       zufall: (n) => webcrypto.getRandomValues(new Uint8Array(n)),
       pause: async () => {},
@@ -37,7 +41,7 @@ async function geraet(github) {
     });
   const abgleich = await starten();
   if (github) await abgleich.einrichten({ ...ZUGANG, tokenBis: '', passphrase: ABGLEICH_PASSPHRASE });
-  return { db, kasse, abgleich, schluessel, starten };
+  return { db, kasse, abgleich, schluessel, ablage, starten };
 }
 
 /** @param {RegExp} meldung */
@@ -121,6 +125,24 @@ describe('mit Abgleich', () => {
     assert.equal(b.abgleich.zustand().beheben, 'passphrase');
     assert.equal(b.abgleich.sicherungOhneEingabe(), false);
     assert.equal(await b.abgleich.sicherungVerschluesseln('Rom', null), null);
+
+    const ohneNetz = await b.starten();
+    assert.equal(ohneNetz.zustand().eingerichtet, true);
+    assert.equal(ohneNetz.sicherungOhneEingabe(), false, 'auch nach einem Neustart ohne Netz');
+    assert.equal(await ohneNetz.sicherungVerschluesseln('Rom', null), null);
+    await ohneNetz.passphraseEingeben(ABGLEICH_PASSPHRASE);
+    assert.equal((await b.starten()).sicherungOhneEingabe(), true, 'mit der neuen Passphrase wieder ohne Eingabe');
+  });
+
+  test('lässt sich die Schlüsselablage nicht öffnen, geht es mit einer Passphrase', async (t) => {
+    const protokoll = t.mock.method(console, 'error', () => {});
+    const { abgleich, ablage } = await geraet(falschesGithub());
+    ablage.kaputt = true;
+    assert.equal(await abgleich.sicherungVerschluesseln('Rom', null), null);
+    const datei = vorhanden(await abgleich.sicherungVerschluesseln('Rom', EIGENE_PASSPHRASE));
+    assert.equal(await abgleich.sicherungOeffnen(datei, null), null);
+    assert.equal(await abgleich.sicherungOeffnen(datei, EIGENE_PASSPHRASE), 'Rom');
+    assert.equal(protokoll.mock.callCount(), 2, 'der Fehler steht im Protokoll');
   });
 });
 

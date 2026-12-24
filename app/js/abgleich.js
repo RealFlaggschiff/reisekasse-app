@@ -46,8 +46,8 @@ export { AbgleichsFehler };
  * @property {string} token
  * @property {string} tokenBis Letzter gültiger Tag des Tokens laut Nutzer, leer ohne Ablauf. GitHub verrät ihn der App nicht.
  * @property {string} salt aus der Metadatei; dazu gehört der Schlüssel in der Schlüsselablage
- * @property {import('./verschluesselung.js').Metadatei} [metadatei] Für Sicherungen ohne Netz (10a). Fehlt nur bis zum nächsten
- *   Abgleich, wenn das Gerät mit einer älteren Fassung der App eingerichtet wurde.
+ * @property {import('./verschluesselung.js').Metadatei} [metadatei] Für Sicherungen ohne Netz (10a). Fehlt, solange die
+ *   Passphrase nicht mehr gilt, und nach einem Update von einer älteren Fassung der App bis zum nächsten Abgleich.
  * @property {Record<string, string>} gesehen Je Datei die `sha` der Fassung, die schon übernommen ist.
  * @property {string} hochgeladen Prüfsumme des Stands in der eigenen Datei, leer vor dem ersten Hochladen.
  * @property {string | null} zuletzt Zeitpunkt des letzten vollständigen Abgleichs als ISO-Text.
@@ -253,7 +253,7 @@ export class Abgleich {
     const { zufall } = this.umfeld;
     if (passphrase !== null) return sicherungsdateiErstellen(text, await metadateiAnlegen(passphrase, zufall), zufall);
     const gemerkt = this.sicherungOhneEingabe() ? this.einrichtung?.metadatei : undefined;
-    const schluessel = gemerkt && (await (await this.umfeld.ablageOeffnen()).laden(gemerkt.salt));
+    const schluessel = gemerkt && (await this.schluesselFuerSicherung(gemerkt.salt));
     return schluessel ? sicherungsdateiErstellen(text, { metadatei: gemerkt, schluessel }, zufall) : null;
   }
 
@@ -267,9 +267,23 @@ export class Abgleich {
     const gelesen = sicherungsdateiLesen(datei);
     if (!gelesen) return datei;
     const { metadatei: eigene, inhalt } = gelesen;
-    const schluessel =
-      passphrase === null ? await (await this.umfeld.ablageOeffnen()).laden(eigene.salt) : await schluesselAbleiten(passphrase, eigene);
+    const schluessel = passphrase === null ? await this.schluesselFuerSicherung(eigene.salt) : await schluesselAbleiten(passphrase, eigene);
     return schluessel ? sicherungEntschluesseln(inhalt, schluessel) : null;
+  }
+
+  /**
+   * Schlüssel aus der Ablage. Lässt sie sich nicht lesen, zählt er als nicht vorhanden: Sichern und Einlesen gehen dann mit
+   * einer Passphrase weiter.
+   * @private
+   * @param {string} salt
+   */
+  async schluesselFuerSicherung(salt) {
+    try {
+      return await (await this.umfeld.ablageOeffnen()).laden(salt);
+    } catch (fehler) {
+      console.error('Schlüsselablage nicht lesbar:', fehler);
+      return undefined;
+    }
   }
 
   /**
@@ -419,6 +433,9 @@ export class Abgleich {
       if (text === null) throw new KonfliktFehler();
       const aktuelle = metadatei(text);
       if (aktuelle.salt !== einrichtung.salt) {
+        // Dauerhaft: Auch nach einem Neustart ohne Netz sollen Sicherungen nicht still die alte Passphrase bekommen.
+        delete einrichtung.metadatei;
+        if (this.einrichtung === einrichtung) await this.umfeld.db.schreibe('einstellungen', einrichtung);
         throw new AbgleichsFehler('Der Abgleich wurde mit einer anderen Passphrase neu eingerichtet. Bitte die neue Passphrase eingeben.', {
           beheben: 'passphrase',
         });

@@ -10,7 +10,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
 - Nächster Schritt: 10b, sobald Rückmeldungen aus dem Nachtest da sind; sonst Stufe 11, wenn der Nutzer sie startet
-- Letzter grüner Stand: 24.12.2026, 705 Tests ohne Oberfläche und alle 101 Oberflächentests
+- Letzter grüner Stand: 24.12.2026, 707 Tests ohne Oberfläche und alle 101 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -563,6 +563,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (24.12.2026):* Bei genau zwei Inhabern lässt sich auch dieser Rest vom Konto bezahlen, mit dem doppelten Betrag (R14).
   - *Festgelegt (24.12.2026):* Haben zwei Geräte dieselbe Reise geändert, gilt beim Abgleich das zuletzt geänderte Konto, auch wenn die
     Reise danach woanders geändert wurde. Grund: Sonst machte ein Umbenennen den Wechsel der Inhaber rückgängig (aus dem Code-Review).
+  - *Festgelegt (24.12.2026):* Gehört das zuletzt geänderte Konto auch jemandem, der inzwischen aus der Reise entfernt ist, bleibt das
+    bisherige, außer Ausgaben bringen die Person zurück. Grund: Sonst verschwand das Konto auf beiden Geräten (aus dem Code-Review).
   - *Festgelegt (24.12.2026):* Ändert der Abgleich das Konto, während jemand eingibt oder eine Rückfrage offen ist, kommt beim Speichern
     eine Meldung. Grund: Sonst würde für andere gebucht als angezeigt (aus dem Code-Review).
   - Bekannte Grenze: Ein Handy mit einer App-Fassung vor dem 24.12.2026 rechnet den ganzen Betrag dem ersten Inhaber an, bis es
@@ -582,7 +584,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (24.12.2026):* Die Metadatei liegt in der Sicherung und beim Abgleich auch auf dem Gerät. Grund: So genügt auf einem
     neuen Handy die Passphrase, und das Speichern geht ohne Netz.
   - *Festgelegt (24.12.2026):* Wurde der Abgleich woanders mit einer neuen Passphrase eingerichtet, fragt das Speichern nach einer eigenen.
-    Grund: Sonst gälte still die alte.
+    Das gilt auch nach einem Neustart ohne Netz. Grund: Sonst gälte still die alte.
+  - *Festgelegt (24.12.2026):* Lässt sich der gespeicherte Schlüssel nicht lesen, fragen Speichern und Einlesen nach einer Passphrase.
+    Grund: Gerade dann müssen sich die Reisen noch sichern lassen (aus dem Code-Review).
   - *Festgelegt (24.12.2026):* Erlaubt der Browser das Teilen nach dem Verschlüsseln nicht mehr, kommt ein Knopf „Datei speichern“.
   - *Festgelegt (24.12.2026):* Die Tabelle ist für ein deutsches Excel (Semikolon, Komma, TT.MM.JJJJ) und enthält nur Ausgaben.
     Grund: Mit Zahlungen ergäbe die Summe der Spalte nicht die Ausgaben der Reise.
