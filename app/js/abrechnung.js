@@ -3,8 +3,10 @@
  * Abrechnung als einfacher Text zum Teilen, z. B. per WhatsApp oder Mail an Mitreisende ohne App.
  * Der Text verlässt das Gerät nur, wenn der Nutzer ihn selbst teilt.
  */
+import { teilVon, zahlerVon } from './berechnung.js';
 import { tagKurz } from './datum.js';
 import { betragAnzeigen } from './geld.js';
+import { KONTO_NAME } from './kasse.js';
 import { kategorie } from './kategorien.js';
 
 /**
@@ -17,14 +19,17 @@ import { kategorie } from './kategorien.js';
  * @param {import('./kasse.js').Kasse} kasse
  * @param {string} reiseId
  * @param {Umfang} umfang
+ * @param {boolean} [mitKonto] Ausgleich über das gemeinsame Konto, falls es eingeschaltet ist.
  * @returns {string}
  */
-export function abrechnungsText(kasse, reiseId, umfang) {
+export function abrechnungsText(kasse, reiseId, umfang, mitKonto = false) {
   const reise = kasse.reise(reiseId);
   const code = reise.basiswaehrung;
   const geld = (/** @type {number} */ betrag) => betragAnzeigen(betrag, code);
-  const name = (/** @type {string} */ id) => kasse.personen.get(id)?.name ?? '?';
-  const { summe, salden, ueberweisungen } = kasse.abrechnung(reiseId);
+  const name = (/** @type {string | null} */ id) => (id === null ? KONTO_NAME : (kasse.personen.get(id)?.name ?? '?'));
+  const { summe, salden, ...einzeln } = kasse.abrechnung(reiseId);
+  const ueberKonto = mitKonto ? kasse.kontoAusgleich(reiseId) : null;
+  const ueberweisungen = ueberKonto ? [...ueberKonto.ueberweisungen, ...ueberKonto.innen] : einzeln.ueberweisungen;
   const buchungen = [...kasse.buchungenDerReise(reiseId)].reverse();
   const ausgaben = buchungen.filter((b) => b.art === 'ausgabe');
   const zahlungen = buchungen.filter((b) => b.art === 'zahlung');
@@ -79,6 +84,8 @@ function personenRechnung(kasse, reiseId, personId) {
   const wann = (b) => `${tagKurz(b.datum)}${b.zeit ? ` ${b.zeit}` : ''}`;
   /** @param {import('./eintraege.js').Buchung} b */
   const original = (b) => (b.waehrung === code ? [] : [betragAnzeigen(b.betrag, b.waehrung)]);
+  /** @param {import('./eintraege.js').Buchung} b */
+  const vomKonto = (b) => (zahlerVon(b).length > 1 ? [`${teilVon(zahlerVon(b).length)} von ${geld(b.betragBasis)}`, 'gemeinsames Konto'] : []);
   /** @param {string[]} zusatz */
   const klammer = (zusatz) => (zusatz.length > 0 ? ` (${zusatz.join(', ')})` : '');
 
@@ -87,7 +94,7 @@ function personenRechnung(kasse, reiseId, personId) {
   if (r.bezahlt.length > 0) {
     zeilen.push(
       `Bezahlt: ${geld(r.summeBezahlt)}`,
-      ...r.bezahlt.map(({ buchung: b, betrag }) => `• ${wann(b)} ${b.beschreibung || 'Ohne Beschreibung'}: ${geld(betrag)}${klammer(original(b))}`),
+      ...r.bezahlt.map(({ buchung: b, betrag }) => `• ${wann(b)} ${b.beschreibung || 'Ohne Beschreibung'}: ${geld(betrag)}${klammer([...vomKonto(b), ...original(b)])}`),
     );
   }
   if (r.verbraucht.length > 0) {
@@ -103,8 +110,7 @@ function personenRechnung(kasse, reiseId, personId) {
     zeilen.push(
       `Zahlungen: ${mitVorzeichen(r.summeZahlungen)}`,
       ...r.zahlungen.map(({ buchung: b, betrag }) => {
-        const richtung = b.bezahltVon === personId ? `an ${b.fuerPersonen.map(name).join(', ')}` : `von ${name(b.bezahltVon)}`;
-        return `• ${wann(b)} ${richtung}: ${mitVorzeichen(betrag)}${klammer([...original(b), ...(b.beschreibung ? [b.beschreibung] : [])])}`;
+        return `• ${wann(b)} ${kasse.zahlungText(b, betrag)}: ${mitVorzeichen(betrag)}${klammer([...original(b), ...(b.beschreibung ? [b.beschreibung] : [])])}`;
       }),
     );
   }

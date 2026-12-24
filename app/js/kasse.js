@@ -4,7 +4,7 @@
  * Kennt weder Oberfläche noch IndexedDB direkt, damit Tests sie mit einem Speicher im Arbeitsspeicher prüfen können.
  */
 import { abgeschnitten } from './altdatei.js';
-import { anteileAllerBuchungen, ausgabenSumme, ausgleichBerechnen, RechenFehler, saldenBerechnen, saldoZerlegen } from './berechnung.js';
+import { anteileAllerBuchungen, ausgabenSumme, ausgleichBerechnen, ausgleichMitKonto, RechenFehler, saldenBerechnen, saldoZerlegen, zahlerVon } from './berechnung.js';
 import { auswertungBerechnen } from './auswertung.js';
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag, wiederhergestellt } from './eintraege.js';
@@ -25,6 +25,12 @@ import { beschreibungVergleichbar, istKategorie, kategorie, kategorieAusWoertern
  * Status einer Reise für die Reisenübersicht (6a).
  * @typedef {'laeuft' | 'ausgeglichen' | 'abgeschlossen'} ReiseStatus
  */
+
+/** Steht in `zuletztZahler` statt einer Person, wenn zuletzt das gemeinsame Konto bezahlt hat. */
+const ZAHLER_KONTO = 'konto';
+
+/** So heißt das gemeinsame Konto überall, wo sonst ein Name steht. */
+export const KONTO_NAME = 'Gemeinsames Konto';
 
 /** Suchwort, das nur ein Betrag sein kann: Ziffern mit Komma oder Punkt, auch mitten im Tippen („12,“). */
 const BETRAG_GESUCHT = /^\d+([.,]\d+)*[.,]\d*$/;
@@ -72,7 +78,9 @@ const BETRAG_GESUCHT = /^\d+([.,]\d+)*[.,]\d*$/;
  * Mit `kategorie` hat der Nutzer sie selbst gewählt; ohne wählt die Kasse sie aus der Beschreibung,
  * außer die bearbeitete Ausgabe hat schon eine selbst gewählte. Zahlungen haben keine Kategorie.
  * @typedef {Pick<Buchung, 'reiseId' | 'art' | 'datum' | 'beschreibung' | 'betrag' | 'bezahltVon' | 'fuerPersonen'>
- *   & { zeit?: string, waehrung?: string, kurs?: string, kategorie?: string, basiswaehrung?: string }} Entwurf
+ *   & { zeit?: string, waehrung?: string, kurs?: string, kategorie?: string, basiswaehrung?: string, vonKonto?: boolean }} Entwurf
+ * Mit `vonKonto` hat das gemeinsame Konto bezahlt, `bezahltVon` zählt dann nicht. Eine Zahlung an das Konto nennt in
+ * `fuerPersonen` alle Inhaber.
  * `basiswaehrung` ist die, zu der `kurs` ermittelt wurde; hat die Reise beim Speichern eine andere, wird abgelehnt.
  */
 
@@ -83,7 +91,7 @@ const BETRAG_GESUCHT = /^\d+([.,]\d+)*[.,]\d*$/;
  * @property {string} geraetId
  * @property {string | null} aktiveReiseId
  * @property {Record<string, string>} ichBin Je Reise die Person, die dieses Gerät benutzt.
- * @property {Record<string, string>} zuletztZahler Je Reise, wer zuletzt bezahlt hat.
+ * @property {Record<string, string>} zuletztZahler Je Reise, wer zuletzt bezahlt hat, oder `ZAHLER_KONTO`.
  * @property {Record<string, string>} zuletztWaehrung Je Reise die Währung der letzten Ausgabe.
  */
 
@@ -192,10 +200,10 @@ const ohneEntfernt = (reise, was) => (reise.entfernt?.includes(was) ? { ...reise
 
 /**
  * Reise mit den Personen und Währungen, die nur eine ältere Fassung hat, außer sie wurden mit Absicht entfernt.
- * Kurse in einer anderen Basiswährung passen nicht dazu.
+ * Kurse in einer anderen Basiswährung passen nicht dazu. Das gemeinsame Konto kommt mit, wenn die neuere noch keins kennt.
  * @param {Reise} neuere
  * @param {Reise} aeltere
- * @returns {Pick<Reise, 'personenIds' | 'waehrungen'> | null} null, wenn nichts fehlt
+ * @returns {Pick<Reise, 'personenIds' | 'waehrungen' | 'konto'> | null} null, wenn nichts fehlt
  */
 function ergaenzungAus(neuere, aeltere) {
   const entfernt = neuere.entfernt ?? [];
@@ -205,11 +213,30 @@ function ergaenzungAus(neuere, aeltere) {
     neuere.basiswaehrung === aeltere.basiswaehrung
       ? (aeltere.waehrungen ?? []).filter((w) => !vorhanden.some((v) => v.code === w.code) && !entfernt.includes(w.code))
       : [];
-  if (personenIds.length === 0 && waehrungen.length === 0) return null;
+  const konto = neuere.konto ? undefined : aeltere.konto;
+  if (personenIds.length === 0 && waehrungen.length === 0 && !konto) return null;
   return {
     personenIds: [...neuere.personenIds, ...personenIds],
     ...(waehrungen.length > 0 ? { waehrungen: [...vorhanden, ...waehrungen] } : {}),
+    ...(konto ? { konto } : {}),
   };
+}
+
+/**
+ * Alle, die in einer Buchung vorkommen.
+ * @param {Buchung} b
+ */
+function beteiligte(b) {
+  return [...zahlerVon(b), ...b.fuerPersonen];
+}
+
+/**
+ * Ob zwei Listen dieselben Personen nennen, egal in welcher Reihenfolge.
+ * @param {readonly string[]} a
+ * @param {readonly string[]} b
+ */
+function gleichePersonen(a, b) {
+  return a.length === b.length && a.every((id) => b.includes(id));
 }
 
 export class Kasse {
@@ -411,6 +438,62 @@ export class Kasse {
   }
 
   /**
+   * Das gemeinsame Konto der Reise (R14). Wurde in ihr noch keins festgelegt, ist es aus, und die Inhaber kommen aus der neuesten
+   * anderen Reise, deren Inhaber alle auch hier dabei sind.
+   * @param {string} reiseId
+   * @returns {import('./eintraege.js').Konto | null} `null`, wenn keins bekannt ist, das zu den Personen passt.
+   */
+  konto(reiseId) {
+    const reise = this.reise(reiseId);
+    const passt = (/** @type {Reise} */ r) => (r.konto?.inhaber.length ?? 0) >= 2 && r.konto?.inhaber.every((id) => reise.personenIds.includes(id));
+    const quelle = passt(reise) ? reise : this.reisen().find((r) => r.id !== reiseId && passt(r));
+    if (!quelle?.konto) return null;
+    const { inhaber, ein } = quelle.konto;
+    return { inhaber: reise.personenIds.filter((id) => inhaber.includes(id)), ein: quelle === reise && ein };
+  }
+
+  /**
+   * Legt fest, wem das gemeinsame Konto gehört und ob es in dieser Reise zur Wahl steht. Vorhandene Buchungen behalten ihre Inhaber.
+   * @param {string} reiseId
+   * @param {import('./eintraege.js').Konto} konto
+   */
+  async kontoSetzen(reiseId, konto) {
+    const reise = this.offeneReise(reiseId);
+    const inhaber = reise.personenIds.filter((id) => konto.inhaber.includes(id));
+    if (inhaber.length < 2 || inhaber.length !== konto.inhaber.length) {
+      throw new KassenFehler('Das gemeinsame Konto braucht mindestens zwei Personen der Reise.');
+    }
+    await this.reiseSpeichern(geaendert(reise, { konto: { inhaber, ein: konto.ein } }, this.umgebung, this.geraetId));
+  }
+
+  /**
+   * Name für „Bezahlt von“ und „Von“.
+   * @param {Buchung} b
+   */
+  zahlerName(b) {
+    return zahlerVon(b).length > 1 ? KONTO_NAME : (this.personen.get(b.bezahltVon)?.name ?? '?');
+  }
+
+  /**
+   * Namen für „Für wen“ und „An“; eine Zahlung an mehrere ging an das gemeinsame Konto.
+   * @param {Buchung} b
+   */
+  empfaengerName(b) {
+    if (b.art === 'zahlung' && b.fuerPersonen.length > 1) return KONTO_NAME;
+    return b.fuerPersonen.map((id) => this.personen.get(id)?.name ?? '?').join(', ');
+  }
+
+  /**
+   * Beschreibt eine Zahlung aus Sicht einer Person, z. B. „an Lena“ oder „vom gemeinsamen Konto“.
+   * @param {Buchung} b
+   * @param {number} betrag Wirkung auf den Saldo der Person: positiv geleistet, negativ erhalten.
+   */
+  zahlungText(b, betrag) {
+    if (betrag > 0) return b.fuerPersonen.length > 1 ? 'an das gemeinsame Konto' : `an ${this.empfaengerName(b)}`;
+    return zahlerVon(b).length > 1 ? 'vom gemeinsamen Konto' : `von ${this.zahlerName(b)}`;
+  }
+
+  /**
    * Weitere Währungen der Reise in ihrer Reihenfolge. Ältere Reisen ohne Liste und Währungen, die nur in Buchungen
    * vorkommen, erscheinen mit Tageskurs dahinter.
    * @param {string} reiseId
@@ -527,7 +610,7 @@ export class Kasse {
   async personEntfernen(reiseId, personId) {
     const reise = this.offeneReise(reiseId);
     if (reise.personenIds.length <= 1) throw new KassenFehler('Die letzte Person einer Reise lässt sich nicht entfernen.');
-    const benutzt = this.buchungenDerReise(reiseId).some((b) => b.bezahltVon === personId || b.fuerPersonen.includes(personId));
+    const benutzt = this.buchungenDerReise(reiseId).some((b) => beteiligte(b).includes(personId));
     if (benutzt) throw new KassenFehler('Die Person kommt in Ausgaben vor und lässt sich deshalb nicht entfernen.');
     await this.reiseSpeichern(
       geaendert(mitEntfernt(reise, personId), { personenIds: reise.personenIds.filter((id) => id !== personId) }, this.umgebung, this.geraetId),
@@ -588,7 +671,7 @@ export class Kasse {
     }
     const vorher = id ? this.buchung(id) : undefined;
     if (vorher) this.offeneReise(vorher.reiseId);
-    const felder = { ...pruefeEntwurf(entwurf, reise), ...this.kategorieFelder(entwurf, vorher) };
+    const felder = { ...pruefeEntwurf(this.mitKonto(entwurf, vorher), reise), ...this.kategorieFelder(entwurf, vorher) };
     const buchung = vorher
       ? geaendert(vorher, felder, this.umgebung, this.geraetId)
       : neuerEintrag(felder, this.umgebung, this.geraetId);
@@ -598,11 +681,34 @@ export class Kasse {
     }
     if (buchung.art === 'ausgabe') {
       await this.einstellungenSpeichern({
-        zuletztZahler: { ...this.einstellungen.zuletztZahler, [reise.id]: buchung.bezahltVon },
+        zuletztZahler: { ...this.einstellungen.zuletztZahler, [reise.id]: entwurf.vonKonto ? ZAHLER_KONTO : buchung.bezahltVon },
         zuletztWaehrung: { ...this.einstellungen.zuletztWaehrung, [reise.id]: buchung.waehrung },
       });
     }
     return buchung;
+  }
+
+  /**
+   * Ergänzt einen Entwurf um die Inhaber, wenn das gemeinsame Konto beteiligt ist. Beim Bearbeiten bleiben es die Inhaber, die beim
+   * Erfassen galten, auch wenn das Konto inzwischen anders eingestellt oder aus ist.
+   * @private
+   * @param {Entwurf} entwurf
+   * @param {Buchung | undefined} vorher
+   * @returns {Entwurf & { konto?: string[] }}
+   */
+  mitKonto(entwurf, vorher) {
+    const eingestellt = this.konto(entwurf.reiseId);
+    const jetzt = eingestellt?.ein ? eingestellt.inhaber : [];
+    if (entwurf.art === 'zahlung' && entwurf.fuerPersonen.length > 1) {
+      const anKonto = [jetzt, vorher?.fuerPersonen ?? []].some((inhaber) => gleichePersonen(entwurf.fuerPersonen, inhaber));
+      if (!anKonto) throw new KassenFehler('Eine Zahlung geht an genau eine Person.');
+      if (entwurf.vonKonto) throw new KassenFehler('Eine Zahlung an sich selbst ergibt keinen Sinn.');
+    }
+    if (!entwurf.vonKonto) return vorher?.konto ? { ...entwurf, konto: undefined } : entwurf;
+    const bisher = vorher ? zahlerVon(vorher) : [];
+    const [erster, ...weitere] = bisher.length > 1 ? bisher : jetzt;
+    if (erster === undefined) throw new KassenFehler('In dieser Reise ist kein gemeinsames Konto eingeschaltet.');
+    return { ...entwurf, bezahltVon: erster, konto: [erster, ...weitere] };
   }
 
   /**
@@ -702,7 +808,7 @@ export class Kasse {
     if (!buchung) throw new KassenFehler('Die Ausgabe gibt es nicht mehr.');
     if (!buchung.deleted) return buchung;
     const reise = this.offeneReise(buchung.reiseId);
-    const fehlt = [buchung.bezahltVon, ...buchung.fuerPersonen].find((p) => !reise.personenIds.includes(p));
+    const fehlt = beteiligte(buchung).find((p) => !reise.personenIds.includes(p));
     if (fehlt !== undefined) {
       const name = this.personen.get(fehlt)?.name ?? 'Eine Person';
       throw new KassenFehler(`${name} gehört nicht mehr zur Reise. Die Ausgabe lässt sich deshalb nicht zurückholen.`);
@@ -774,7 +880,9 @@ export class Kasse {
       b.art === 'zahlung' ? 'Zahlung' : kategorie(b.kategorie).name,
       b.waehrung,
       ...this.suchBetraege(b, reise),
-      ...[b.bezahltVon, ...b.fuerPersonen].map((id) => this.personen.get(id)?.name ?? ''),
+      this.zahlerName(b),
+      this.empfaengerName(b),
+      ...beteiligte(b).map((id) => this.personen.get(id)?.name ?? ''),
     ].join(' ');
   }
 
@@ -789,8 +897,9 @@ export class Kasse {
     const zuletzt = this.einstellungen.zuletztZahler[reiseId];
     const bezahltVon =
       (zuletzt && reise.personenIds.includes(zuletzt) ? zuletzt : undefined) ?? this.ichBin(reiseId)?.id ?? reise.personenIds[0] ?? '';
+    const vonKonto = zuletzt === ZAHLER_KONTO && this.konto(reiseId)?.ein === true;
     const waehrung = this.einstellungen.zuletztWaehrung[reiseId] ?? reise.basiswaehrung;
-    return { bezahltVon, fuerPersonen: [...reise.personenIds], datum: heute(jetzt), zeit: uhrzeit(jetzt), waehrung };
+    return { bezahltVon, vonKonto, fuerPersonen: [...reise.personenIds], datum: heute(jetzt), zeit: uhrzeit(jetzt), waehrung };
   }
 
   /**
@@ -802,6 +911,15 @@ export class Kasse {
     const buchungen = this.buchungenDerReise(reiseId);
     const salden = saldenBerechnen(reise, buchungen);
     return { summe: ausgabenSumme(reise, buchungen), salden, ueberweisungen: ausgleichBerechnen(salden, reise.personenIds) };
+  }
+
+  /**
+   * Ausgleich über das gemeinsame Konto und was danach unter den Inhabern offen bleibt; `null`, wenn es nicht eingeschaltet ist.
+   * @param {string} reiseId
+   */
+  kontoAusgleich(reiseId) {
+    const konto = this.konto(reiseId);
+    return konto?.ein ? { inhaber: konto.inhaber, ...ausgleichMitKonto(this.reise(reiseId), this.buchungenDerReise(reiseId), konto.inhaber) } : null;
   }
 
   /**
@@ -884,9 +1002,9 @@ export class Kasse {
   }
 
   /**
-   * Hält eine vorgeschlagene Überweisung als Zahlung von jetzt fest (R7).
+   * Hält eine vorgeschlagene Überweisung als Zahlung von jetzt fest (R7). `null` steht für das gemeinsame Konto.
    * @param {string} reiseId
-   * @param {import('./berechnung.js').Ueberweisung} ueberweisung
+   * @param {import('./berechnung.js').KontoUeberweisung} ueberweisung
    * @param {Date} jetzt
    */
   ausgleichErfassen(reiseId, ueberweisung, jetzt) {
@@ -897,8 +1015,9 @@ export class Kasse {
       zeit: uhrzeit(jetzt),
       beschreibung: '',
       betrag: ueberweisung.betrag,
-      bezahltVon: ueberweisung.von,
-      fuerPersonen: [ueberweisung.an],
+      bezahltVon: ueberweisung.von ?? '',
+      vonKonto: ueberweisung.von === null,
+      fuerPersonen: ueberweisung.an === null ? (this.konto(reiseId)?.inhaber ?? []) : [ueberweisung.an],
     });
   }
 
@@ -1123,7 +1242,7 @@ export class Kasse {
         }
       }
 
-      const fehlend = [...new Set(liste.flatMap((b) => [b.bezahltVon, ...b.fuerPersonen]))].filter((id) => !reise?.personenIds.includes(id));
+      const fehlend = [...new Set(liste.flatMap(beteiligte))].filter((id) => !reise?.personenIds.includes(id));
       if (fehlend.some((id) => !bekanntePersonen.has(id))) throw beschaedigt(reise, 'nennt eine Ausgabe eine unbekannte Person');
       if (fehlend.length > 0) {
         const vorher = zuSchreiben.has(reiseId);
@@ -1442,7 +1561,7 @@ function pruefeEindeutig(namen) {
 
 /**
  * Prüft einen Entwurf und gibt die zu speichernden Felder zurück.
- * @param {Entwurf} e
+ * @param {Entwurf & { konto?: string[] }} e
  * @param {Reise} reise
  * @returns {Omit<Buchung, keyof import('./eintraege.js').Kopf>}
  */
@@ -1458,8 +1577,7 @@ function pruefeEntwurf(e, reise) {
   if (e.fuerPersonen.length === 0) throw new KassenFehler('Bitte auswählen, für wen die Ausgabe war.');
   if (e.fuerPersonen.some((p) => !reise.personenIds.includes(p))) throw new KassenFehler('Eine ausgewählte Person gehört nicht zur Reise.');
   if (e.art === 'zahlung') {
-    if (e.fuerPersonen.length !== 1) throw new KassenFehler('Eine Zahlung geht an genau eine Person.');
-    if (e.fuerPersonen[0] === e.bezahltVon) throw new KassenFehler('Eine Zahlung an sich selbst ergibt keinen Sinn.');
+    if (e.fuerPersonen.length === 1 && !e.konto && e.fuerPersonen[0] === e.bezahltVon) throw new KassenFehler('Eine Zahlung an sich selbst ergibt keinen Sinn.');
   }
   const waehrung = e.waehrung ?? reise.basiswaehrung;
   pruefeWaehrung(waehrung);
@@ -1477,6 +1595,7 @@ function pruefeEntwurf(e, reise) {
     kurs,
     betragBasis,
     bezahltVon: e.bezahltVon,
+    ...('konto' in e ? { konto: e.konto } : {}),
     fuerPersonen: reise.personenIds.filter((p) => e.fuerPersonen.includes(p)),
   };
 }

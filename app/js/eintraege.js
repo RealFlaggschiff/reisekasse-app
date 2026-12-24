@@ -23,6 +23,11 @@
  */
 
 /**
+ * Gemeinsames Konto einiger Mitreisender (R14). `ein` sagt, ob es in dieser Reise zur Wahl steht.
+ * @typedef {{ inhaber: string[], ein: boolean }} Konto
+ */
+
+/**
  * @typedef {Kopf & {
  *   name: string,
  *   basiswaehrung: string,
@@ -30,6 +35,7 @@
  *   waehrungen?: ReiseWaehrung[],
  *   abgeschlossen?: string,
  *   entfernt?: string[],
+ *   konto?: Konto,
  * }} Reise
  * `personenIds` legt auch fest, wer bei Gleichstand den Restcent bekommt (R4). Ältere Reisen haben keine `waehrungen`.
  * `abgeschlossen` ist der Zeitpunkt des Abschlusses als ISO-Text in UTC (6a); fehlt, solange die Reise läuft.
@@ -38,7 +44,8 @@
  */
 
 /**
- * Eine Ausgabe oder eine Zahlung (R7). Bei einer Zahlung überweist `bezahltVon` an die eine Person in `fuerPersonen`.
+ * Eine Ausgabe oder eine Zahlung (R7). Bei einer Zahlung überweist `bezahltVon` an die Person in `fuerPersonen`; ging sie an das
+ * gemeinsame Konto, stehen dort alle seine Inhaber.
  * @typedef {Kopf & {
  *   reiseId: string,
  *   art: 'ausgabe' | 'zahlung',
@@ -50,10 +57,13 @@
  *   kurs: string,
  *   betragBasis: number,
  *   bezahltVon: string,
+ *   konto?: string[],
  *   fuerPersonen: string[],
  *   kategorie?: string,
  *   kategorieVonHand?: boolean,
  * }} Buchung
+ * `konto` nennt die Inhaber des gemeinsamen Kontos, wenn es bezahlt hat (R14); `bezahltVon` ist dann einer von ihnen. Die Inhaber
+ * stehen in der Buchung, damit eine spätere Änderung am Konto keine alten Salden verschiebt.
  * Nur Ausgaben haben `kategorie` (Kennung aus `kategorien.js`) und `kategorieVonHand` (selbst gewählt statt automatisch);
  * ältere Ausgaben haben beides nicht und zählen als „Sonstiges“.
  * `datum` ist ein Kalendertag `JJJJ-MM-TT`, `zeit` die Uhrzeit `SS:MM` oder leer; ältere Buchungen haben kein `zeit`. `betrag` ist in der kleinsten Einheit von `waehrung`,
@@ -176,6 +186,11 @@ function istReiseWaehrung(wert) {
   return istObjekt(wert) && istText(wert.code) && WAEHRUNG.test(String(wert.code)) && istText(wert.kurs) && (wert.kurs === '' || DEZIMAL.test(String(wert.kurs)));
 }
 
+/** @param {unknown} wert */
+function istKonto(wert) {
+  return istObjekt(wert) && istTextliste(wert.inhaber) && typeof wert.ein === 'boolean';
+}
+
 /** @param {unknown} o @returns {o is Reise} */
 export function istReise(o) {
   return (
@@ -187,7 +202,8 @@ export function istReise(o) {
     istTextliste(o.personenIds) &&
     (o.waehrungen === undefined || (Array.isArray(o.waehrungen) && o.waehrungen.every(istReiseWaehrung))) &&
     (o.abgeschlossen === undefined || (istText(o.abgeschlossen) && ISO_ZEIT.test(String(o.abgeschlossen)))) &&
-    (o.entfernt === undefined || istTextliste(o.entfernt))
+    (o.entfernt === undefined || istTextliste(o.entfernt)) &&
+    (o.konto === undefined || istKonto(o.konto))
   );
 }
 
@@ -209,6 +225,7 @@ export function istBuchung(o) {
     DEZIMAL.test(String(o.kurs)) &&
     Number.isSafeInteger(o.betragBasis) &&
     istText(o.bezahltVon) &&
+    (o.konto === undefined || istTextliste(o.konto)) &&
     istTextliste(o.fuerPersonen) &&
     (o.kategorie === undefined || (istText(o.kategorie) && KATEGORIE.test(String(o.kategorie)))) &&
     (o.kategorieVonHand === undefined || typeof o.kategorieVonHand === 'boolean')

@@ -6,11 +6,11 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 8 ist gebaut; offen ist nur die Prüfung mit echtem GitHub und auf den Handys
+- Aktuell: Stufe 9 (gemeinsames Konto). Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: Stufe 9
-- Letzter grüner Stand: 24.12.2026, 664 Tests ohne Oberfläche und alle 87 Oberflächentests grün
+- Nächster Schritt: 9b
+- Letzter grüner Stand: 24.12.2026, 687 Tests ohne Oberfläche und alle 87 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -88,6 +88,10 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - **R13** Keine Pakete (20.12.2026, aus 2a)
   - Am Firmenrechner wird nichts installiert
   - Alles, was die App braucht, ist selbst geschrieben oder steckt im Browser
+- **R14** Das gemeinsame Konto ist ein Zahler, kein Teilnehmer (24.12.2026, aus 9a)
+  - Es gehört mindestens zwei Personen der Reise; was es bezahlt, zählt für sie zu gleichen Teilen
+  - Eine Buchung merkt sich ihre Inhaber; spätere Änderungen am Konto verschieben keine alten Salden
+  - Gleichen die Inhaber sich untereinander vom Konto aus, ist ein Teil davon schon Geld des Empfängers; bei zwei Inhabern braucht es das Doppelte
 
 ## Stufen
 
@@ -537,26 +541,44 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (23.12.2026):* „Token gültig bis“ darf leer bleiben. Grund: GitHub erlaubt Token ohne Ablauf.
   - *Festgelegt (23.12.2026):* Für ein neues Token ist die Passphrase nicht noch einmal nötig.
 
-### Stufe 9 – Backup, Export und App-Sperre ⬜
+### Stufe 9 – Gemeinsames Konto 🔄
+**Ziel:** Ausgaben und Ausgleich auch vom gemeinsamen Konto einiger Mitreisender bezahlen, ohne dass die Rechnung falsch wird.
+
+- ✅ 9a Rechnung und Daten → R14
+  - Eine Buchung kann vom gemeinsamen Konto kommen und zählt dann für alle Inhaber zu gleichen Teilen
+  - Zahlungen vom und an das Konto
+  - Ausgleich über das Konto berechnen, dazu was unter den Inhabern offen bleibt
+  - *Entschieden (24.12.2026):* Das Konto ist nur ein Zahler, nie ein Teilnehmer (Variante A). Grund: Als Teilnehmer bekäme es einen Anteil
+    und verfälschte die Rechnung. Mehrere Zahler von Hand antippen wäre fehleranfällig.
+  - *Entschieden (24.12.2026):* Es gibt das Konto nur, wenn alle Inhaber in der Reise angelegt sind.
+- 🔄 9b Einrichten und Erfassen
+  - In den Einstellungen der Reise die Inhaber wählen, danach „Ein“ und „Aus“
+  - Beim Erfassen „Gemeinsames Konto“ unter „Bezahlt von“
+  - *Entschieden (24.12.2026):* Auf jeder neuen Reise ist es aus. Die App merkt sich nur, wem es gehört.
+    Grund: Sonst taucht es auch auf Reisen mit anderen auf, wo es niemand braucht.
+- ⬜ 9c Ausgleich
+  - Im Saldo umschalten zwischen „Einzeln“ und „Gemeinsames Konto“, auch im geteilten Text
+
+### Stufe 10 – Backup, Export und App-Sperre ⬜
 **Ziel:** Daten sichern und mitnehmen, App vor neugierigen Blicken schützen.
 
-- ⬜ 9a Backup und Export
+- ⬜ 10a Backup und Export
   - Verschlüsseltes Backup im Format des Abgleichs speichern
   - Die einfache Sicherung aus 4f wird damit verschlüsselt
   - Backup wieder einlesen
   - CSV-Export unverschlüsselt mit Warnhinweis
-- ⬜ 9b App-Sperre
+- ⬜ 10b App-Sperre
   - Optionale PIN beim Öffnen als Sichtschutz
-- ⬜ 9c Feinschliff
+- ⬜ 10c Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
-### Stufe 10 – Sicherheitsprüfung ⬜
+### Stufe 11 – Sicherheitsprüfung ⬜
 **Ziel:** Nachweisen, dass die App nur das tut, was sie soll.
 
-- ⬜ 10a Netzwerk und CSP prüfen
+- ⬜ 11a Netzwerk und CSP prüfen
   - Alle Netzwerkzugriffe auflisten und mit den Sicherheitsregeln vergleichen
   - CSP gegen die tatsächlichen Zugriffe prüfen
-- ⬜ 10b Abhängigkeiten prüfen → R13
+- ⬜ 11b Abhängigkeiten prüfen → R13
   - Prüfen, dass keine Pakete und keine fremden Dateien dazugekommen sind
 
 ## Offen

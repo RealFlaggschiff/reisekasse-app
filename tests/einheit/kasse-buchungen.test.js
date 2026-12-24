@@ -191,7 +191,7 @@ describe('Vorbelegung', () => {
   test('heute, alle Personen und zuerst „ich bin“, dann der zuletzt Zahlende', async () => {
     const { db, kasse, reise, anna, ben, carla } = await kasseMitReise();
     const jetzt = new Date(2026, 11, 20, 12, 0);
-    assert.deepEqual(kasse.vorbelegung(reise.id, jetzt), { bezahltVon: anna, fuerPersonen: [anna, ben, carla], datum: '2026-12-20', zeit: '12:00', waehrung: 'EUR' });
+    assert.deepEqual(kasse.vorbelegung(reise.id, jetzt), { bezahltVon: anna, vonKonto: false, fuerPersonen: [anna, ben, carla], datum: '2026-12-20', zeit: '12:00', waehrung: 'EUR' });
     await kasse.ichBinSetzen(reise.id, carla);
     assert.equal(kasse.vorbelegung(reise.id, jetzt).bezahltVon, carla);
     await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 100, bezahltVon: ben, fuerPersonen: [anna] });

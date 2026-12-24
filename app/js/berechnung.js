@@ -6,7 +6,8 @@
 
 /**
  * Was die Berechnung von einer Ausgabe oder Zahlung braucht.
- * Bei einer Zahlung ist `bezahltVon` der Überweisende und `fuerPersonen` enthält genau den Empfänger.
+ * Bei einer Zahlung ist `bezahltVon` der Überweisende und `fuerPersonen` enthält den Empfänger; ging sie an das gemeinsame
+ * Konto, alle seine Inhaber.
  * @typedef {object} Buchung
  * @property {string} id
  * @property {string} createdAt Anlagezeit als ISO-Text in UTC; bestimmt die Reihenfolge beim Verteilen der Restcents (R4).
@@ -14,6 +15,7 @@
  * @property {'ausgabe' | 'zahlung'} art
  * @property {number} betragBasis Betrag in der Basiswährung der Reise.
  * @property {string} bezahltVon
+ * @property {readonly string[]} [konto] Vom gemeinsamen Konto dieser Inhaber bezahlt, siehe `zahlerVon`.
  * @property {readonly string[]} fuerPersonen
  * @property {boolean} deleted
  */
@@ -24,6 +26,11 @@
  * @property {string} von
  * @property {string} an
  * @property {number} betrag
+ */
+
+/**
+ * Überweisung zum Ausgleich, bei der `null` für das gemeinsame Konto steht.
+ * @typedef {{ von: string | null, an: string | null, betrag: number }} KontoUeberweisung
  */
 
 /** Fehler in den Eingaben der Berechnung, mit verständlicher Meldung. */
@@ -43,6 +50,24 @@ function pruefeBetrag(betrag) {
   if (!Number.isSafeInteger(betrag)) {
     throw new RechenFehler(`Betrag ${betrag} ist keine ganze Zahl in Cent.`);
   }
+}
+
+/**
+ * Wer eine Buchung bezahlt hat: eine Person oder alle Inhaber des gemeinsamen Kontos, zu gleichen Teilen (R14).
+ * Ältere Fassungen der App kennen `konto` nicht und ändern nur `bezahltVon`; passt beides nicht zusammen, gilt `bezahltVon`.
+ * @param {Pick<Buchung, 'bezahltVon' | 'konto'>} buchung
+ * @returns {readonly string[]}
+ */
+export function zahlerVon({ bezahltVon, konto }) {
+  return konto?.includes(bezahltVon) ? konto : [bezahltVon];
+}
+
+/**
+ * Anteil eines Inhabers am gemeinsamen Konto in Worten.
+ * @param {number} inhaber
+ */
+export function teilVon(inhaber) {
+  return inhaber === 2 ? 'Hälfte' : `1/${inhaber}`;
 }
 
 /**
@@ -82,20 +107,38 @@ export function anteileBerechnen(betrag, fuerPersonen, reihenfolge, zuVielGetrag
  * @returns {Map<string, Map<string, number>>} Je Buchung (ID) der Anteil je Person, in der Reihenfolge der Reise.
  */
 export function anteileAllerBuchungen(reise, buchungen) {
+  return new Map([...aufteilen(reise, buchungen)].map(([id, { anteile }]) => [id, anteile]));
+}
+
+/**
+ * Teilt jede Buchung auf: wer wie viel trägt und wer wie viel bezahlt hat. Bezahlt das gemeinsame Konto, bekommt den Restcent
+ * gutgeschrieben, wer bisher am meisten zu viel getragen hat; so gleichen sich auch diese Restcents aus (R4, R14).
+ * @param {{ id: string, personenIds: readonly string[] }} reise
+ * @param {readonly Buchung[]} buchungen
+ * @returns {Map<string, { anteile: Map<string, number>, bezahlt: Map<string, number> }>}
+ */
+function aufteilen(reise, buchungen) {
   const gueltig = buchungen
     .filter((b) => !b.deleted && b.reiseId === reise.id)
     .sort((a, b) => vergleiche(a.createdAt, b.createdAt) || vergleiche(a.id, b.id));
   // Die Abweichung vom genauen Anteil ist ein Bruch. Auf einem gemeinsamen Nenner bleibt sie eine ganze Zahl (R1).
-  const nenner = [...new Set(gueltig.map((b) => b.fuerPersonen.length))].filter((n) => n > 0).reduce((k, n) => kgv(k, BigInt(n)), 1n);
+  const nenner = [...new Set(gueltig.flatMap((b) => [b.fuerPersonen.length, zahlerVon(b).length]))].filter((n) => n > 0).reduce((k, n) => kgv(k, BigInt(n)), 1n);
   /** @type {Map<string, bigint>} */
   const zuVielGetragen = new Map();
-  /** @type {Map<string, Map<string, number>>} */
+  /** @type {Map<string, { anteile: Map<string, number>, bezahlt: Map<string, number> }>} */
   const ergebnis = new Map();
   for (const b of gueltig) {
     const anteile = anteileBerechnen(b.betragBasis, b.fuerPersonen, reise.personenIds, zuVielGetragen);
     const genau = (BigInt(b.betragBasis) * nenner) / BigInt(b.fuerPersonen.length);
     for (const [p, anteil] of anteile) zuVielGetragen.set(p, (zuVielGetragen.get(p) ?? 0n) + BigInt(anteil) * nenner - genau);
-    ergebnis.set(b.id, anteile);
+    const zahler = zahlerVon(b);
+    let bezahlt = new Map([[b.bezahltVon, b.betragBasis]]);
+    if (zahler.length > 1) {
+      bezahlt = anteileBerechnen(b.betragBasis, zahler, reise.personenIds, new Map([...zuVielGetragen].map(([p, wert]) => [p, -wert])));
+      const genauBezahlt = (BigInt(b.betragBasis) * nenner) / BigInt(zahler.length);
+      for (const [p, betrag] of bezahlt) zuVielGetragen.set(p, (zuVielGetragen.get(p) ?? 0n) - (BigInt(betrag) * nenner - genauBezahlt));
+    }
+    ergebnis.set(b.id, { anteile, bezahlt });
   }
   return ergebnis;
 }
@@ -127,15 +170,13 @@ function kgv(a, b) {
  */
 export function saldenBerechnen(reise, buchungen) {
   const salden = new Map(reise.personenIds.map((p) => [p, 0]));
-  const anteile = anteileAllerBuchungen(reise, buchungen);
-  for (const b of buchungen) {
-    if (b.deleted || b.reiseId !== reise.id) continue;
-    const bisher = salden.get(b.bezahltVon);
-    if (bisher === undefined) throw new RechenFehler('Wer bezahlt hat, gehört nicht zur Reise.');
-    salden.set(b.bezahltVon, bisher + b.betragBasis);
-    for (const [person, anteil] of anteile.get(b.id) ?? []) {
-      salden.set(person, (salden.get(person) ?? 0) - anteil);
+  for (const { anteile, bezahlt } of aufteilen(reise, buchungen).values()) {
+    for (const [person, betrag] of bezahlt) {
+      const bisher = salden.get(person);
+      if (bisher === undefined) throw new RechenFehler('Wer bezahlt hat, gehört nicht zur Reise.');
+      salden.set(person, bisher + betrag);
     }
+    for (const [person, anteil] of anteile) salden.set(person, (salden.get(person) ?? 0) - anteil);
   }
   return salden;
 }
@@ -163,15 +204,17 @@ export function saldoZerlegen(reise, buchungen, personId) {
   const verbraucht = [];
   /** @type {Posten<B>[]} */
   const zahlungen = [];
-  const anteile = anteileAllerBuchungen(reise, buchungen);
+  const aufgeteilt = aufteilen(reise, buchungen);
   for (const b of buchungen) {
-    if (b.deleted || b.reiseId !== reise.id) continue;
-    const anteil = anteile.get(b.id)?.get(personId) ?? 0;
+    const teil = aufgeteilt.get(b.id);
+    if (!teil) continue;
+    const anteil = teil.anteile.get(personId) ?? 0;
+    const gezahlt = teil.bezahlt.get(personId) ?? 0;
     if (b.art === 'ausgabe') {
-      if (b.bezahltVon === personId) bezahlt.push({ buchung: b, betrag: b.betragBasis });
+      if (gezahlt > 0) bezahlt.push({ buchung: b, betrag: gezahlt });
       if (anteil > 0) verbraucht.push({ buchung: b, betrag: anteil });
     } else {
-      const betrag = (b.bezahltVon === personId ? b.betragBasis : 0) - anteil;
+      const betrag = gezahlt - anteil;
       if (betrag !== 0) zahlungen.push({ buchung: b, betrag });
     }
   }
@@ -222,6 +265,44 @@ export function ausgleichBerechnen(salden, reihenfolge) {
   const ergebnis = [];
   for (const gruppe of gruppen) ergebnis.push(...gruppeAusgleichen(gruppe, rang));
   return ergebnis.sort((x, y) => rang(x.von) - rang(y.von) || rang(x.an) - rang(y.an));
+}
+
+/**
+ * Ausgleich über das gemeinsame Konto (R14): Die Inhaber zählen nach außen als einer. `innen` ist, was danach unter ihnen offen
+ * bleibt, weil einer von ihnen selbst mehr bezahlt hat. Dafür wird nachgerechnet, wie es nach den Überweisungen aussähe;
+ * nur so stimmen auch die Restcents.
+ * @param {{ id: string, personenIds: readonly string[] }} reise
+ * @param {readonly Buchung[]} buchungen
+ * @param {readonly string[]} inhaber
+ * @returns {{ ueberweisungen: KontoUeberweisung[], innen: Ueberweisung[] }}
+ */
+export function ausgleichMitKonto(reise, buchungen, inhaber) {
+  const [erster] = inhaber;
+  if (erster === undefined) throw new RechenFehler('Das gemeinsame Konto gehört niemandem.');
+  // Der erste Inhaber steht nach außen für das Konto.
+  /** @type {Map<string, number>} */
+  const nachAussen = new Map();
+  for (const [person, saldo] of saldenBerechnen(reise, buchungen)) {
+    const wer = inhaber.includes(person) ? erster : person;
+    nachAussen.set(wer, (nachAussen.get(wer) ?? 0) + saldo);
+  }
+  const aussen = ausgleichBerechnen(nachAussen, reise.personenIds);
+  const danach = aussen.map((u, i) => ({
+    id: `~${i}`,
+    // Hinter jeder echten Buchung, damit sich deren Restcents nicht verschieben.
+    createdAt: `~${String(i).padStart(6, '0')}`,
+    reiseId: reise.id,
+    art: /** @type {const} */ ('zahlung'),
+    betragBasis: u.betrag,
+    bezahltVon: u.von,
+    ...(u.von === erster ? { konto: inhaber } : {}),
+    fuerPersonen: u.an === erster ? inhaber : [u.an],
+    deleted: false,
+  }));
+  return {
+    ueberweisungen: aussen.map((u) => ({ von: u.von === erster ? null : u.von, an: u.an === erster ? null : u.an, betrag: u.betrag })),
+    innen: ausgleichBerechnen(saldenBerechnen(reise, [...buchungen, ...danach]), reise.personenIds),
+  };
 }
 
 /**
