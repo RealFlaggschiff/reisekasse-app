@@ -98,6 +98,26 @@ test('Saldo: umschalten, vom Konto ausgleichen, Rest unter den Inhabern vom Kont
   assert.deepEqual(await einzeilig('#salden .betrag-spalte'), ['0,00 €', '0,00 €', '0,00 €']);
 });
 
+test('Umschalten im Saldo springt nicht und lässt die Wahl beim Teilen stehen', async () => {
+  const { seite } = edge;
+  await ausgabe('60', 'Eis', 'Lena');
+  await gehe('saldo', '#ausgleich-weg');
+  await chipTippen(seite, '#teilen-umfang', 'Mit allen Ausgaben');
+  await seite.werte('window.scrollTo(0, 150)');
+  const stelle = await seite.werte('scrollY');
+  assert.ok(stelle > 0);
+  const mail = async () => decodeURIComponent(await seite.werte('document.querySelector("#per-mail").href'));
+  for (const [wahl, erste] of /** @type {const} */ ([['Einzeln', 'Mia → Lena 20,00 €'], ['Gemeinsames Konto', 'Gemeinsames Konto → Lena 40,00 €']])) {
+    await seite.werte(`[...document.querySelectorAll('#ausgleich-weg .chip')].find((c) => c.textContent === '${wahl}').click()`);
+    assert.equal((await einzeilig(KARTEN))[0], erste);
+    assert.deepEqual(await gewaehlt(seite, '#ausgleich-weg'), [wahl]);
+    assert.equal(await seite.werte('scrollY'), stelle);
+    assert.deepEqual(await gewaehlt(seite, '#teilen-umfang'), ['Mit allen Ausgaben']);
+    assert.match(await mail(), new RegExp(`So wird ausgeglichen\\s+${wahl === 'Einzeln' ? 'Mia' : 'Gemeinsames Konto'} → Lena[^]*Verbraucht`));
+  }
+  assert.equal((await seite.text('#ausgleich-anzahl')).trim(), '(1 Überweisung)');
+});
+
 test('Saldo einer Person: ihr Teil und die Zahlungen vom Konto', async () => {
   const { seite } = edge;
   await seite.tippe('#salden li:nth-child(2) button');

@@ -48,8 +48,8 @@ export function auswertungBerechnen(reise, buchungen) {
   /** @type {Map<string, number>} */
   const jeTag = new Map();
 
-  // Zahlungen gehen immer an eine Person und haben keine Restcents, sie fehlen hier also nicht.
-  const anteile = anteileAllerBuchungen(reise, ausgaben);
+  // Mit allen Buchungen: Auch Zahlungen vom und an das gemeinsame Konto haben Restcents, sonst passten die Anteile nicht zum Saldo.
+  const anteile = anteileAllerBuchungen(reise, buchungen);
   for (const b of ausgaben) {
     const id = kategorie(b.kategorie).id;
     const k = jeKategorie.get(id) ?? { summe: 0, anzahl: 0 };

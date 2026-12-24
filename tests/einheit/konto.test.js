@@ -60,6 +60,7 @@ describe('Gemeinsames Konto: Rechnung (9a)', () => {
 
   test('hat eine ältere Fassung der App den Zahler geändert, gilt der neue Zahler', () => {
     assert.deepEqual(salden([buchung(1, { betragBasis: 900, bezahltVon: 'lena', konto: PAAR })]), { mia: -300, jonas: -300, lena: 600 });
+    assert.deepEqual(salden([buchung(1, { betragBasis: 900, bezahltVon: 'jonas', konto: PAAR })]), { mia: -300, jonas: 600, lena: -300 }, 'auch wenn er Inhaber ist');
   });
 
   test('der nachgerechnete Saldo stimmt und zeigt den eigenen Teil', () => {
@@ -229,6 +230,35 @@ describe('Gemeinsames Konto in der Kasse (9a)', () => {
     assert.deepEqual([...kasse.abrechnung(reise.id).salden.values()], [0, 0, 0]);
   });
 
+  test('andere Inhaber, seit die Seite gezeichnet wurde: Meldung statt Buchung für die Falschen', async () => {
+    const { kasse, reise, mia, jonas, lena, buchen } = await neueReise();
+    const jetzt = new Date(2026, 11, 24, 18, 0);
+    const gezeigt = [mia, jonas];
+    await kasse.kontoSetzen(reise.id, { inhaber: gezeigt, ein: true });
+    const b = await buchen({ vonKonto: true, kontoInhaber: gezeigt });
+    for (const konto of [{ inhaber: [mia, lena], ein: true }, { inhaber: gezeigt, ein: false }]) {
+      await kasse.kontoSetzen(reise.id, konto);
+      const wechsel = /gemeinsame Konto wurde inzwischen geändert/;
+      await assert.rejects(buchen({ vonKonto: true, kontoInhaber: gezeigt }), wechsel);
+      await assert.rejects(kasse.ausgleichErfassen(reise.id, { von: lena, an: null, betrag: 3000 }, jetzt, gezeigt), wechsel);
+      await assert.rejects(kasse.ausgleichErfassen(reise.id, { von: null, an: lena, betrag: 3000 }, jetzt, gezeigt), wechsel);
+    }
+    assert.equal(kasse.buchungenDerReise(reise.id).length, 1);
+    await buchen({ kontoInhaber: gezeigt, bezahltVon: lena });
+    await buchen({ vonKonto: true, kontoInhaber: gezeigt, betrag: 100 }, b.id);
+  });
+
+  test('Auswertung und Saldo nennen denselben Verbrauch, auch nach Zahlungen mit Restcent', async () => {
+    const { umgebung, kasse, reise, mia, jonas, lena, buchen } = await neueReise();
+    await kasse.kontoSetzen(reise.id, { inhaber: [mia, jonas], ein: true });
+    await buchen({ art: 'zahlung', betrag: 101, bezahltVon: lena, fuerPersonen: [mia, jonas] });
+    umgebung.weiter(1000);
+    await buchen({ betrag: 101, bezahltVon: lena, fuerPersonen: [mia, jonas] });
+    const { personen, summe } = kasse.auswertung(reise.id);
+    assert.equal(summe, 101, 'Zahlungen zählen nicht als Ausgabe');
+    for (const p of personen) assert.equal(p.summe, kasse.saldoNachvollziehen(reise.id, p.personId).summeVerbraucht);
+  });
+
   test('Zahlung an mehrere geht nur an das Konto, und nicht vom Konto an das Konto', async () => {
     const { kasse, reise, mia, jonas, lena, buchen } = await neueReise();
     await kasse.kontoSetzen(reise.id, { inhaber: [mia, jonas], ein: true });
@@ -267,7 +297,7 @@ describe('Gemeinsames Konto in der Kasse (9a)', () => {
     const r = kasse.reise(reise.id);
     assert.ok(istReise(r) && istReise(reise) && istBuchung(b));
     for (const konto of ['x', [1, 2], null]) assert.equal(istBuchung({ ...b, konto }), false);
-    for (const konto of ['x', { inhaber: 'x', ein: true }, { inhaber: [mia], ein: 1 }, null]) assert.equal(istReise({ ...r, konto }), false);
+    for (const konto of ['x', { inhaber: 'x', ein: true }, { inhaber: [mia], ein: 1 }, { inhaber: [mia, jonas], ein: true, geaendert: 'gestern' }, null]) assert.equal(istReise({ ...r, konto }), false);
   });
 
   test('Abgleich: Das Konto bleibt, auch wenn ein anderes Gerät die Reise danach ändert; Ausschalten gilt', async () => {
@@ -287,5 +317,34 @@ describe('Gemeinsames Konto in der Kasse (9a)', () => {
     await anderes.kontoSetzen(reise.id, { inhaber: [mia, jonas], ein: false });
     await kasse.standUebernehmen(stand(anderes));
     assert.equal(kasse.konto(reise.id)?.ein, false);
+  });
+
+  test('Abgleich: Die zuletzt geänderte Einstellung gilt, auch wenn die Reise danach woanders geändert wurde', async () => {
+    const { umgebung, kasse, reise, mia, jonas, lena } = await neueReise();
+    const zweite = testUmgebung('2026-12-20T10:00:05.000Z', 'zweites');
+    const anderes = await kasseLaden(speicherImArbeitsspeicher(), zweite);
+    const beide = async () => {
+      await kasse.standUebernehmen(anderes.standErstellen().text);
+      await anderes.standUebernehmen(kasse.standErstellen().text);
+      await kasse.standUebernehmen(anderes.standErstellen().text);
+      assert.equal(kasse.standErstellen().inhalt, anderes.standErstellen().inhalt, 'beide sind auf demselben Stand');
+    };
+    await kasse.kontoSetzen(reise.id, { inhaber: [mia, jonas], ein: true });
+    await beide();
+    umgebung.weiter(60000);
+    await kasse.kontoSetzen(reise.id, { inhaber: [mia, lena], ein: true });
+    zweite.weiter(120000);
+    await anderes.reiseAendern(reise.id, { name: 'Bergsee' });
+    await beide();
+    assert.equal(kasse.reise(reise.id).name, 'Bergsee');
+    assert.deepEqual(kasse.konto(reise.id), { inhaber: [mia, lena], ein: true });
+
+    umgebung.weiter(120000);
+    await kasse.kontoSetzen(reise.id, { inhaber: [mia, lena], ein: false });
+    zweite.weiter(120000);
+    await anderes.personHinzufuegen(reise.id, 'Nora');
+    await beide();
+    assert.deepEqual(kasse.konto(reise.id), { inhaber: [mia, lena], ein: false });
+    assert.equal(kasse.reise(reise.id).personenIds.length, 4);
   });
 });

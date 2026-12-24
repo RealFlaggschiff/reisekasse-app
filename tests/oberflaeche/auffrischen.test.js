@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { starteEdge } from './edge.js';
-import { EINRICHTUNG, zweitesHandy } from './hilfen.js';
+import { chipTippen, EINRICHTUNG, zweitesHandy } from './hilfen.js';
 import { verschluesseln } from '../../app/js/verschluesselung.js';
 import { falschesGithub } from '../einheit/falsches-github.js';
 import { starteServer } from '../../werkzeuge/server.js';
@@ -141,4 +141,36 @@ test('Text unter dem Symbol verschwindet auch, wenn der Abgleich neue Daten gebr
   await seite.warte(`document.body.innerText.includes('Theater') && document.querySelector('#abgleich-text').innerText.includes('Abgeglichen')`);
   await seite.warte(`document.querySelector('#abgleich-text').hidden`, 9000);
   assert.deepEqual(seite.konsolenfehler, []);
+});
+
+test('andere Inhaber des gemeinsamen Kontos, während man eingibt oder nachfragt: Meldung statt Buchung für die Falschen', async () => {
+  const { seite } = edge;
+  const see = await b.kasse.reiseAnlegen({ name: 'See', basiswaehrung: 'EUR', personen: [{ name: 'Mia' }, { name: 'Jonas' }, { name: 'Lena' }] });
+  const [mia = '', jonas = '', lena = ''] = see.personenIds;
+  const konto = (/** @type {string[]} */ inhaber) => b.kasse.kontoSetzen(see.id, { inhaber, ein: true });
+  await gehe('reisen');
+  await vomAnderenHandy(async () => {
+    await konto([mia, jonas]);
+    await b.kasse.buchungSpeichern({ reiseId: see.id, art: 'ausgabe', datum: '2026-12-19', beschreibung: 'Markt', betrag: 9000, bezahltVon: '', vonKonto: true, fuerPersonen: see.personenIds });
+  });
+  await seite.werte(`[...document.querySelectorAll('#reisen-liste button')].find((k) => k.innerText.includes('See')).click()`);
+  await seite.warteAufText('#reise-titel', 'See');
+
+  await seite.tippe('#neue-ausgabe');
+  await seite.fuelle('#betrag', '10');
+  await chipTippen(seite, '#bezahlt-von', 'Gemeinsames Konto');
+  await vomAnderenHandy(() => konto([mia, lena]));
+  await seite.tippe('#speichern');
+  await seite.warte(`document.querySelector('#fehler')?.textContent.includes('Konto wurde inzwischen geändert')`);
+
+  await vomAnderenHandy(() => konto([mia, jonas]));
+  await gehe('saldo');
+  await chipTippen(seite, '#ausgleich-weg', 'Gemeinsames Konto');
+  await seite.tippe('.ueberweisung .bezahlt');
+  await vomAnderenHandy(() => konto([mia, lena]));
+  await seite.tippe('.ueberweisung .bezahlt');
+  await seite.warte(`[...document.querySelectorAll('.fehler')].some((f) => f.textContent.includes('Konto wurde inzwischen geändert'))`);
+  await gehe('ausgaben');
+  await seite.warteAufElement('#neue-ausgabe');
+  assert.equal(await seite.werte(`document.querySelectorAll('#ausgaben .buchung').length`), 1);
 });

@@ -54,12 +54,13 @@ function pruefeBetrag(betrag) {
 
 /**
  * Wer eine Buchung bezahlt hat: eine Person oder alle Inhaber des gemeinsamen Kontos, zu gleichen Teilen (R14).
- * Ältere Fassungen der App kennen `konto` nicht und ändern nur `bezahltVon`; passt beides nicht zusammen, gilt `bezahltVon`.
+ * Zahlt das Konto, ist `bezahltVon` immer der erste Inhaber. Steht dort jemand anderes, hat eine ältere Fassung der App, die
+ * `konto` nicht kennt, den Zahler geändert; dann gilt `bezahltVon`.
  * @param {Pick<Buchung, 'bezahltVon' | 'konto'>} buchung
  * @returns {readonly string[]}
  */
 export function zahlerVon({ bezahltVon, konto }) {
-  return konto?.includes(bezahltVon) ? konto : [bezahltVon];
+  return konto?.[0] === bezahltVon ? konto : [bezahltVon];
 }
 
 /**

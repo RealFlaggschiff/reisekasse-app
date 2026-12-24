@@ -24,7 +24,9 @@
 
 /**
  * Gemeinsames Konto einiger Mitreisender (R14). `ein` sagt, ob es in dieser Reise zur Wahl steht.
- * @typedef {{ inhaber: string[], ein: boolean }} Konto
+ * `geaendert` ist der Zeitpunkt der letzten Änderung am Konto als ISO-Text in UTC: Haben zwei Geräte dieselbe Reise geändert, gilt
+ * beim Abgleich das zuletzt geänderte Konto, auch wenn die Reise selbst woanders später geändert wurde.
+ * @typedef {{ inhaber: string[], ein: boolean, geaendert?: string }} Konto
  */
 
 /**
@@ -62,7 +64,7 @@
  *   kategorie?: string,
  *   kategorieVonHand?: boolean,
  * }} Buchung
- * `konto` nennt die Inhaber des gemeinsamen Kontos, wenn es bezahlt hat (R14); `bezahltVon` ist dann einer von ihnen. Die Inhaber
+ * `konto` nennt die Inhaber des gemeinsamen Kontos, wenn es bezahlt hat (R14); `bezahltVon` ist dann der erste von ihnen. Die Inhaber
  * stehen in der Buchung, damit eine spätere Änderung am Konto keine alten Salden verschiebt.
  * Nur Ausgaben haben `kategorie` (Kennung aus `kategorien.js`) und `kategorieVonHand` (selbst gewählt statt automatisch);
  * ältere Ausgaben haben beides nicht und zählen als „Sonstiges“.
@@ -188,7 +190,12 @@ function istReiseWaehrung(wert) {
 
 /** @param {unknown} wert */
 function istKonto(wert) {
-  return istObjekt(wert) && istTextliste(wert.inhaber) && typeof wert.ein === 'boolean';
+  return (
+    istObjekt(wert) &&
+    istTextliste(wert.inhaber) &&
+    typeof wert.ein === 'boolean' &&
+    (wert.geaendert === undefined || (istText(wert.geaendert) && ISO_ZEIT.test(String(wert.geaendert))))
+  );
 }
 
 /** @param {unknown} o @returns {o is Reise} */

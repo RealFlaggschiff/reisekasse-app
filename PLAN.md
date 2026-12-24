@@ -10,7 +10,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
 - Nächster Schritt: Stufe 10, wenn der Nutzer sie startet
-- Letzter grüner Stand: 24.12.2026, 687 Tests ohne Oberfläche und alle 94 Oberflächentests grün
+- Letzter grüner Stand: 24.12.2026, 690 Tests ohne Oberfläche und alle 96 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -561,6 +561,10 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Was zwischen den Inhabern offen bleibt, steht als eigene Überweisung darunter
   - *Festgelegt (24.12.2026):* Voreingestellt ist „Einzeln“. Die Wahl gilt je Reise bis zum nächsten Start der App.
   - *Festgelegt (24.12.2026):* Bei genau zwei Inhabern lässt sich auch dieser Rest vom Konto bezahlen, mit dem doppelten Betrag (R14).
+  - *Festgelegt (24.12.2026):* Haben zwei Geräte dieselbe Reise geändert, gilt beim Abgleich das zuletzt geänderte Konto, auch wenn die
+    Reise danach woanders geändert wurde. Grund: Sonst machte ein Umbenennen den Wechsel der Inhaber rückgängig (aus dem Code-Review).
+  - *Festgelegt (24.12.2026):* Ändert der Abgleich das Konto, während jemand eingibt oder eine Rückfrage offen ist, kommt beim Speichern
+    eine Meldung. Grund: Sonst würde für andere gebucht als angezeigt (aus dem Code-Review).
   - Bekannte Grenze: Ein Handy mit einer App-Fassung vor dem 24.12.2026 rechnet den ganzen Betrag dem ersten Inhaber an, bis es
     aktualisiert ist
 

@@ -78,9 +78,10 @@ const BETRAG_GESUCHT = /^\d+([.,]\d+)*[.,]\d*$/;
  * Mit `kategorie` hat der Nutzer sie selbst gewählt; ohne wählt die Kasse sie aus der Beschreibung,
  * außer die bearbeitete Ausgabe hat schon eine selbst gewählte. Zahlungen haben keine Kategorie.
  * @typedef {Pick<Buchung, 'reiseId' | 'art' | 'datum' | 'beschreibung' | 'betrag' | 'bezahltVon' | 'fuerPersonen'>
- *   & { zeit?: string, waehrung?: string, kurs?: string, kategorie?: string, basiswaehrung?: string, vonKonto?: boolean }} Entwurf
+ *   & { zeit?: string, waehrung?: string, kurs?: string, kategorie?: string, basiswaehrung?: string, vonKonto?: boolean, kontoInhaber?: readonly string[] }} Entwurf
  * Mit `vonKonto` hat das gemeinsame Konto bezahlt, `bezahltVon` zählt dann nicht. Eine Zahlung an das Konto nennt in
- * `fuerPersonen` alle Inhaber.
+ * `fuerPersonen` alle Inhaber. `kontoInhaber` sind die Inhaber, die beim Eingeben zu sehen waren: Hat der Abgleich sie inzwischen
+ * geändert, wird abgelehnt statt für andere gebucht.
  * `basiswaehrung` ist die, zu der `kurs` ermittelt wurde; hat die Reise beim Speichern eine andere, wird abgelehnt.
  */
 
@@ -200,7 +201,7 @@ const ohneEntfernt = (reise, was) => (reise.entfernt?.includes(was) ? { ...reise
 
 /**
  * Reise mit den Personen und Währungen, die nur eine ältere Fassung hat, außer sie wurden mit Absicht entfernt.
- * Kurse in einer anderen Basiswährung passen nicht dazu. Das gemeinsame Konto kommt mit, wenn die neuere noch keins kennt.
+ * Kurse in einer anderen Basiswährung passen nicht dazu. Vom gemeinsamen Konto gilt das zuletzt geänderte.
  * @param {Reise} neuere
  * @param {Reise} aeltere
  * @returns {Pick<Reise, 'personenIds' | 'waehrungen' | 'konto'> | null} null, wenn nichts fehlt
@@ -213,7 +214,8 @@ function ergaenzungAus(neuere, aeltere) {
     neuere.basiswaehrung === aeltere.basiswaehrung
       ? (aeltere.waehrungen ?? []).filter((w) => !vorhanden.some((v) => v.code === w.code) && !entfernt.includes(w.code))
       : [];
-  const konto = neuere.konto ? undefined : aeltere.konto;
+  const kontoZeit = (/** @type {Reise} */ r) => (r.konto ? (r.konto.geaendert ?? '0') : '');
+  const konto = kontoZeit(aeltere) > kontoZeit(neuere) ? aeltere.konto : undefined;
   if (personenIds.length === 0 && waehrungen.length === 0 && !konto) return null;
   return {
     personenIds: [...neuere.personenIds, ...personenIds],
@@ -441,7 +443,7 @@ export class Kasse {
    * Das gemeinsame Konto der Reise (R14). Wurde in ihr noch keins festgelegt, ist es aus, und die Inhaber kommen aus der neuesten
    * anderen Reise, deren Inhaber alle auch hier dabei sind.
    * @param {string} reiseId
-   * @returns {import('./eintraege.js').Konto | null} `null`, wenn keins bekannt ist, das zu den Personen passt.
+   * @returns {{ inhaber: string[], ein: boolean } | null} `null`, wenn keins bekannt ist, das zu den Personen passt.
    */
   konto(reiseId) {
     const reise = this.reise(reiseId);
@@ -455,7 +457,7 @@ export class Kasse {
   /**
    * Legt fest, wem das gemeinsame Konto gehört und ob es in dieser Reise zur Wahl steht. Vorhandene Buchungen behalten ihre Inhaber.
    * @param {string} reiseId
-   * @param {import('./eintraege.js').Konto} konto
+   * @param {{ inhaber: readonly string[], ein: boolean }} konto
    */
   async kontoSetzen(reiseId, konto) {
     const reise = this.offeneReise(reiseId);
@@ -463,7 +465,8 @@ export class Kasse {
     if (inhaber.length < 2 || inhaber.length !== konto.inhaber.length) {
       throw new KassenFehler('Das gemeinsame Konto braucht mindestens zwei Personen der Reise.');
     }
-    await this.reiseSpeichern(geaendert(reise, { konto: { inhaber, ein: konto.ein } }, this.umgebung, this.geraetId));
+    const neu = geaendert(reise, {}, this.umgebung, this.geraetId);
+    await this.reiseSpeichern({ ...neu, konto: { inhaber, ein: konto.ein, geaendert: neu.updatedAt } });
   }
 
   /**
@@ -699,13 +702,17 @@ export class Kasse {
   mitKonto(entwurf, vorher) {
     const eingestellt = this.konto(entwurf.reiseId);
     const jetzt = eingestellt?.ein ? eingestellt.inhaber : [];
+    const gewechselt = entwurf.kontoInhaber !== undefined && !gleichePersonen(entwurf.kontoInhaber, jetzt);
+    const wechsel = () => new KassenFehler('Das gemeinsame Konto wurde inzwischen geändert. Bitte die Seite verlassen und noch einmal eingeben.');
     if (entwurf.art === 'zahlung' && entwurf.fuerPersonen.length > 1) {
       const anKonto = [jetzt, vorher?.fuerPersonen ?? []].some((inhaber) => gleichePersonen(entwurf.fuerPersonen, inhaber));
+      if (!anKonto && gewechselt) throw wechsel();
       if (!anKonto) throw new KassenFehler('Eine Zahlung geht an genau eine Person.');
       if (entwurf.vonKonto) throw new KassenFehler('Eine Zahlung an sich selbst ergibt keinen Sinn.');
     }
     if (!entwurf.vonKonto) return vorher?.konto ? { ...entwurf, konto: undefined } : entwurf;
     const bisher = vorher ? zahlerVon(vorher) : [];
+    if (bisher.length <= 1 && gewechselt) throw wechsel();
     const [erster, ...weitere] = bisher.length > 1 ? bisher : jetzt;
     if (erster === undefined) throw new KassenFehler('In dieser Reise ist kein gemeinsames Konto eingeschaltet.');
     return { ...entwurf, bezahltVon: erster, konto: [erster, ...weitere] };
@@ -1006,8 +1013,9 @@ export class Kasse {
    * @param {string} reiseId
    * @param {import('./berechnung.js').KontoUeberweisung} ueberweisung
    * @param {Date} jetzt
+   * @param {readonly string[]} [inhaber] Inhaber des Kontos, für die der Vorschlag berechnet wurde.
    */
-  ausgleichErfassen(reiseId, ueberweisung, jetzt) {
+  ausgleichErfassen(reiseId, ueberweisung, jetzt, inhaber = this.konto(reiseId)?.inhaber ?? []) {
     return this.buchungSpeichern({
       reiseId,
       art: 'zahlung',
@@ -1017,7 +1025,8 @@ export class Kasse {
       betrag: ueberweisung.betrag,
       bezahltVon: ueberweisung.von ?? '',
       vonKonto: ueberweisung.von === null,
-      fuerPersonen: ueberweisung.an === null ? (this.konto(reiseId)?.inhaber ?? []) : [ueberweisung.an],
+      kontoInhaber: inhaber,
+      fuerPersonen: ueberweisung.an === null ? [...inhaber] : [ueberweisung.an],
     });
   }
 
@@ -1077,7 +1086,7 @@ export class Kasse {
   /**
    * Übernimmt den Stand eines anderen Geräts beim Abgleich, nach denselben Regeln wie eine Sicherung. Anders als dort hält
    * eine Reise, die sich nicht übernehmen lässt, die anderen nicht auf, und haben zwei Geräte dieselbe Reise geändert,
-   * gehen Personen und Währungen der älteren Fassung nicht verloren.
+   * gehen Personen, Währungen und das gemeinsame Konto der älteren Fassung nicht verloren.
    * @param {string} text
    * @returns {Promise<SicherungsZaehlung & { hinweise: string[] }>} `hinweise` nennt Reisen, die außen vor blieben.
    */

@@ -12,6 +12,12 @@ import { mailAdresse, teilen } from './teilen.js';
 /** Reisen, in denen der Ausgleich über das gemeinsame Konto gewählt ist. Nur bis zum nächsten Start der App. @type {Set<string>} */
 const ueberKonto = new Set();
 
+/** Zeigt unter mehreren Auswahlknöpfen den angetippten als gewählt. @param {MouseEvent} e */
+function wahlZeigen(e) {
+  const gewaehlt = /** @type {HTMLButtonElement} */ (e.currentTarget);
+  for (const knopf of gewaehlt.parentElement?.children ?? []) knopf.setAttribute('aria-pressed', String(knopf === gewaehlt));
+}
+
 /**
  * @param {import('./app.js').Kontext} kontext
  * @returns {HTMLElement | { inhalt: HTMLElement, fuss: HTMLElement }}
@@ -24,10 +30,7 @@ export function saldoAnsicht(kontext) {
   const { salden, ueberweisungen } = kasse.abrechnung(reise.id);
   const ich = kasse.ichBin(reise.id);
   const kontoAusgleich = kasse.kontoAusgleich(reise.id);
-  const mitKonto = kontoAusgleich !== null && ueberKonto.has(reise.id);
-  const nachAussen = mitKonto ? kontoAusgleich.ueberweisungen : ueberweisungen;
-  const innen = mitKonto ? kontoAusgleich.innen : [];
-  const anzahl = nachAussen.length + innen.length;
+  const mitKonto = () => kontoAusgleich !== null && ueberKonto.has(reise.id);
   const name = (/** @type {string | null} */ id) => (id === null ? KONTO_NAME : (kasse.personen.get(id)?.name ?? '?'));
   const fehler = h('p', { class: 'fehler', role: 'alert' });
 
@@ -70,7 +73,7 @@ export function saldoAnsicht(kontext) {
             return;
           }
           void ausfuehren(fehler, async () => {
-            await kasse.ausgleichErfassen(reise.id, u, kontext.jetzt());
+            await kasse.ausgleichErfassen(reise.id, u, kontext.jetzt(), kontoAusgleich?.inhaber);
             const von = u.von === null ? 'vom gemeinsamen Konto' : `von ${name(u.von)}`;
             const an = u.an === null ? 'an das gemeinsame Konto' : `an ${name(u.an)}`;
             kontext.melde(`Zahlung ${von} ${an} erfasst.`);
@@ -128,11 +131,13 @@ export function saldoAnsicht(kontext) {
               {
                 type: 'button',
                 class: 'chip',
-                'aria-pressed': String(wert === mitKonto),
-                onclick: () => {
+                'aria-pressed': String(wert === mitKonto()),
+                onclick: (/** @type {MouseEvent} */ e) => {
                   if (wert) ueberKonto.add(reise.id);
                   else ueberKonto.delete(reise.id);
-                  kontext.neuZeichnen();
+                  wahlZeigen(e);
+                  ausgleichZeichnen();
+                  mailZeichnen();
                 },
               },
               wert ? KONTO_NAME : 'Einzeln',
@@ -141,15 +146,28 @@ export function saldoAnsicht(kontext) {
         );
 
   const fuerInhaber = `Für ${aufzaehlung((kontoAusgleich?.inhaber ?? []).map(name))} zusammen`;
-  const vorschlaege =
-    anzahl === 0
-      ? h('p', { class: 'karte', id: 'quitt' }, 'Alle sind quitt.')
-      : h(
-          'div',
-          { id: 'ueberweisungen' },
-          nachAussen.map((u) => ueberweisungsKarte(u, u.von === null || u.an === null ? fuerInhaber : '')),
-          innen.map(innenKarte),
-        );
+  const anzahlText = h('span', { class: 'leise', id: 'ausgleich-anzahl' });
+  const vorschlaege = h('div', {});
+
+  /** Zeichnet nur die Vorschläge, damit beim Umschalten Scrollstelle und die Wahl beim Teilen bleiben. */
+  function ausgleichZeichnen() {
+    const nachAussen = kontoAusgleich && mitKonto() ? kontoAusgleich.ueberweisungen : ueberweisungen;
+    const innen = kontoAusgleich && mitKonto() ? kontoAusgleich.innen : [];
+    const anzahl = nachAussen.length + innen.length;
+    fehler.textContent = '';
+    anzahlText.textContent = anzahl === 0 ? '' : ` (${anzahl} ${anzahl === 1 ? 'Überweisung' : 'Überweisungen'})`;
+    vorschlaege.replaceChildren(
+      anzahl === 0
+        ? h('p', { class: 'karte', id: 'quitt' }, 'Alle sind quitt.')
+        : h(
+            'div',
+            { id: 'ueberweisungen' },
+            nachAussen.map((u) => ueberweisungsKarte(u, u.von === null || u.an === null ? fuerInhaber : '')),
+            innen.map(innenKarte),
+          ),
+    );
+  }
+  ausgleichZeichnen();
 
   const status = h('p', { class: 'leise', role: 'status', id: 'teilen-status' });
   /** @type {import('../abrechnung.js').Umfang} */
@@ -160,7 +178,12 @@ export function saldoAnsicht(kontext) {
     ['ausfuehrlich', 'Mit allen Ausgaben'],
   ];
   const titel = `Reisekasse: ${reise.name}`;
-  const perMail = h('a', { class: 'knopf', id: 'per-mail', href: mailAdresse(titel, abrechnungsText(kasse, reise.id, umfang, mitKonto)) }, 'Per Mail');
+  const text = () => abrechnungsText(kasse, reise.id, umfang, mitKonto());
+  const perMail = h('a', { class: 'knopf', id: 'per-mail' }, 'Per Mail');
+  function mailZeichnen() {
+    perMail.href = mailAdresse(titel, text());
+  }
+  mailZeichnen();
   const umfangWahl = h(
     'div',
     { class: 'chips', id: 'teilen-umfang', role: 'group', 'aria-label': 'Was teilen?' },
@@ -173,9 +196,8 @@ export function saldoAnsicht(kontext) {
           'aria-pressed': String(wert === umfang),
           onclick: (/** @type {MouseEvent} */ e) => {
             umfang = wert;
-            perMail.href = mailAdresse(titel, abrechnungsText(kasse, reise.id, umfang, mitKonto));
-            const gewaehlt = /** @type {HTMLButtonElement} */ (e.currentTarget);
-            for (const knopf of umfangWahl.children) knopf.setAttribute('aria-pressed', String(knopf === gewaehlt));
+            mailZeichnen();
+            wahlZeigen(e);
           },
         },
         text,
@@ -191,7 +213,7 @@ export function saldoAnsicht(kontext) {
       onclick: () =>
         ausfuehren(fehler, async () => {
           status.textContent = '';
-          const ergebnis = await teilen(titel, abrechnungsText(kasse, reise.id, umfang, mitKonto));
+          const ergebnis = await teilen(titel, text());
           if (ergebnis === 'kopiert') status.textContent = 'Abrechnung kopiert. Jetzt in WhatsApp oder Mail einfügen.';
         }),
     },
@@ -206,12 +228,7 @@ export function saldoAnsicht(kontext) {
     reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
     h('p', { class: 'leise' }, 'Plus: bekommt Geld zurück. Minus: muss noch zahlen. Antippen zeigt, wie der Saldo zustande kommt.'),
     saldenListe,
-    h(
-      'h2',
-      {},
-      'So wird ausgeglichen',
-      anzahl > 0 ? h('span', { class: 'leise' }, ` (${anzahl} ${anzahl === 1 ? 'Überweisung' : 'Überweisungen'})`) : null,
-    ),
+    h('h2', {}, 'So wird ausgeglichen', anzahlText),
     wegWahl,
     vorschlaege,
     fehler,
