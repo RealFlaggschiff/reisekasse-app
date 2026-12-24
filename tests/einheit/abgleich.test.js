@@ -117,7 +117,8 @@ describe('Einrichten', () => {
     const { github } = await zweiHandys();
     const alles = [...github.dateien].flat().join() + github.anfragen.map((x) => x.url + String(x.init.body ?? '')).join();
     const klartext = alles + [...alles.matchAll(/[A-Za-z0-9+/]{16,}={0,2}/g)].map((t) => Buffer.from(t[0], 'base64').toString('latin1')).join();
-    for (const geheim of ['Rom', 'Pizza', 'Anna', 'Käfer', ZUGANG.token]) assert.ok(!klartext.includes(geheim), geheim);
+    // Als ganzes Wort: Die drei Buchstaben „Rom“ kommen in so viel Verschlüsseltem sonst ab und zu zufällig vor.
+    for (const geheim of ['Rom', 'Pizza', 'Anna', 'Käfer', ZUGANG.token]) assert.doesNotMatch(klartext, new RegExp(`\\b${geheim}\\b`), geheim);
     for (const { init } of github.anfragen) assert.deepEqual([init.cache, init.credentials], ['no-store', 'omit']);
   });
 

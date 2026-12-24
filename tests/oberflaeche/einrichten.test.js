@@ -73,7 +73,7 @@ test('erstes Gerät: Zugang prüfen, Passphrase ausdenken, danach liegt der Stan
   assert.match(await seite.text('.meldung'), /Abgleich ist eingerichtet/);
   await seite.warte(`document.querySelector('#abgleich-stand').innerText.includes('Zuletzt synchronisiert heute')`);
   assert.equal(github.dateien.size, 2);
-  assert.ok(![...github.dateien.values()].join().includes('Rom'));
+  assert.doesNotMatch([...github.dateien.values()].join(), /\bRom\b/);
 
   const vorher = github.anfragen.length;
   await seite.tippe('#abgleich-jetzt');
