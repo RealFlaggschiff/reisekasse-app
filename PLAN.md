@@ -9,7 +9,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Aktuell: Von Stufe 10 ist 10a (Backup und Export) fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10b, sobald Rückmeldungen aus dem Nachtest da sind; sonst Stufe 11, wenn der Nutzer sie startet
+- Nächster Schritt: 10b, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
 - Letzter grüner Stand: 24.12.2026, 707 Tests ohne Oberfläche und alle 101 Oberflächentests
 
 ## Technik
@@ -594,14 +594,18 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - ⬜ 10b Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
-### Stufe 11 – Sicherheitsprüfung ⬜
+### Stufe 11 – Sicherheitsprüfung 🔄
 **Ziel:** Nachweisen, dass die App nur das tut, was sie soll.
 
 - ⬜ 11a Netzwerk und CSP prüfen
   - Alle Netzwerkzugriffe auflisten und mit den Sicherheitsregeln vergleichen
   - CSP gegen die tatsächlichen Zugriffe prüfen
-- ⬜ 11b Abhängigkeiten prüfen → R13
+- ✅ 11b Abhängigkeiten prüfen → R13 (24.12.2026, auf Wunsch des Nutzers vor 11a)
   - Prüfen, dass keine Pakete und keine fremden Dateien dazugekommen sind
+  - Ergebnis: Keine Pakete, auch nie im Git-Verlauf; alle Importe der App zeigen auf eigene Dateien, und jede davon wird gebraucht
+  - Ergebnis: Keine fremden Skripte, Schriften, Stile oder Bilder; die Symbole lassen sich aus `symbol.svg` bytegleich neu erzeugen
+  - Fremder Code läuft nur außerhalb der App: das TypeScript aus VS Code bei der Typprüfung und die offiziellen Aktionen von GitHub
+    beim Veröffentlichen
 
 ## Offen
 ### Fragen
