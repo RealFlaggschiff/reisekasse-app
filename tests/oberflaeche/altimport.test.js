@@ -149,3 +149,30 @@ test('abbrechen, und nach dem Neuladen fragt die Seite wieder nach der Datei', a
   await seite.warteAufText('h1', 'Einstellungen');
   assert.deepEqual(seite.konsolenfehler, []);
 });
+
+test('Handy, dessen Browser den Quetzal nicht kennt: erkannt, auffindbar und importiert', async () => {
+  const { seite } = edge;
+  // So antwortet Chrome für Android: kürzere Liste, und statt des Namens nur das Kürzel.
+  await seite.sende('Page.addScriptToEvaluateOnNewDocument', {
+    source: `{
+      const werte = Intl.supportedValuesOf.bind(Intl);
+      Intl.supportedValuesOf = (art) => (art === 'currency' ? ['EUR', 'USD', 'CHF', 'GBP', 'THB'] : werte(art));
+      const Namen = Intl.DisplayNames;
+      Intl.DisplayNames = class extends Namen {
+        of(code) { return /^[A-Z]{3}$/.test(code) ? code : super.of(code); }
+      };
+    }`,
+  });
+  await seite.neuLaden();
+  await zuEinstellungen();
+  await dateiWaehlen(XML.replaceAll('"Krone"', '"Quetzal"').replaceAll('2024', '2023'), 'Trip_Antigua.xml');
+  await seite.warteAufText('h1', 'Reise importieren');
+  assert.equal(await seite.text('#import-waehrung-1'), 'GTQ – Guatemaltekischer Quetzal');
+  await seite.tippe('#import-waehrung-1');
+  await seite.fuelle('#import-waehrung-1-suche input', 'Guatemala');
+  assert.deepEqual(await seite.texte('#import-waehrung-1-suche .zeilenknopf'), ['GTQ Guatemaltekischer Quetzal']);
+  await seite.tippe('#import-waehrung-1-suche button[data-code="GTQ"]');
+  await seite.tippe('#import-uebernehmen');
+  await seite.warteAufElement('#import-fertig');
+  assert.deepEqual(seite.konsolenfehler, []);
+});

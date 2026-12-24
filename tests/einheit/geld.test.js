@@ -116,8 +116,8 @@ describe('Währungen zur Auswahl (4j)', () => {
     for (const begriff of ['xyzabc', '', '   ', '!?']) assert.deepEqual(waehrungenSuchen(begriff), [], begriff);
   });
 
-  test('jüngst abgeschaffte Währungen nur auf Wunsch, für alte Reisen', () => {
-    for (const [begriff, code] of [['Kuna', 'HRK'], ['Kroatien', 'HRK'], ['BGN', 'BGN']]) {
+  test('abgeschaffte Währungen nur auf Wunsch, für alte Reisen', () => {
+    for (const [begriff, code] of [['Kuna', 'HRK'], ['BGN', 'BGN'], ['Drachme', 'GRD']]) {
       assert.deepEqual(waehrungenSuchen(String(begriff)), [], begriff);
       assert.deepEqual(waehrungenSuchen(String(begriff), true).map((w) => w.code), [code], begriff);
     }

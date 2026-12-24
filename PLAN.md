@@ -10,7 +10,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
 - Nächster Schritt: Stufe 9
-- Letzter grüner Stand: 23.12.2026, 625 Tests ohne Oberfläche und alle 86 Oberflächentests grün
+- Letzter grüner Stand: 24.12.2026, 664 Tests ohne Oberfläche und alle 87 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -286,9 +286,11 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (23.12.2026):* „‹ Reisen“ in einer Zeile mit dem Namen der Reise (Variante B); auf „Saldo von …“ steht dort „‹ Saldo“
   - *Entschieden (23.12.2026):* Die Währungssuche klappt unter dem Betrag auf (Variante B), genauso in „Neue Reise“ und den Einstellungen
   - *Entschieden (23.12.2026):* „Je Tag“ zeigt immer alle Tage, die Säulen werden schmaler (Variante A)
-  - *Festgelegt (23.12.2026):* Zur Auswahl stehen rund 150 heute gültige Währungen aus einer festen Liste in `geld.js`. Alte wie der Lew
+  - *Festgelegt (23.12.2026):* Zur Auswahl stehen 153 heute gültige Währungen aus einer festen Liste in `waehrungsliste.js`. Alte wie der Lew
     bleiben in vorhandenen Reisen gültig, lassen sich aber nicht neu wählen.
   - *Festgelegt (23.12.2026):* Gesucht wird in Land, Name und Kürzel; ohne Suchwort stehen die Währungen der Reise und vier häufige da.
+  - *Festgelegt (24.12.2026):* Namen und Länder der Währungen stehen in der App und kommen nicht vom Browser.
+    Grund: Chrome für Android kennt nur etwa die Hälfte, der Quetzal fehlte dort. Jedes Land findet seine heutige Währung.
   - *Festgelegt (23.12.2026):* Hell oder dunkel gilt je Gerät und liegt im `localStorage`, nicht in der Sicherung.
     Grund: Nur so steht die Farbe schon beim Start fest und nichts blitzt auf.
 - ⬜ 4k Nachtest auf den Handys
@@ -446,7 +448,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (23.12.2026):* „Danach gleich abschließen“ ist vorgewählt. Die gerade gewählte Reise bleibt gewählt, und die importierte
     steht in der Übersicht nach ihrem ersten Tag, nicht ganz oben.
   - *Festgelegt (23.12.2026):* Gleiche Ausgaben erkennt die App an Datum, Uhrzeit, Beschreibung und Betrag. Sie warnt, verhindert den Import aber nicht.
-  - *Festgelegt (23.12.2026):* Kuna und Lew stehen nur beim Import zur Wahl. Sind zwei Namen dieselbe Währung mit verschiedenen Kursen,
+  - *Festgelegt (24.12.2026):* Seit dem Jahr 2000 abgeschaffte Währungen (D-Mark, Kuna, Litas …) stehen nur beim Import zur Wahl,
+    hinter den heutigen. Passt ein Name zu einer heutigen und einer alten („Escudo“), fragt die App.
+  - *Festgelegt (23.12.2026):* Sind zwei Namen dieselbe Währung mit verschiedenen Kursen,
     behält jede Ausgabe ihren Kurs, und für die Reise gilt der Tageskurs.
 - ✅ 7c Reisen nachkategorisieren
   - Gleich beim Import: am Ende des Assistenten „Jetzt Kategorien prüfen“ oder „Später“

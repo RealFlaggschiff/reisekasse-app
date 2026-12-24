@@ -159,9 +159,9 @@ describe('Vorschläge für den Import', () => {
     ['€', 'EUR'], ['Euro', 'EUR'], ['$', 'USD'], ['Dollar', 'USD'], ['£', 'GBP'], ['Pfund', 'GBP'], ['Franken', 'CHF'], ['Fr.', 'CHF'],
     ['Baht', 'THB'], ['฿', 'THB'], ['thb', 'THB'], ['Forint', 'HUF'], ['Norwegische Krone', 'NOK'],
     // Mehrdeutig oder unbekannt: lieber fragen als raten.
-    ['Krone', ''], ['Qx', ''], ['', ''], ['DEM', ''], ['Kuna', 'HRK'], ['HRK', 'HRK'], ['Lew', 'BGN'], ['constructor', ''],
-    // Steckt nur mitten in einem Namen oder Land (Barbados, Nordmazedonien, Mongolei).
-    ['Bar', ''], ['DM', ''], ['Lei', ''], ['Mark', ''],
+    ['Krone', ''], ['Qx', ''], ['', ''], ['DEM', 'DEM'], ['Kuna', 'HRK'], ['HRK', 'HRK'], ['Lew', 'BGN'], ['constructor', ''],
+    // Steckt nur mitten in einem Land (Barbados) oder passt zu mehreren.
+    ['Bar', ''], ['Lei', ''], ['Mark', ''],
   ];
   for (const [name, code] of waehrungen) {
     test(`Währung „${name}“ → ${code || 'nachfragen'}`, () => assert.equal(waehrungVorschlagen(name ?? ''), code));

@@ -8,7 +8,7 @@ import { anteileAllerBuchungen, ausgabenSumme, ausgleichBerechnen, RechenFehler,
 import { auswertungBerechnen } from './auswertung.js';
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
 import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag, wiederhergestellt } from './eintraege.js';
-import { betragAnzeigen, betragAusDezimal, GeldFehler, umrechnen } from './geld.js';
+import { betragAnzeigen, betragAusDezimal, GeldFehler, istWaehrung, umrechnen } from './geld.js';
 import { neuerAls, SicherungsFehler, sicherungDateiname, sicherungErstellen as sicherungBauen, sicherungLesen } from './sicherung.js';
 import { beschreibungVergleichbar, istKategorie, kategorie, kategorieAusWoertern, SONSTIGES } from './kategorien.js';
 
@@ -1502,7 +1502,5 @@ function inBasis(betrag, waehrung, kurs, basis) {
 
 /** @param {string} code */
 function pruefeWaehrung(code) {
-  if (!/^[A-Z]{3}$/.test(code) || !Intl.supportedValuesOf('currency').includes(code)) {
-    throw new KassenFehler(`Die Währung „${code}“ ist unbekannt.`);
-  }
+  if (!istWaehrung(code)) throw new KassenFehler(`Die Währung „${code}“ ist unbekannt.`);
 }

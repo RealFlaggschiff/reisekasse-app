@@ -155,19 +155,21 @@ export function waehrungVorschlagen(name) {
   // Zeichen und Namen, bei denen eine Währung gemeint ist, obwohl mehrere passen.
   /** @type {Record<string, string>} */
   const ueblich = {
-    euro: 'EUR', dollar: 'USD', pfund: 'GBP', franken: 'CHF',
+    euro: 'EUR', dollar: 'USD', us$: 'USD', pfund: 'GBP', franken: 'CHF', lira: 'TRY', q: 'GTQ',
     '€': 'EUR', $: 'USD', '£': 'GBP', 'fr.': 'CHF', '฿': 'THB', '¥': 'JPY', '₫': 'VND', '₹': 'INR', '₺': 'TRY', '₩': 'KRW', zł: 'PLN', kč: 'CZK', ft: 'HUF',
   };
   const klein = gesucht.toLowerCase();
   if (Object.hasOwn(ueblich, klein)) return ueblich[klein] ?? '';
   const genau = waehrungen(true).find((w) => w.code === gesucht.toUpperCase());
   if (genau) return genau.code;
-  const [treffer, ...weitere] = waehrungenSuchen(gesucht, true);
-  if (!treffer || weitere.length > 0) return '';
-  // Nur ganze Wörter: „Bar“ steckt auch in „Barbados“, gemeint ist das aber nicht.
   const woerter = (/** @type {string} */ text) => beschreibungVergleichbar(text.replaceAll('-', ' ')).split(' ');
-  const inTreffer = woerter(`${treffer.name} ${treffer.land}`);
-  return woerter(gesucht).every((w) => inTreffer.includes(w)) ? treffer.code : '';
+  // Nur ganze Wörter: „Bar“ steckt auch in „Barbados“, gemeint ist das aber nicht. Heißt eine abgeschaffte
+  // Währung wie die heutige („Türkische Lira (bis 2005)“), ist die heutige gemeint.
+  const treffer = waehrungenSuchen(gesucht, true).filter((t) => {
+    const imTreffer = woerter(`${t.name} ${t.suchwoerter}`);
+    return !t.name.includes('(bis ') && woerter(gesucht).every((w) => imTreffer.includes(w));
+  });
+  return treffer.length === 1 ? (treffer[0]?.code ?? '') : '';
 }
 
 /**

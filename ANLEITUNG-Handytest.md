@@ -22,7 +22,7 @@ Achtung iPhone: Wer das Symbol löscht, löscht alle Daten der App.
 ## Nachtest vom 23.12.2026
 
 Nur das prüfen, was sich nach dem ersten Test geändert hat. Die App nicht neu installieren, sonst sind die Daten weg:
-nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn in den Einstellungen „Abgleich“ steht.
+nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn bei einer neuen Ausgabe die Währungssuche mit „Spanien“ den Euro findet.
 
 Auf beiden Handys:
 
@@ -31,8 +31,10 @@ Auf beiden Handys:
 - [ ] Mehrere krumme Beträge für dieselben Personen: Die Anteile weichen höchstens 1 Cent voneinander ab.
 - [ ] Saldo, Auswertung und Einstellungen: oben „‹ Reisen“ und der Name der Reise.
 - [ ] Neue Ausgabe → „EUR ▾“: Suchfeld mit Tastatur klappt auf, „Thailand“ findet THB, Antippen übernimmt.
+- [ ] Android: Neue Ausgabe → „EUR ▾“: „Guatemala“ und „Quetzal“ finden GTQ.
 - [ ] Einstellungen → Darstellung: Hell, Dunkel und Automatisch wirken sofort und bleiben nach dem Neustart.
 - [ ] Auswertung: aufgeklappte Ausgaben stehen mittig, „Je Tag“ passt ohne Scrollen.
+- [ ] Android: Die Reise, deren Währung gefehlt hat, lässt sich jetzt importieren.
 - [ ] Einstellungen → „Aus alter App importieren …“: Die XML-Datei lässt sich auswählen, Summe und Salden stimmen mit der alten App überein
   (höchstens wenige Cent Unterschied).
 - [ ] Auswertung → „… prüfen ›“: ✓ und die Kategorien lassen sich gut treffen, nach „Rest stimmt so“ und „Fertig“ ist der Link weg.

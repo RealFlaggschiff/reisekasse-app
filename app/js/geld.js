@@ -3,66 +3,46 @@
  * Währungen und Geldbeträge. Beträge sind ganze Zahlen in der kleinsten Einheit der Währung (R1).
  */
 import { beschreibungVergleichbar } from './kategorien.js';
+import { FRUEHERE, HEUTIGE } from './waehrungsliste.js';
 
-/** Diese Währungen stehen in Auswahllisten oben. */
-const HAEUFIG = ['EUR', 'USD', 'CHF', 'GBP'];
+/** @typedef {{ code: string, name: string, suchwoerter: string }} Waehrung */
 
-/**
- * Währungen, mit denen man heute bezahlen kann (ISO 4217, Stand Dezember 2026). Browser kennen je nach Handy
- * bis zu 300, darunter abgeschaffte wie die D-Mark, Edelmetalle und Rechengrößen; die gehören in keine Auswahl.
- */
-const GUELTIG = new Set(
-  (
-    'AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK ' +
-    'DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY ' +
-    'KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN ' +
-    'NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL ' +
-    'THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG'
-  ).split(' '),
-);
+/** @param {readonly import('./waehrungsliste.js').Zeile[]} zeilen @returns {Waehrung[]} */
+const alsWaehrungen = (zeilen) => zeilen.map(([code, name, suchwoerter]) => ({ code, name, suchwoerter }));
 
-/** Erst in den letzten Jahren durch den Euro ersetzt; sie kommen in alten Reisen vor, die der Import übernimmt (7b). */
-const FRUEHERE = ['BGN', 'HRK'];
+/** @type {readonly Waehrung[]} */
+const NUR_HEUTIGE = alsWaehrungen(HEUTIGE);
+/** @type {readonly Waehrung[]} */
+const ALLE = [...NUR_HEUTIGE, ...alsWaehrungen(FRUEHERE)];
+const NAMEN = new Map(ALLE.map((w) => [w.code, w.name]));
 
 /**
- * Deutscher Name einer Währung, auch einer nicht mehr gültigen (z. B. in einer alten Reise).
+ * Deutscher Name einer Währung, auch einer abgeschafften (z. B. in einer alten Reise).
  * @param {string} code
  */
 export function waehrungsName(code) {
-  return new Intl.DisplayNames(['de'], { type: 'currency' }).of(code) ?? code;
+  return NAMEN.get(code) ?? code;
 }
 
 /**
- * Eine Währung zur Auswahl, dazu das Land, solange das Kürzel eines nennt („TH“ in THB).
- * @typedef {{ code: string, name: string, land: string }} Waehrung
+ * Ob die App die Währung kennt, heutige und abgeschaffte.
+ * @param {string} code
  */
-
-/** @type {Map<boolean, Waehrung[]>} Je Wert von `auchFruehere` einmal gebaut; die Listen ändern sich nicht. */
-const auswahl = new Map();
+export function istWaehrung(code) {
+  return NAMEN.has(code);
+}
 
 /**
- * Heute gültige Währungen, die der Browser kennt. Häufige zuerst, dann nach Code.
- * @param {boolean} [auchFruehere] Auch die jüngst abgeschafften, für alte Reisen.
+ * Heute gültige Währungen, häufige zuerst, dann nach Kürzel.
+ * @param {boolean} [auchFruehere] Dahinter auch die abgeschafften, für alte Reisen.
  * @returns {readonly Waehrung[]}
  */
 export function waehrungen(auchFruehere = false) {
-  const fertig = auswahl.get(auchFruehere);
-  if (fertig) return fertig;
-  const laender = new Intl.DisplayNames(['de'], { type: 'region' });
-  const alle = Intl.supportedValuesOf('currency').filter((c) => GUELTIG.has(c) || (auchFruehere && FRUEHERE.includes(c)));
-  const rest = alle.filter((c) => !HAEUFIG.includes(c)).sort();
-  // Kürzel mit X gehören zu Währungsräumen, nicht zu einem Land.
-  const liste = [...HAEUFIG.filter((c) => alle.includes(c)), ...rest].map((code) => ({
-    code,
-    name: waehrungsName(code),
-    land: code.startsWith('X') ? '' : (laender.of(code.slice(0, 2)) ?? ''),
-  }));
-  auswahl.set(auchFruehere, liste);
-  return liste;
+  return auchFruehere ? ALLE : NUR_HEUTIGE;
 }
 
 /**
- * Sucht in Kürzel, Name und Land; Schreibweise und Umlaute sind egal, alle Wörter müssen vorkommen.
+ * Sucht in Kürzel, Name, Ländern und anderen Schreibweisen; Schreibweise und Umlaute sind egal, alle Wörter müssen vorkommen.
  * Zuerst passende Kürzel, dann Treffer am Wortanfang, dann der Rest.
  * @param {string} begriff
  * @param {boolean} [auchFruehere] Wie bei `waehrungen`.
@@ -77,7 +57,7 @@ export function waehrungenSuchen(begriff, auchFruehere = false) {
   /** @type {[Waehrung[], Waehrung[], Waehrung[]]} */
   const stufen = [[], [], []];
   for (const w of waehrungen(auchFruehere)) {
-    const text = ` ${vergleichbar(`${w.code} ${w.name} ${w.land}`)}`;
+    const text = ` ${vergleichbar(`${w.code} ${w.name} ${w.suchwoerter}`)}`;
     if (!woerter.every((wort) => text.includes(wort))) continue;
     if (w.code.toLowerCase().startsWith(gesucht)) stufen[0].push(w);
     else if (woerter.every((wort) => text.includes(` ${wort}`))) stufen[1].push(w);
