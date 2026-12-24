@@ -4,7 +4,7 @@
  */
 import { abgleichProblem } from '../abgleich.js';
 import { heute, tagKurz, zeitpunktAnzeigen } from '../datum.js';
-import { ausfuehren } from './bausteine.js';
+import { ausfuehren, geheimfeld, textfeld } from './bausteine.js';
 import { h } from './dom.js';
 
 /** So lange bleibt der Text unter dem Symbol nach einem Abgleich stehen. */
@@ -288,37 +288,4 @@ export function abgleichAnsicht(kontext, parameter) {
   if (parameter === 'passphrase' && bisher) schrittPassphrase(false);
   else schrittZugang();
   return ansicht;
-}
-
-/**
- * Textfeld für Namen und Geheimes: ohne Vorschläge, Großschreibung und Rechtschreibprüfung, die manche Browser im Netz machen.
- * @param {Record<string, unknown>} eigenschaften
- */
-function textfeld(eigenschaften) {
-  const feld = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'none', ...eigenschaften });
-  feld.setAttribute('spellcheck', 'false');
-  feld.setAttribute('autocorrect', 'off');
-  return feld;
-}
-
-/**
- * @param {{ id: string, value?: string, placeholder?: string }} eigenschaften
- * @param {boolean} sichtbar
- */
-function geheimfeld(eigenschaften, sichtbar) {
-  const feld = textfeld({ ...eigenschaften, type: sichtbar ? 'text' : 'password' });
-  const knopf = h(
-    'button',
-    {
-      type: 'button',
-      class: 'fest',
-      id: `${eigenschaften.id}-zeigen`,
-      onclick: () => {
-        feld.type = feld.type === 'password' ? 'text' : 'password';
-        knopf.textContent = feld.type === 'password' ? 'Anzeigen' : 'Verbergen';
-      },
-    },
-    sichtbar ? 'Verbergen' : 'Anzeigen',
-  );
-  return { feld, zeile: h('div', { class: 'zeile' }, feld, knopf) };
 }

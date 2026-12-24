@@ -181,3 +181,37 @@ export function abschliessenBereich(kontext, reise) {
 export function aufzaehlung(namen) {
   return namen.length < 2 ? namen.join('') : `${namen.slice(0, -1).join(', ')} und ${namen.at(-1)}`;
 }
+
+/**
+ * Textfeld für Namen und Geheimes: ohne Vorschläge, Großschreibung und Rechtschreibprüfung, die manche Browser im Netz machen.
+ * @param {Record<string, unknown>} eigenschaften
+ */
+export function textfeld(eigenschaften) {
+  const feld = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'none', ...eigenschaften });
+  feld.setAttribute('spellcheck', 'false');
+  feld.setAttribute('autocorrect', 'off');
+  return feld;
+}
+
+/**
+ * Feld für Token oder Passphrase mit einem Knopf zum Anzeigen und Verbergen.
+ * @param {{ id: string, value?: string, placeholder?: string }} eigenschaften
+ * @param {boolean} sichtbar
+ */
+export function geheimfeld(eigenschaften, sichtbar) {
+  const feld = textfeld({ ...eigenschaften, type: sichtbar ? 'text' : 'password' });
+  const knopf = h(
+    'button',
+    {
+      type: 'button',
+      class: 'fest',
+      id: `${eigenschaften.id}-zeigen`,
+      onclick: () => {
+        feld.type = feld.type === 'password' ? 'text' : 'password';
+        knopf.textContent = feld.type === 'password' ? 'Anzeigen' : 'Verbergen';
+      },
+    },
+    sichtbar ? 'Verbergen' : 'Anzeigen',
+  );
+  return { feld, zeile: h('div', { class: 'zeile' }, feld, knopf) };
+}

@@ -9,7 +9,17 @@
 import { heute, istKalendertag, tagKurz } from './datum.js';
 import { AbgleichsFehler, Datenlager, KonfliktFehler } from './github.js';
 import { KassenFehler } from './kasse.js';
-import { entschluesseln, metadateiAnlegen, metadateiLesen, schluesselAbleiten, verschluesseln, VerschluesselungsFehler } from './verschluesselung.js';
+import {
+  entschluesseln,
+  metadateiAnlegen,
+  metadateiLesen,
+  schluesselAbleiten,
+  sicherungEntschluesseln,
+  sicherungsdateiErstellen,
+  sicherungsdateiLesen,
+  verschluesseln,
+  VerschluesselungsFehler,
+} from './verschluesselung.js';
 
 export { AbgleichsFehler };
 
@@ -36,6 +46,8 @@ export { AbgleichsFehler };
  * @property {string} token
  * @property {string} tokenBis Letzter gültiger Tag des Tokens laut Nutzer, leer ohne Ablauf. GitHub verrät ihn der App nicht.
  * @property {string} salt aus der Metadatei; dazu gehört der Schlüssel in der Schlüsselablage
+ * @property {import('./verschluesselung.js').Metadatei} [metadatei] Für Sicherungen ohne Netz (10a). Fehlt nur bis zum nächsten
+ *   Abgleich, wenn das Gerät mit einer älteren Fassung der App eingerichtet wurde.
  * @property {Record<string, string>} gesehen Je Datei die `sha` der Fassung, die schon übernommen ist.
  * @property {string} hochgeladen Prüfsumme des Stands in der eigenen Datei, leer vor dem ersten Hochladen.
  * @property {string | null} zuletzt Zeitpunkt des letzten vollständigen Abgleichs als ISO-Text.
@@ -187,7 +199,8 @@ export class Abgleich {
   async zugangUebernehmen(zugang, passphrase) {
     const lager = new Datenlager(zugang, this.umfeld.abrufen);
     await lager.pruefen();
-    const { salt, schluessel } = await this.beiKonfliktNochmal(() => this.schluesselFinden(lager, passphrase));
+    const { metadatei: gefunden, schluessel } = await this.beiKonfliktNochmal(() => this.schluesselFinden(lager, passphrase));
+    const { salt } = gefunden;
     await (await this.umfeld.ablageOeffnen()).ablegen(salt, schluessel);
     // Ein Abgleich mit dem alten Zugang endet erst, sonst meldet er danach noch dessen Fehler.
     while (this.lauf) await this.lauf;
@@ -198,6 +211,7 @@ export class Abgleich {
       schluessel: 'abgleich',
       ...zugang,
       salt,
+      metadatei: gefunden,
       gesehen: dasselbe ? { ...bisher.gesehen } : {},
       hochgeladen: dasselbe ? bisher.hochgeladen : '',
       zuletzt: dasselbe ? bisher.zuletzt : null,
@@ -219,6 +233,43 @@ export class Abgleich {
     const { eigentuemer, repo, token, tokenBis } = this.einrichtung;
     // Ohne die Eingaben neu zu prüfen: Ein Datum, das inzwischen vorbei ist, ließe sich hier nicht ändern.
     await this.zugangUebernehmen({ eigentuemer, repo, token, tokenBis }, passphrase);
+  }
+
+  /**
+   * Verschlüsselt dieses Gerät Sicherungen mit der Passphrase des Abgleichs, also ohne Eingabe? Gilt sie nicht mehr, weil der
+   * Abgleich woanders neu eingerichtet wurde, dann nicht: Der Nutzer würde später die neue eingeben.
+   */
+  sicherungOhneEingabe() {
+    return this.einrichtung?.metadatei !== undefined && this.fehler?.beheben !== 'passphrase';
+  }
+
+  /**
+   * Verschlüsselt eine Sicherung, mit dem Schlüssel des Abgleichs oder mit einer eigenen Passphrase.
+   * @param {string} text
+   * @param {string | null} passphrase
+   * @returns {Promise<string | null>} null, wenn es ohne Passphrase nicht geht
+   */
+  async sicherungVerschluesseln(text, passphrase) {
+    const { zufall } = this.umfeld;
+    if (passphrase !== null) return sicherungsdateiErstellen(text, await metadateiAnlegen(passphrase, zufall), zufall);
+    const gemerkt = this.sicherungOhneEingabe() ? this.einrichtung?.metadatei : undefined;
+    const schluessel = gemerkt && (await (await this.umfeld.ablageOeffnen()).laden(gemerkt.salt));
+    return schluessel ? sicherungsdateiErstellen(text, { metadatei: gemerkt, schluessel }, zufall) : null;
+  }
+
+  /**
+   * Inhalt einer Sicherung. Unverschlüsselte aus früheren Fassungen der App und fremde Dateien kommen unverändert zurück.
+   * @param {string} datei
+   * @param {string | null} passphrase
+   * @returns {Promise<string | null>} null, wenn die Passphrase fehlt
+   */
+  async sicherungOeffnen(datei, passphrase) {
+    const gelesen = sicherungsdateiLesen(datei);
+    if (!gelesen) return datei;
+    const { metadatei: eigene, inhalt } = gelesen;
+    const schluessel =
+      passphrase === null ? await (await this.umfeld.ablageOeffnen()).laden(eigene.salt) : await schluesselAbleiten(passphrase, eigene);
+    return schluessel ? sicherungEntschluesseln(inhalt, schluessel) : null;
   }
 
   /**
@@ -363,14 +414,16 @@ export class Abgleich {
   async schluesselHolen(einrichtung, lager, dateien) {
     const sha = dateien.get(METADATEI);
     if (sha === undefined) throw new AbgleichsFehler('Im Daten-Repository fehlt die Metadatei. Bitte den Abgleich neu einrichten.', { beheben: 'zugang' });
-    if (einrichtung.gesehen[METADATEI] !== sha) {
+    if (einrichtung.gesehen[METADATEI] !== sha || !einrichtung.metadatei) {
       const text = await lager.lesen(METADATEI);
       if (text === null) throw new KonfliktFehler();
-      if (metadatei(text).salt !== einrichtung.salt) {
+      const aktuelle = metadatei(text);
+      if (aktuelle.salt !== einrichtung.salt) {
         throw new AbgleichsFehler('Der Abgleich wurde mit einer anderen Passphrase neu eingerichtet. Bitte die neue Passphrase eingeben.', {
           beheben: 'passphrase',
         });
       }
+      einrichtung.metadatei = aktuelle;
       einrichtung.gesehen[METADATEI] = sha;
     }
     const schluessel = await (await this.umfeld.ablageOeffnen()).laden(einrichtung.salt);
@@ -409,12 +462,12 @@ export class Abgleich {
     if (passphrase === null) {
       const schluessel = vorhanden && (await (await this.umfeld.ablageOeffnen()).laden(vorhanden.salt));
       if (!schluessel) throw schluesselFehlt();
-      return { salt: vorhanden.salt, schluessel };
+      return { metadatei: vorhanden, schluessel };
     }
-    if (vorhanden) return { salt: vorhanden.salt, schluessel: await schluesselAbleiten(passphrase, vorhanden) };
+    if (vorhanden) return { metadatei: vorhanden, schluessel: await schluesselAbleiten(passphrase, vorhanden) };
     const neu = await metadateiAnlegen(passphrase, this.umfeld.zufall);
     await lager.schreiben(METADATEI, JSON.stringify(neu.metadatei), undefined);
-    return { salt: neu.metadatei.salt, schluessel: neu.schluessel };
+    return neu;
   }
 
   /**

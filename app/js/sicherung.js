@@ -1,6 +1,7 @@
 // @ts-check
 /**
- * Einfache Sicherung (4f): alle Reisen, Personen und Buchungen als eine unverschlüsselte JSON-Datei.
+ * Inhalt einer Sicherung (4f): alle Reisen, Personen und Buchungen als JSON. Verschlüsselt wird er in `verschluesselung.js`;
+ * unverschlüsselt gibt es ihn nur noch in alten Dateien und beim Abgleich vor dem Verschlüsseln.
  * Geräte-Einstellungen gehören nicht hinein. Eingelesen wird wie beim späteren Abgleich nach `id`, die neuere Fassung gewinnt.
  */
 import { heute } from './datum.js';

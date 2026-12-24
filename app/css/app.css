@@ -294,6 +294,10 @@ button.auswahl:disabled { color: var(--text-leise); }
 .versteckt { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .sicherung-reisen { margin: 4px 0 8px; padding-left: 20px; }
 #sicherung-uebersicht > button.haupt { margin-top: 4px; }
+#sicherung-eingabe > label:first-child { margin-top: 4px; }
+#sicherung-eingabe > button.haupt { margin-top: 12px; }
+#sicherung-status { overflow-wrap: anywhere; }
+
 
 /* Import aus der alten App (7b) */
 .altimport { margin-top: 20px; }

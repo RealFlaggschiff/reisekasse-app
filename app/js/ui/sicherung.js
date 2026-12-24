@@ -1,37 +1,11 @@
 // @ts-check
 /**
- * Einfache Sicherung (4f): speichern über den Teilen-Dialog oder als Download, einlesen aus einer Datei.
+ * Sicherung (4f, seit 10a verschlüsselt): speichern über den Teilen-Dialog oder als Download, einlesen aus einer Datei.
  * In den Einstellungen beides, beim ersten Start nur das Einlesen.
  */
-import { ausfuehren } from './bausteine.js';
+import { ausfuehren, geheimfeld } from './bausteine.js';
 import { h } from './dom.js';
-
-/**
- * Gibt die Datei weiter: am Handy über den Teilen-Dialog (z. B. „In Dateien sichern“ oder Mail), sonst als Download.
- * @param {string} dateiname
- * @param {string} text
- * @returns {Promise<'geteilt' | 'gespeichert' | 'abgebrochen'>}
- */
-export async function dateiWeitergeben(dateiname, text) {
-  const datei = new File([text], dateiname, { type: 'application/json' });
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [datei] })) {
-    try {
-      await navigator.share({ files: [datei] });
-      return 'geteilt';
-    } catch (fehler) {
-      if (fehler instanceof DOMException && fehler.name === 'AbortError') return 'abgebrochen';
-      // NotAllowedError: Teilen hier nicht erlaubt; dann als Download.
-      if (!(fehler instanceof DOMException && fehler.name === 'NotAllowedError')) throw fehler;
-    }
-  }
-  const adresse = URL.createObjectURL(datei);
-  const verweis = h('a', { href: adresse, download: dateiname, hidden: true });
-  document.body.append(verweis);
-  verweis.click();
-  verweis.remove();
-  setTimeout(() => URL.revokeObjectURL(adresse), 60_000);
-  return 'gespeichert';
-}
+import { brauchtNeuenTipp, dateiWeitergeben } from './teilen.js';
 
 /**
  * Satz über das, was eine Sicherung ändert, z. B. „9 Einträge kommen neu dazu, 2 ersetzen ältere Fassungen.“
@@ -51,10 +25,119 @@ function aenderungenText(z) {
  * @returns {HTMLElement}
  */
 export function sicherungsBereich(kontext, optionen) {
-  const { kasse } = kontext;
+  const { kasse, abgleich } = kontext;
   const status = h('p', { class: 'leise', role: 'status', id: 'sicherung-status' });
   const fehler = h('p', { class: 'fehler', role: 'alert', id: 'sicherung-fehler' });
   const uebersicht = h('div', { class: 'karte', id: 'sicherung-uebersicht', hidden: true });
+  /** Hier fragt die App nach der Passphrase. Kein `form`: Beim ersten Start steht der Abschnitt schon in einem. */
+  const eingabe = h('div', { class: 'karte', id: 'sicherung-eingabe', hidden: true });
+
+  /** @param {HTMLElement} karte @param {(Node | string)[]} [inhalt] Ohne Inhalt verschwindet die Karte. */
+  const fuellen = (karte, inhalt = []) => {
+    karte.replaceChildren(...inhalt);
+    karte.hidden = inhalt.length === 0;
+  };
+  /** Räumt auf, was von einem früheren Vorgang noch dasteht. */
+  const leeren = () => {
+    fuellen(eingabe);
+    fuellen(uebersicht);
+    status.textContent = '';
+  };
+  const abbrechen = () => h('button', { type: 'button', class: 'link', id: 'sicherung-eingabe-abbrechen', onclick: () => fuellen(eingabe) }, 'Abbrechen');
+
+  /**
+   * Fragt nach der Passphrase. Das Verschlüsseln dauert absichtlich spürbar lange; wer solange abbricht oder die Seite
+   * verlässt, bekommt danach nichts mehr.
+   * @param {{ oben: Node[], unten: Node[], knopf: string, laeuft: string }} texte
+   * @param {(passphrase: string) => Promise<() => Promise<void> | void>} arbeiten Liefert, was mit dem Ergebnis geschieht.
+   */
+  function passphraseFragen({ oben, unten, knopf: beschriftung, laeuft }, arbeiten) {
+    const passphrase = geheimfeld({ id: 'sicherung-passphrase' }, true);
+    const fehlerPassphrase = h('p', { class: 'fehler', role: 'alert', id: 'sicherung-passphrase-fehler' });
+    const absenden = async () => {
+      if (knopf.disabled) return;
+      knopf.disabled = true;
+      knopf.textContent = laeuft;
+      await ausfuehren(fehlerPassphrase, async () => {
+        const danach = await arbeiten(passphrase.feld.value);
+        if (knopf.isConnected) await danach();
+      });
+      knopf.disabled = false;
+      knopf.textContent = beschriftung;
+    };
+    const knopf = h('button', { type: 'button', class: 'haupt', id: 'sicherung-weiter', onclick: absenden }, beschriftung);
+    passphrase.feld.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      void absenden();
+    });
+    fuellen(eingabe, [...oben, passphrase.zeile, ...unten, fehlerPassphrase, knopf, abbrechen()]);
+    passphrase.feld.focus();
+  }
+
+  /** @param {File} gesichert */
+  async function weitergeben(gesichert) {
+    if (brauchtNeuenTipp(gesichert)) {
+      fuellen(eingabe, [
+        h('p', {}, h('strong', {}, 'Die Sicherung ist verschlüsselt.')),
+        h('button', { type: 'button', class: 'haupt', id: 'sicherung-weitergeben', onclick: () => ausfuehren(fehler, () => weitergeben(gesichert)) }, 'Datei speichern'),
+        abbrechen(),
+      ]);
+      return;
+    }
+    const ergebnis = await dateiWeitergeben(gesichert);
+    // Nach dem Abbrechen im Teilen-Dialog bleibt die Karte für einen neuen Versuch stehen.
+    if (ergebnis === 'abgebrochen') return;
+    leeren();
+    status.textContent = ergebnis === 'geteilt' ? 'Sicherung weitergegeben.' : `Sicherung als Download gespeichert: ${gesichert.name}`;
+  }
+
+  async function sichern() {
+    leeren();
+    const { dateiname, text } = kasse.sicherungErstellen();
+    const alsDatei = (/** @type {string} */ inhalt) => new File([inhalt], dateiname, { type: 'application/json' });
+    const ohneEingabe = await abgleich.sicherungVerschluesseln(text, null);
+    if (ohneEingabe !== null) return weitergeben(alsDatei(ohneEingabe));
+    passphraseFragen(
+      {
+        oben: [h('label', { for: 'sicherung-passphrase' }, 'Passphrase für diese Sicherung')],
+        unten: [
+          h('p', { class: 'leise' }, 'Mindestens 12 Zeichen, am besten mehrere Wörter.'),
+          h('p', { class: 'hinweis' }, h('strong', {}, 'Gut aufheben.'), ' Ohne die Passphrase lässt sich die Datei nie mehr öffnen. Die App merkt sie sich nicht.'),
+        ],
+        knopf: 'Verschlüsselt speichern',
+        laeuft: 'Wird verschlüsselt …',
+      },
+      async (passphrase) => {
+        const datei = await abgleich.sicherungVerschluesseln(text, passphrase);
+        return () => (datei === null ? undefined : weitergeben(alsDatei(datei)));
+      },
+    );
+  }
+
+  /** @param {string} datei */
+  async function einlesenAus(datei) {
+    leeren();
+    const text = await abgleich.sicherungOeffnen(datei, null);
+    if (text !== null) return zeigen(kasse.sicherungPruefen(text));
+    passphraseFragen(
+      {
+        oben: [h('p', {}, h('strong', {}, 'Diese Sicherung ist verschlüsselt')), h('label', { for: 'sicherung-passphrase' }, 'Passphrase')],
+        unten: [h('p', { class: 'leise' }, 'Die Passphrase, mit der die Sicherung gespeichert wurde. Bei eingerichtetem Abgleich ist es dessen Passphrase.')],
+        knopf: 'Öffnen',
+        laeuft: 'Wird geöffnet …',
+      },
+      async (passphrase) => {
+        const geoeffnet = await abgleich.sicherungOeffnen(datei, passphrase);
+        return () => {
+          if (geoeffnet === null) return;
+          const geprueft = kasse.sicherungPruefen(geoeffnet);
+          fuellen(eingabe);
+          zeigen(geprueft);
+        };
+      },
+    );
+  }
 
   const datei = h('input', {
     type: 'file',
@@ -67,11 +150,7 @@ export function sicherungsBereich(kontext, optionen) {
       const gewaehlt = datei.files?.[0];
       datei.value = '';
       if (!gewaehlt) return;
-      void ausfuehren(fehler, async () => {
-        uebersicht.hidden = true;
-        status.textContent = '';
-        zeigen(kasse.sicherungPruefen(await gewaehlt.text()));
-      });
+      void ausfuehren(fehler, async () => einlesenAus(await gewaehlt.text()));
     },
   });
 
@@ -79,10 +158,6 @@ export function sicherungsBereich(kontext, optionen) {
   function zeigen({ sicherung, uebersicht: u }) {
     const erstellt = new Date(u.erstellt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
     const nichtsNeu = u.neu + u.aktualisiert === 0;
-    const schliessen = () => {
-      uebersicht.hidden = true;
-      uebersicht.replaceChildren();
-    };
     const uebernehmen = h(
       'button',
       {
@@ -98,7 +173,7 @@ export function sicherungsBereich(kontext, optionen) {
       },
       'Übernehmen',
     );
-    uebersicht.replaceChildren(
+    fuellen(uebersicht, [
       h('p', {}, h('strong', {}, `Sicherung vom ${erstellt}`)),
       u.reisen.length > 0
         ? h(
@@ -109,9 +184,8 @@ export function sicherungsBereich(kontext, optionen) {
         : h('p', { class: 'leise' }, 'Die Sicherung enthält keine Reisen.'),
       h('p', { id: 'sicherung-aenderungen' }, nichtsNeu ? 'Alles aus dieser Sicherung ist schon auf diesem Gerät.' : aenderungenText(u)),
       ...(nichtsNeu ? [] : [uebernehmen]),
-      h('button', { type: 'button', class: 'link', id: 'sicherung-abbrechen', onclick: schliessen }, nichtsNeu ? 'Schließen' : 'Abbrechen'),
-    );
-    uebersicht.hidden = false;
+      h('button', { type: 'button', class: 'link', id: 'sicherung-abbrechen', onclick: () => fuellen(uebersicht) }, nichtsNeu ? 'Schließen' : 'Abbrechen'),
+    ]);
   }
 
   const einlesen = h(
@@ -133,14 +207,7 @@ export function sicherungsBereich(kontext, optionen) {
         {
           type: 'button',
           id: 'sicherung-speichern',
-          onclick: () =>
-            ausfuehren(fehler, async () => {
-              status.textContent = '';
-              const { dateiname, text } = kasse.sicherungErstellen();
-              const ergebnis = await dateiWeitergeben(dateiname, text);
-              if (ergebnis === 'geteilt') status.textContent = 'Sicherung weitergegeben.';
-              if (ergebnis === 'gespeichert') status.textContent = `Sicherung als Download gespeichert: ${dateiname}`;
-            }),
+          onclick: () => ausfuehren(fehler, sichern),
         },
         'Speichern',
       )
@@ -154,11 +221,14 @@ export function sicherungsBereich(kontext, optionen) {
           'p',
           { class: 'leise' },
           'Speichert alle Reisen in einer Datei, zum Beispiel in „Dateien“ oder per Mail an dich selbst. ' +
-            'Die Datei ist nicht verschlüsselt: Wer sie bekommt, kann alle Ausgaben lesen.',
+            (abgleich.sicherungOhneEingabe()
+              ? 'Die Datei ist verschlüsselt, mit der Passphrase deines Abgleichs. Heb die Passphrase gut auf, ohne sie lässt sich die Datei nicht öffnen.'
+              : 'Die Datei ist mit einer Passphrase verschlüsselt.'),
         )
       : h('p', { class: 'leise' }, 'Schon Reisen in einer Sicherung? Dann hier einlesen statt neu anlegen.'),
     h('div', { class: 'zeile' }, speichern, einlesen),
     datei,
+    eingabe,
     status,
     fehler,
     uebersicht,

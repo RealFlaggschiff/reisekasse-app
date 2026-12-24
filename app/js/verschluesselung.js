@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Verschlüsselung für den Abgleich (8a), nur mit der Web Crypto API: Aus der Passphrase wird mit PBKDF2-SHA-256 ein
+ * Verschlüsselung für den Abgleich (8a) und die Sicherung (10a), nur mit der Web Crypto API: Aus der Passphrase wird mit PBKDF2-SHA-256 ein
  * Schlüssel, der Inhalt wird mit AES-256-GCM verschlüsselt. Passphrase und Schlüssel verlassen das Gerät nie.
  */
 
@@ -27,12 +27,20 @@
 
 /**
  * Wozu eine Datei gehört. Der Zweck wird mitgeprüft, damit niemand eine Datei gegen eine andere austauschen kann.
- * @typedef {'pruefung' | 'stand'} Zweck
+ * @typedef {'pruefung' | 'stand' | 'sicherung'} Zweck
+ */
+
+/**
+ * Was zum Verschlüsseln nötig ist: der Schlüssel und die Metadatei, aus der er sich mit der Passphrase wieder ableiten lässt.
+ * @typedef {{ metadatei: Metadatei, schluessel: CryptoKey }} Schluesselbund
  */
 
 const FORMAT = 'reisekasse-verschluesselt';
 const FORMAT_METADATEI = 'reisekasse-abgleich';
-/** Fassung beider Formate; neuere kann diese App nicht lesen. */
+const FORMAT_SICHERUNG = 'reisekasse-sicherung-verschluesselt';
+/** Größer wird eine Sicherung auch nach Jahren nicht; so bleibt eine falsch gewählte Datei ungelesen. */
+const HOECHSTENS_ZEICHEN_SICHERUNG = 70_000_000;
+/** Fassung aller drei Formate; neuere kann diese App nicht lesen. */
 const VERSION = 1;
 const RUNDEN = 600_000;
 /** Mehr Runden ließen ein Handy minutenlang rechnen; so etwas steht nur in einer manipulierten Datei. */
@@ -42,6 +50,7 @@ const IV_BYTES = 12;
 const PRUEFCODE_BYTES = 16;
 const MINDESTENS_PASSPHRASE = 12;
 const PRUEFTEXT = 'Reisekasse';
+const SICHERUNG_BESCHAEDIGT = 'Die Sicherung ist beschädigt. Es wurde nichts übernommen.';
 
 /** Fehler bei Passphrase oder Datei, mit Meldung für die Oberfläche. Enthält nie Passphrase, Schlüssel oder Inhalt. */
 export class VerschluesselungsFehler extends Error {
@@ -56,7 +65,7 @@ export class VerschluesselungsFehler extends Error {
  * Neue Metadatei mit eigenem Salt, vom ersten Gerät.
  * @param {string} passphrase
  * @param {Zufall} zufall
- * @returns {Promise<{ metadatei: Metadatei, schluessel: CryptoKey }>}
+ * @returns {Promise<Schluesselbund>}
  */
 export async function metadateiAnlegen(passphrase, zufall) {
   if ([...bereinigt(passphrase)].length < MINDESTENS_PASSPHRASE) {
@@ -118,6 +127,62 @@ export async function entschluesseln(datei, zweck, schluessel) {
   // AES-GCM verrät nicht, ob der Schlüssel oder die Datei falsch ist.
   if (text === null) throw new VerschluesselungsFehler('Die Datei ist beschädigt oder mit einer anderen Passphrase verschlüsselt.');
   return text;
+}
+
+/**
+ * Verschlüsselt eine Sicherung zu einer einzigen Datei. Die Metadatei liegt darin, damit auf einem neuen Gerät die
+ * Passphrase genügt.
+ * @param {string} text
+ * @param {Schluesselbund} bund
+ * @param {Zufall} zufall
+ * @returns {Promise<string>}
+ */
+export async function sicherungsdateiErstellen(text, { metadatei, schluessel }, zufall) {
+  const inhalt = await inhaltVerschluesseln(text, 'sicherung', schluessel, zufall);
+  return JSON.stringify({ format: FORMAT_SICHERUNG, version: VERSION, metadatei, inhalt });
+}
+
+/**
+ * Zerlegt eine verschlüsselte Sicherung, ohne sie zu entschlüsseln.
+ * @param {string} text
+ * @returns {{ metadatei: Metadatei, inhalt: string } | null} null, wenn es keine ist; `inhalt` ist für `sicherungEntschluesseln`
+ */
+export function sicherungsdateiLesen(text) {
+  if (text.length > HOECHSTENS_ZEICHEN_SICHERUNG || !istFormat(text, FORMAT_SICHERUNG)) return null;
+  const { metadatei, inhalt } = umschlagLesen(text, FORMAT_SICHERUNG, SICHERUNG_BESCHAEDIGT);
+  try {
+    return { metadatei: metadateiLesen(JSON.stringify(metadatei ?? null)), inhalt: JSON.stringify(verschluesseltLesen(JSON.stringify(inhalt ?? null))) };
+  } catch (fehler) {
+    if (fehler instanceof VerschluesselungsFehler) throw new VerschluesselungsFehler(SICHERUNG_BESCHAEDIGT);
+    throw fehler;
+  }
+}
+
+/**
+ * @param {string} inhalt aus `sicherungsdateiLesen`
+ * @param {CryptoKey} schluessel passt schon zur Metadatei der Datei
+ * @returns {Promise<string>}
+ */
+export async function sicherungEntschluesseln(inhalt, schluessel) {
+  const text = await inhaltEntschluesseln(verschluesseltLesen(inhalt), 'sicherung', schluessel);
+  if (text === null) throw new VerschluesselungsFehler(SICHERUNG_BESCHAEDIGT);
+  return text;
+}
+
+/**
+ * @param {string} text
+ * @param {string} format
+ */
+function istFormat(text, format) {
+  /** @type {unknown} */
+  let inhalt;
+  try {
+    inhalt = JSON.parse(text);
+  } catch (fehler) {
+    if (fehler instanceof SyntaxError) return false;
+    throw fehler;
+  }
+  return typeof inhalt === 'object' && inhalt !== null && 'format' in inhalt && inhalt.format === format;
 }
 
 /**
@@ -196,7 +261,7 @@ function verschluesseltLesen(text) {
 }
 
 /**
- * Prüft, was beide Formate gemeinsam haben: JSON, Format und Fassung.
+ * Prüft, was alle Formate gemeinsam haben: JSON, Format und Fassung.
  * @param {string} text
  * @param {string} format
  * @param {string} keine Meldung, wenn es etwas anderes ist

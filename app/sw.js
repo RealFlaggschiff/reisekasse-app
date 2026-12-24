@@ -9,7 +9,7 @@ const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self
 
 /** Vorsilbe aller Zwischenspeicher dieser App. Unter derselben Adresse (…github.io) können weitere Apps liegen. */
 const VORSILBE = 'reisekasse-';
-const VERSION = `${VORSILBE}46`;
+const VERSION = `${VORSILBE}47`;
 
 /** Alle Dateien der App. Ein Test prüft, dass die Liste zum Ordner passt. */
 const DATEIEN = [
