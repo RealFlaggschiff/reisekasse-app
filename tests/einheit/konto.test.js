@@ -347,4 +347,29 @@ describe('Gemeinsames Konto in der Kasse (9a)', () => {
     assert.deepEqual(kasse.konto(reise.id), { inhaber: [mia, lena], ein: false });
     assert.equal(kasse.reise(reise.id).personenIds.length, 4);
   });
+
+  test('Abgleich: Ein Konto mit einer entfernten Person gilt nur, wenn Ausgaben sie zurückbringen', async () => {
+    for (const mitAusgabe of [false, true]) {
+      const { umgebung, kasse, reise, mia, jonas, lena } = await neueReise();
+      const zweite = testUmgebung('2026-12-20T10:00:05.000Z', 'zweites');
+      const anderes = await kasseLaden(speicherImArbeitsspeicher(), zweite);
+      await kasse.kontoSetzen(reise.id, { inhaber: [mia, jonas], ein: true });
+      await anderes.standUebernehmen(kasse.standErstellen().text);
+      zweite.weiter(60000);
+      await anderes.kontoSetzen(reise.id, { inhaber: [mia, lena], ein: true });
+      if (mitAusgabe) {
+        await anderes.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: 'Markt', betrag: 900, bezahltVon: '', vonKonto: true, fuerPersonen: [mia, jonas] });
+      }
+      umgebung.weiter(120000);
+      await kasse.personEntfernen(reise.id, lena);
+
+      const [hier, dort] = [kasse.standErstellen().text, anderes.standErstellen().text];
+      await kasse.standUebernehmen(dort);
+      await anderes.standUebernehmen(hier);
+      for (const k of [kasse, anderes]) {
+        assert.equal(k.reise(reise.id).personenIds.includes(lena), mitAusgabe);
+        assert.deepEqual(k.konto(reise.id), { inhaber: [mia, mitAusgabe ? lena : jonas], ein: true });
+      }
+    }
+  });
 });

@@ -201,12 +201,14 @@ const ohneEntfernt = (reise, was) => (reise.entfernt?.includes(was) ? { ...reise
 
 /**
  * Reise mit den Personen und Währungen, die nur eine ältere Fassung hat, außer sie wurden mit Absicht entfernt.
- * Kurse in einer anderen Basiswährung passen nicht dazu. Vom gemeinsamen Konto gilt das zuletzt geänderte.
+ * Kurse in einer anderen Basiswährung passen nicht dazu. Vom gemeinsamen Konto gilt das zuletzt geänderte,
+ * außer ein Inhaber gehört nicht mehr zur Reise. Entfernte Personen kommen nur zurück, wenn Buchungen sie brauchen.
  * @param {Reise} neuere
  * @param {Reise} aeltere
+ * @param {readonly Buchung[]} buchungen Buchungen der Reise nach dem Übernehmen.
  * @returns {Pick<Reise, 'personenIds' | 'waehrungen' | 'konto'> | null} null, wenn nichts fehlt
  */
-function ergaenzungAus(neuere, aeltere) {
+function ergaenzungAus(neuere, aeltere, buchungen) {
   const entfernt = neuere.entfernt ?? [];
   const personenIds = aeltere.personenIds.filter((id) => !neuere.personenIds.includes(id) && !entfernt.includes(id));
   const vorhanden = neuere.waehrungen ?? [];
@@ -215,7 +217,8 @@ function ergaenzungAus(neuere, aeltere) {
       ? (aeltere.waehrungen ?? []).filter((w) => !vorhanden.some((v) => v.code === w.code) && !entfernt.includes(w.code))
       : [];
   const kontoZeit = (/** @type {Reise} */ r) => (r.konto ? (r.konto.geaendert ?? '0') : '');
-  const konto = kontoZeit(aeltere) > kontoZeit(neuere) ? aeltere.konto : undefined;
+  const dabei = new Set([...neuere.personenIds, ...personenIds, ...buchungen.flatMap(beteiligte)]);
+  const konto = kontoZeit(aeltere) > kontoZeit(neuere) && aeltere.konto?.inhaber.every((id) => dabei.has(id)) ? aeltere.konto : undefined;
   if (personenIds.length === 0 && waehrungen.length === 0 && !konto) return null;
   return {
     personenIds: [...neuere.personenIds, ...personenIds],
@@ -1173,9 +1176,14 @@ export class Kasse {
     };
     const personen = zuUebernehmen(sicherung.personen, this.personen);
     const neuere = zuUebernehmen(sicherung.reisen, this.alleReisen);
-    const reisen = ergaenzen ? this.reisenErgaenzen(sicherung.reisen, neuere, zaehlung) : neuere;
     const buchungen = zuUebernehmen(sicherung.buchungen, this.alleBuchungen);
-    return { zaehlung, personen, reisen: this.sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, buchungen, wort), buchungen };
+    /** @type {Map<string, Buchung[]>} Alle Buchungen je Reise, wie sie nach dem Übernehmen wären. */
+    const nachReise = new Map();
+    for (const b of new Map([...this.alleBuchungen, ...buchungen.map((n) => /** @type {const} */ ([n.id, n]))]).values()) {
+      if (!b.deleted) nachReise.set(b.reiseId, [...(nachReise.get(b.reiseId) ?? []), b]);
+    }
+    const reisen = ergaenzen ? this.reisenErgaenzen(sicherung.reisen, neuere, nachReise, zaehlung) : neuere;
+    return { zaehlung, personen, reisen: this.sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, nachReise, wort), buchungen };
   }
 
   /**
@@ -1184,16 +1192,18 @@ export class Kasse {
    * @private
    * @param {Reise[]} dort Reisen des anderen Geräts.
    * @param {Reise[]} neuere Davon die, die zu übernehmen sind.
+   * @param {ReadonlyMap<string, Buchung[]>} nachReise Buchungen je Reise nach dem Übernehmen.
    * @param {SicherungsZaehlung} zaehlung Wird angepasst, wenn eine Reise eine neue Fassung bekommt.
    * @returns {Reise[]}
    */
-  reisenErgaenzen(dort, neuere, zaehlung) {
+  reisenErgaenzen(dort, neuere, nachReise, zaehlung) {
     const ergebnis = new Map(neuere.map((r) => [r.id, r]));
     for (const r of dort) {
       const hier = this.alleReisen.get(r.id);
       if (!hier) continue;
       const gewinnt = ergebnis.get(r.id);
-      const ergaenzung = gewinnt ? ergaenzungAus(gewinnt, hier) : ergaenzungAus(hier, r);
+      const buchungen = nachReise.get(r.id) ?? [];
+      const ergaenzung = gewinnt ? ergaenzungAus(gewinnt, hier, buchungen) : ergaenzungAus(hier, r, buchungen);
       if (!ergaenzung) continue;
       ergebnis.set(r.id, geaendert(gewinnt ?? hier, ergaenzung, this.umgebung, this.geraetId));
       if (!gewinnt) {
@@ -1214,21 +1224,16 @@ export class Kasse {
    * @param {SicherungsZaehlung} zaehlung Wird angepasst, wenn eine Reise eine neue Fassung bekommt.
    * @param {Person[]} personen Zu übernehmende Personen.
    * @param {Reise[]} reisen Zu übernehmende Reisen.
-   * @param {Buchung[]} buchungen Zu übernehmende Buchungen.
+   * @param {ReadonlyMap<string, Buchung[]>} nachReise Buchungen je Reise nach dem Übernehmen.
    * @param {string} wort
    * @returns {Reise[]} Die zu übernehmenden Reisen, ergänzt um nötige neue Fassungen.
    */
-  sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, buchungen, wort) {
+  sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, nachReise, wort) {
     const bekanntePersonen = new Set([...this.personen.keys(), ...personen.map((p) => p.id)]);
     /** @type {Map<string, Reise>} */
     const zuSchreiben = new Map(reisen.map((r) => [r.id, r]));
     const reisenInSicherung = new Map(sicherung.reisen.map((r) => [r.id, r]));
     const buchungenInSicherung = new Set(sicherung.buchungen.map((b) => b.id));
-    /** @type {Map<string, Buchung[]>} */
-    const nachReise = new Map();
-    for (const b of new Map([...this.alleBuchungen, ...buchungen.map((n) => /** @type {const} */ ([n.id, n]))]).values()) {
-      if (!b.deleted) nachReise.set(b.reiseId, [...(nachReise.get(b.reiseId) ?? []), b]);
-    }
     const beschaedigt = (/** @type {Reise} */ reise, /** @type {string} */ grund) =>
       new ReiseFehler(`Die ${wort} ist beschädigt: In der Reise „${reise.name}“ ${grund}.`, reise.id);
 
