@@ -568,17 +568,15 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Bekannte Grenze: Ein Handy mit einer App-Fassung vor dem 24.12.2026 rechnet den ganzen Betrag dem ersten Inhaber an, bis es
     aktualisiert ist
 
-### Stufe 10 – Backup, Export und App-Sperre ⬜
-**Ziel:** Daten sichern und mitnehmen, App vor neugierigen Blicken schützen.
+### Stufe 10 – Backup und Export ⬜
+**Ziel:** Daten sichern und mitnehmen.
 
 - ⬜ 10a Backup und Export
   - Verschlüsseltes Backup im Format des Abgleichs speichern
   - Die einfache Sicherung aus 4f wird damit verschlüsselt
   - Backup wieder einlesen
   - CSV-Export unverschlüsselt mit Warnhinweis
-- ⬜ 10b App-Sperre
-  - Optionale PIN beim Öffnen als Sichtschutz
-- ⬜ 10c Feinschliff
+- ⬜ 10b Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
 ### Stufe 11 – Sicherheitsprüfung ⬜
@@ -594,6 +592,11 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 ### Fragen
 - Keine
 ### Ideen und Weiterentwicklungen
+- App-Sperre: freiwillige PIN als Sichtschutz, die Daten auf dem Handy verschlüsselt sie nicht (24.12.2026, vom Nutzer aus Stufe 10 zurückgestellt)
+  - PIN mit 4 Ziffern; gefragt wird beim Öffnen und nach mehr als 1 Minute im Hintergrund, angefangene Eingaben bleiben erhalten
+  - Empfohlen: eigener Ziffernblock, der nach der vierten Ziffer von selbst öffnet, statt Textfeld mit der Tastatur des Handys
+  - Nach 5 falschen Versuchen 30 Sekunden warten
+  - PIN vergessen: mit Abgleich hilft dessen Passphrase, ohne Abgleich nur App-Daten löschen und Sicherung einlesen; Hinweis beim Einschalten
 - Abgleich auf einem Gerät wieder ausschalten und das Token dort löschen; bisher geht das nur über GitHub (23.12.2026, von Claude)
 - Mehrere getrennte Gruppen von Reisen abgleichen, jede mit eigener Passphrase; Mitreisende sehen nur ihre Gruppe (23.12.2026, vom Nutzer)
 - Aufteilung nach Anteilen, zum Beispiel ein Paar zählt doppelt (20.12.2026, von Claude)
