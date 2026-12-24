@@ -59,8 +59,8 @@ export function ausgabenAnsicht(kontext) {
           const unterzeile =
             uhrzeit +
             (b.art === 'zahlung'
-              ? `${name(b.bezahltVon)} → ${b.fuerPersonen.map(name).join(', ')}${b.beschreibung ? ` · ${b.beschreibung}` : ''}`
-              : `${name(b.bezahltVon)} · ${fuerAlle ? 'für alle' : `für ${b.fuerPersonen.map(name).join(', ')}`}`);
+              ? `${kasse.zahlerName(b)} → ${kasse.empfaengerName(b)}${b.beschreibung ? ` · ${b.beschreibung}` : ''}`
+              : `${kasse.zahlerName(b)} · ${fuerAlle ? 'für alle' : `für ${kasse.empfaengerName(b)}`}`);
           return h(
             'li',
             {},

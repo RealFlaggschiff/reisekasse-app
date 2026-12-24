@@ -5,10 +5,11 @@
  */
 import { tagKurz } from '../datum.js';
 import { betragAlsEingabe, betragAnzeigen, betragLesen, GeldFehler, kursAnzeigen, kursLesen, umrechnen } from '../geld.js';
-import { KassenFehler } from '../kasse.js';
+import { zahlerVon } from '../berechnung.js';
+import { KassenFehler, KONTO_NAME } from '../kasse.js';
 import { kategorie, SONSTIGES } from '../kategorien.js';
 import { KursFehler } from '../kurse.js';
-import { abschlussKarte, ausfuehren, kategorieChips, reiseZeile } from './bausteine.js';
+import { abschlussKarte, aufzaehlung, ausfuehren, kategorieChips, reiseZeile } from './bausteine.js';
 import { h } from './dom.js';
 import { waehrungsWahl } from './waehrungswahl.js';
 
@@ -42,6 +43,12 @@ export function erfassenAnsicht(kontext, parameter) {
   const vorbelegung = kasse.vorbelegung(reise.id, kontext.jetzt());
   const art = vorhanden?.art ?? 'ausgabe';
   let bezahltVon = vorhanden?.bezahltVon ?? vorbelegung.bezahltVon;
+  let vonKonto = vorhanden ? zahlerVon(vorhanden).length > 1 : vorbelegung.vonKonto;
+  const konto = kasse.konto(reiseId);
+  const kontoInhaber = konto?.ein ? konto.inhaber : [];
+  // Beim Bearbeiten gelten die Inhaber von damals, auch wenn das Konto inzwischen aus oder anders ist.
+  const zahlendeInhaber = vorhanden && vonKonto ? zahlerVon(vorhanden) : kontoInhaber;
+  const bekommendeInhaber = art === 'zahlung' && vorhanden && vorhanden.fuerPersonen.length > 1 ? vorhanden.fuerPersonen : kontoInhaber;
   /** @type {Set<string>} */
   const fuer = new Set(vorhanden?.fuerPersonen ?? vorbelegung.fuerPersonen);
   let waehrung = vorhanden?.waehrung ?? vorbelegung.waehrung;
@@ -245,44 +252,57 @@ export function erfassenAnsicht(kontext, parameter) {
   const zeit = h('input', { id: 'zeit', type: 'time', value: vorhanden ? (vorhanden.zeit ?? '') : vorbelegung.zeit });
   const zahlerChips = h('div', { class: 'chips', id: 'bezahlt-von', role: 'group', 'aria-label': art === 'zahlung' ? 'Von' : 'Bezahlt von' });
   const fuerChips = h('div', { class: 'chips', id: 'fuer', role: 'group', 'aria-label': art === 'zahlung' ? 'An' : 'Für wen' });
+  const kontoZahlt = h(
+    'p',
+    { class: 'leise', id: 'konto-zahlt' },
+    `Zählt für ${aufzaehlung(personen.filter((p) => zahlendeInhaber.includes(p.id)).map((p) => p.name))} zu gleichen Teilen.`,
+  );
   const vorschau = h('p', { class: 'leise', id: 'vorschau', 'aria-live': 'polite' });
 
   function chipsZeichnen() {
+    /** @param {string} text @param {boolean} an @param {() => void} beiTipp */
+    const chip = (text, an, beiTipp) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'chip',
+          'aria-pressed': String(an),
+          onclick: () => {
+            beiTipp();
+            chipsZeichnen();
+          },
+        },
+        text,
+      );
     zahlerChips.replaceChildren(
       ...personen.map((p) =>
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'chip',
-            'aria-pressed': String(p.id === bezahltVon),
-            onclick: () => {
-              bezahltVon = p.id;
-              chipsZeichnen();
-            },
-          },
-          p.name,
-        ),
+        chip(p.name, !vonKonto && p.id === bezahltVon, () => {
+          vonKonto = false;
+          bezahltVon = p.id;
+        }),
       ),
+      ...(zahlendeInhaber.length > 1 ? [chip(KONTO_NAME, vonKonto, () => (vonKonto = true))] : []),
     );
+    kontoZahlt.hidden = !vonKonto;
+    // Eine Zahlung an mehrere ging an das gemeinsame Konto; dann ist kein einzelner Name gewählt.
+    const anKonto = art === 'zahlung' && fuer.size > 1;
     fuerChips.replaceChildren(
       ...personen.map((p) =>
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'chip',
-            'aria-pressed': String(fuer.has(p.id)),
-            onclick: () => {
-              if (art === 'zahlung') fuer.clear();
-              if (fuer.has(p.id)) fuer.delete(p.id);
-              else fuer.add(p.id);
-              chipsZeichnen();
-            },
-          },
-          p.name,
-        ),
+        chip(p.name, !anKonto && fuer.has(p.id), () => {
+          if (art === 'zahlung') fuer.clear();
+          if (fuer.has(p.id)) fuer.delete(p.id);
+          else fuer.add(p.id);
+        }),
       ),
+      ...(art === 'zahlung' && bekommendeInhaber.length > 1
+        ? [
+            chip(KONTO_NAME, anKonto, () => {
+              fuer.clear();
+              for (const id of bekommendeInhaber) fuer.add(id);
+            }),
+          ]
+        : []),
     );
     vorschauZeichnen();
   }
@@ -400,7 +420,7 @@ export function erfassenAnsicht(kontext, parameter) {
           }
           await kasse.buchungSpeichern(
             {
-              reiseId: reise.id, art, datum: datum.value, zeit: zeit.value, beschreibung: beschreibung.value, betrag: cent, waehrung, kurs: k, bezahltVon, fuerPersonen: [...fuer],
+              reiseId: reise.id, art, datum: datum.value, zeit: zeit.value, beschreibung: beschreibung.value, betrag: cent, waehrung, kurs: k, bezahltVon, vonKonto, fuerPersonen: [...fuer],
               basiswaehrung: code,
               kategorie: kategorieNeuGewaehlt ? kategorieId : undefined,
             },
@@ -430,6 +450,7 @@ export function erfassenAnsicht(kontext, parameter) {
       art === 'zahlung' ? null : kategorieListe,
       h('label', {}, art === 'zahlung' ? 'Von' : 'Bezahlt von'),
       zahlerChips,
+      kontoZahlt,
       h(
         'div',
         { class: 'kopf' },

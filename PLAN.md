@@ -6,11 +6,11 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 9 (gemeinsames Konto). Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
+- Aktuell: Stufe 9 (gemeinsames Konto) ist fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 9b
-- Letzter grüner Stand: 24.12.2026, 687 Tests ohne Oberfläche und alle 87 Oberflächentests grün
+- Nächster Schritt: Stufe 10, wenn der Nutzer sie startet
+- Letzter grüner Stand: 24.12.2026, 687 Tests ohne Oberfläche und alle 94 Oberflächentests grün
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -541,7 +541,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (23.12.2026):* „Token gültig bis“ darf leer bleiben. Grund: GitHub erlaubt Token ohne Ablauf.
   - *Festgelegt (23.12.2026):* Für ein neues Token ist die Passphrase nicht noch einmal nötig.
 
-### Stufe 9 – Gemeinsames Konto 🔄
+### Stufe 9 – Gemeinsames Konto ✅ 24.12.2026
 **Ziel:** Ausgaben und Ausgleich auch vom gemeinsamen Konto einiger Mitreisender bezahlen, ohne dass die Rechnung falsch wird.
 
 - ✅ 9a Rechnung und Daten → R14
@@ -551,13 +551,18 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (24.12.2026):* Das Konto ist nur ein Zahler, nie ein Teilnehmer (Variante A). Grund: Als Teilnehmer bekäme es einen Anteil
     und verfälschte die Rechnung. Mehrere Zahler von Hand antippen wäre fehleranfällig.
   - *Entschieden (24.12.2026):* Es gibt das Konto nur, wenn alle Inhaber in der Reise angelegt sind.
-- 🔄 9b Einrichten und Erfassen
+- ✅ 9b Einrichten und Erfassen
   - In den Einstellungen der Reise die Inhaber wählen, danach „Ein“ und „Aus“
   - Beim Erfassen „Gemeinsames Konto“ unter „Bezahlt von“
   - *Entschieden (24.12.2026):* Auf jeder neuen Reise ist es aus. Die App merkt sich nur, wem es gehört.
     Grund: Sonst taucht es auch auf Reisen mit anderen auf, wo es niemand braucht.
-- ⬜ 9c Ausgleich
+- ✅ 9c Ausgleich
   - Im Saldo umschalten zwischen „Einzeln“ und „Gemeinsames Konto“, auch im geteilten Text
+  - Was zwischen den Inhabern offen bleibt, steht als eigene Überweisung darunter
+  - *Festgelegt (24.12.2026):* Voreingestellt ist „Einzeln“. Die Wahl gilt je Reise bis zum nächsten Start der App.
+  - *Festgelegt (24.12.2026):* Bei genau zwei Inhabern lässt sich auch dieser Rest vom Konto bezahlen, mit dem doppelten Betrag (R14).
+  - Bekannte Grenze: Ein Handy mit einer App-Fassung vor dem 24.12.2026 rechnet den ganzen Betrag dem ersten Inhaber an, bis es
+    aktualisiert ist
 
 ### Stufe 10 – Backup, Export und App-Sperre ⬜
 **Ziel:** Daten sichern und mitnehmen, App vor neugierigen Blicken schützen.

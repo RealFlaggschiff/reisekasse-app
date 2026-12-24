@@ -173,3 +173,11 @@ export function abschliessenBereich(kontext, reise) {
     fehler,
   );
 }
+
+/**
+ * Namen als Aufzählung, z. B. „Mia, Jonas und Lena“.
+ * @param {readonly string[]} namen
+ */
+export function aufzaehlung(namen) {
+  return namen.length < 2 ? namen.join('') : `${namen.slice(0, -1).join(', ')} und ${namen.at(-1)}`;
+}

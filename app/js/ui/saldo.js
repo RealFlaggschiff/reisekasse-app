@@ -4,9 +4,13 @@
  */
 import { abrechnungsText } from '../abrechnung.js';
 import { betragAnzeigen } from '../geld.js';
-import { abschliessenBereich, abschlussKarte, ausfuehren, reiseZeile } from './bausteine.js';
+import { abschliessenBereich, abschlussKarte, aufzaehlung, ausfuehren, reiseZeile } from './bausteine.js';
+import { KONTO_NAME } from '../kasse.js';
 import { h } from './dom.js';
 import { mailAdresse, teilen } from './teilen.js';
+
+/** Reisen, in denen der Ausgleich über das gemeinsame Konto gewählt ist. Nur bis zum nächsten Start der App. @type {Set<string>} */
+const ueberKonto = new Set();
 
 /**
  * @param {import('./app.js').Kontext} kontext
@@ -19,7 +23,12 @@ export function saldoAnsicht(kontext) {
   const code = reise.basiswaehrung;
   const { salden, ueberweisungen } = kasse.abrechnung(reise.id);
   const ich = kasse.ichBin(reise.id);
-  const name = (/** @type {string} */ id) => kasse.personen.get(id)?.name ?? '?';
+  const kontoAusgleich = kasse.kontoAusgleich(reise.id);
+  const mitKonto = kontoAusgleich !== null && ueberKonto.has(reise.id);
+  const nachAussen = mitKonto ? kontoAusgleich.ueberweisungen : ueberweisungen;
+  const innen = mitKonto ? kontoAusgleich.innen : [];
+  const anzahl = nachAussen.length + innen.length;
+  const name = (/** @type {string | null} */ id) => (id === null ? KONTO_NAME : (kasse.personen.get(id)?.name ?? '?'));
   const fehler = h('p', { class: 'fehler', role: 'alert' });
 
   const saldenListe = h(
@@ -39,44 +48,107 @@ export function saldoAnsicht(kontext) {
     ),
   );
 
+  /**
+   * Knopf, der erst nachfragt und dann die Zahlung erfasst.
+   * @param {import('../berechnung.js').KontoUeberweisung} u
+   * @param {string} text
+   * @param {string} klasse
+   */
+  const erfassenKnopf = (u, text, klasse) => {
+    let bestaetigen = false;
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: `link ${klasse}`,
+        onclick: (/** @type {MouseEvent} */ e) => {
+          const knopf = /** @type {HTMLButtonElement} */ (e.currentTarget);
+          if (!bestaetigen) {
+            bestaetigen = true;
+            knopf.dataset.bleibt = '';
+            knopf.textContent = u.von === null ? 'Vom gemeinsamen Konto überwiesen? Ja, erfassen' : `Hat ${name(u.von)} überwiesen? Ja, erfassen`;
+            return;
+          }
+          void ausfuehren(fehler, async () => {
+            await kasse.ausgleichErfassen(reise.id, u, kontext.jetzt());
+            const von = u.von === null ? 'vom gemeinsamen Konto' : `von ${name(u.von)}`;
+            const an = u.an === null ? 'an das gemeinsame Konto' : `an ${name(u.an)}`;
+            kontext.melde(`Zahlung ${von} ${an} erfasst.`);
+            kontext.neuZeichnen();
+          });
+        },
+      },
+      text,
+    );
+  };
+
+  /**
+   * @param {import('../berechnung.js').KontoUeberweisung} u
+   * @param {string} [erklaerung]
+   * @param {HTMLElement | null} [zusatz]
+   */
+  const ueberweisungsKarte = (u, erklaerung = '', zusatz = null) =>
+    h(
+      'div',
+      { class: 'karte ueberweisung' },
+      h('div', { class: 'kopf' }, h('span', {}, `${name(u.von)} → ${name(u.an)}`), h('strong', {}, betragAnzeigen(u.betrag, code))),
+      erklaerung === '' ? null : h('p', { class: 'leise erklaerung' }, erklaerung),
+      reise.abgeschlossen ? null : erfassenKnopf(u, 'Als bezahlt erfassen', 'bezahlt'),
+      zusatz,
+    );
+
+  /**
+   * Was unter den Inhabern offen bleibt. Vom gemeinsamen Konto braucht es bei zweien das Doppelte: Die Hälfte gehört dem Empfänger schon.
+   * @param {import('../berechnung.js').Ueberweisung} u
+   */
+  const innenKarte = (u) => {
+    if (kontoAusgleich?.inhaber.length !== 2) return ueberweisungsKarte(u, 'Bleibt unter euch offen');
+    const vomKonto = { von: null, an: u.an, betrag: 2 * u.betrag };
+    return ueberweisungsKarte(
+      u,
+      'Bleibt zwischen euch beiden offen',
+      h(
+        'div',
+        { class: 'innen' },
+        h('p', { class: 'leise' }, `Oder ${betragAnzeigen(vomKonto.betrag, code)} vom gemeinsamen Konto, denn die Hälfte davon gehört ${name(u.an)} schon.`),
+        reise.abgeschlossen ? null : erfassenKnopf(vomKonto, 'Vom Konto bezahlt erfassen', 'vom-konto'),
+      ),
+    );
+  };
+
+  const wegWahl =
+    kontoAusgleich === null
+      ? null
+      : h(
+          'div',
+          { class: 'chips', id: 'ausgleich-weg', role: 'group', 'aria-label': 'Wie ausgleichen?' },
+          [false, true].map((wert) =>
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'chip',
+                'aria-pressed': String(wert === mitKonto),
+                onclick: () => {
+                  if (wert) ueberKonto.add(reise.id);
+                  else ueberKonto.delete(reise.id);
+                  kontext.neuZeichnen();
+                },
+              },
+              wert ? KONTO_NAME : 'Einzeln',
+            ),
+          ),
+        );
+
+  const fuerInhaber = `Für ${aufzaehlung((kontoAusgleich?.inhaber ?? []).map(name))} zusammen`;
   const vorschlaege =
-    ueberweisungen.length === 0
+    anzahl === 0
       ? h('p', { class: 'karte', id: 'quitt' }, 'Alle sind quitt.')
       : h(
           'div',
           { id: 'ueberweisungen' },
-          ueberweisungen.map((u) => {
-            let bestaetigen = false;
-            return h(
-              'div',
-              { class: 'karte ueberweisung' },
-              h('div', { class: 'kopf' }, h('span', {}, `${name(u.von)} → ${name(u.an)}`), h('strong', {}, betragAnzeigen(u.betrag, code))),
-              reise.abgeschlossen
-                ? null
-                : h(
-                    'button',
-                    {
-                      type: 'button',
-                      class: 'link bezahlt',
-                      onclick: (/** @type {MouseEvent} */ e) => {
-                        const knopf = /** @type {HTMLButtonElement} */ (e.currentTarget);
-                        if (!bestaetigen) {
-                          bestaetigen = true;
-                          knopf.dataset.bleibt = '';
-                          knopf.textContent = `Hat ${name(u.von)} überwiesen? Ja, erfassen`;
-                          return;
-                        }
-                        void ausfuehren(fehler, async () => {
-                          await kasse.ausgleichErfassen(reise.id, u, kontext.jetzt());
-                          kontext.melde(`Zahlung von ${name(u.von)} an ${name(u.an)} erfasst.`);
-                          kontext.neuZeichnen();
-                        });
-                      },
-                    },
-                    'Als bezahlt erfassen',
-                  ),
-            );
-          }),
+          nachAussen.map((u) => ueberweisungsKarte(u, u.von === null || u.an === null ? fuerInhaber : '')),
+          innen.map(innenKarte),
         );
 
   const status = h('p', { class: 'leise', role: 'status', id: 'teilen-status' });
@@ -88,7 +160,7 @@ export function saldoAnsicht(kontext) {
     ['ausfuehrlich', 'Mit allen Ausgaben'],
   ];
   const titel = `Reisekasse: ${reise.name}`;
-  const perMail = h('a', { class: 'knopf', id: 'per-mail', href: mailAdresse(titel, abrechnungsText(kasse, reise.id, umfang)) }, 'Per Mail');
+  const perMail = h('a', { class: 'knopf', id: 'per-mail', href: mailAdresse(titel, abrechnungsText(kasse, reise.id, umfang, mitKonto)) }, 'Per Mail');
   const umfangWahl = h(
     'div',
     { class: 'chips', id: 'teilen-umfang', role: 'group', 'aria-label': 'Was teilen?' },
@@ -101,7 +173,7 @@ export function saldoAnsicht(kontext) {
           'aria-pressed': String(wert === umfang),
           onclick: (/** @type {MouseEvent} */ e) => {
             umfang = wert;
-            perMail.href = mailAdresse(titel, abrechnungsText(kasse, reise.id, umfang));
+            perMail.href = mailAdresse(titel, abrechnungsText(kasse, reise.id, umfang, mitKonto));
             const gewaehlt = /** @type {HTMLButtonElement} */ (e.currentTarget);
             for (const knopf of umfangWahl.children) knopf.setAttribute('aria-pressed', String(knopf === gewaehlt));
           },
@@ -119,7 +191,7 @@ export function saldoAnsicht(kontext) {
       onclick: () =>
         ausfuehren(fehler, async () => {
           status.textContent = '';
-          const ergebnis = await teilen(titel, abrechnungsText(kasse, reise.id, umfang));
+          const ergebnis = await teilen(titel, abrechnungsText(kasse, reise.id, umfang, mitKonto));
           if (ergebnis === 'kopiert') status.textContent = 'Abrechnung kopiert. Jetzt in WhatsApp oder Mail einfügen.';
         }),
     },
@@ -138,8 +210,9 @@ export function saldoAnsicht(kontext) {
       'h2',
       {},
       'So wird ausgeglichen',
-      ueberweisungen.length > 0 ? h('span', { class: 'leise' }, ` (${ueberweisungen.length} ${ueberweisungen.length === 1 ? 'Überweisung' : 'Überweisungen'})`) : null,
+      anzahl > 0 ? h('span', { class: 'leise' }, ` (${anzahl} ${anzahl === 1 ? 'Überweisung' : 'Überweisungen'})`) : null,
     ),
+    wegWahl,
     vorschlaege,
     fehler,
     h('p', { class: 'leise' }, `Alle Beträge in ${code}, der Basiswährung der Reise.`),

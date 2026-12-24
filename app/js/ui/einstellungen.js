@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen und Personen, ihr Abschluss, „Ich bin …“, der Abgleich, die Sicherung aller Reisen und der Import aus der alten App. Alle Reisen stehen in der Reisenübersicht.
+ * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen, Personen und dem gemeinsamen Konto, ihr Abschluss, „Ich bin …“, der Abgleich, die Sicherung aller Reisen und der Import aus der alten App. Alle Reisen stehen in der Reisenübersicht.
  */
 import { GeldFehler, kursAnzeigen, kursLesen, waehrungsName } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
@@ -9,6 +9,7 @@ import { abgleichBereich } from './abgleich.js';
 import { altimportBereich } from './altimport.js';
 import { darstellungsBereich } from './darstellung.js';
 import { h } from './dom.js';
+import { kontoBereich } from './konto.js';
 import { sicherungsBereich } from './sicherung.js';
 import { waehrungsWahl } from './waehrungswahl.js';
 
@@ -195,6 +196,7 @@ export function einstellungenAnsicht(kontext) {
             ),
           )
         : null,
+      kontoBereich(kontext, reise, aendern),
     ),
     reise.abgeschlossen ? null : abschliessenBereich(kontext, reise),
 

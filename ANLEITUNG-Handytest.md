@@ -58,6 +58,16 @@ Nur mit erfundenen Daten, eingerichtet nach `ANLEITUNG-Abgleich.md`.
 - [ ] iPhone: App ganz schließen und am nächsten Tag öffnen: Der Abgleich läuft ohne neue Eingabe der Passphrase.
 - [ ] iPhone: Dasselbe nach mehr als einer Woche ohne Benutzung.
 
+## Gemeinsames Konto (Stufe 9)
+
+Nur mit erfundenen Daten. Vorher auf beiden Handys die neue Fassung laden, sonst zeigt das alte falsche Salden.
+
+- [ ] Reise mit drei Personen, Einstellungen → „Gemeinsames Konto“: zwei Personen antippen, „Einschalten“.
+- [ ] Neue Ausgabe über 90 € für alle drei, „Bezahlt von“ → „Gemeinsames Konto“: Die beiden Inhaber haben je +15 €, die dritte Person −30 €.
+- [ ] Saldo → „Gemeinsames Konto“: Die Überweisung geht an das Konto oder kommt von ihm, „Als bezahlt erfassen“ gleicht aus.
+- [ ] Neue Reise mit denselben Personen: Das Konto ist aus und steht nicht beim Erfassen, die Inhaber sind schon eingetragen.
+- [ ] Nach dem Abgleich zeigt das andere Handy dieselben Salden.
+
 ## Prüfliste
 
 Jeden Punkt auf beiden Handys abhaken.

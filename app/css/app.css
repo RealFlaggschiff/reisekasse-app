@@ -265,7 +265,7 @@ button.zurueck { margin-left: -4px; min-height: 32px; flex: 0 0 auto; }
 .zeile-saldo { min-height: 52px; }
 .zeile-saldo .betrag-spalte { font-weight: 600; }
 .ueberweisung .kopf { font-size: 1.05rem; }
-.ueberweisung .bezahlt { padding-left: 0; }
+.ueberweisung .bezahlt, .ueberweisung .vom-konto { padding-left: 0; }
 .betrag-spalte { text-align: right; }
 
 /* Währung wählen (4j): Knopf, darunter Suchfeld und Treffer */

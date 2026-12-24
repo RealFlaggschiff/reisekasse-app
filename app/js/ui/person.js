@@ -3,6 +3,7 @@
  * Ansicht „Saldo von …“: wie der Saldo einer Person zustande kommt. Bezahlt, Verbraucht und Zahlungen
  * mit Einzelposten, oben die Rechnung. Antippen eines Postens öffnet die Buchung.
  */
+import { teilVon, zahlerVon } from '../berechnung.js';
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
@@ -37,6 +38,9 @@ export function personAnsicht(kontext, personId) {
   const wann = (b) => `${tagAnzeigen(b.datum, heuteTag)}${b.zeit ? ` · ${b.zeit}` : ''}`;
   /** @param {import('../eintraege.js').Buchung} b */
   const original = (b) => (b.waehrung === code ? '' : ` · ${betragAnzeigen(b.betrag, b.waehrung)}`);
+
+  /** @param {import('../eintraege.js').Buchung} b */
+  const vomKonto = (b) => (zahlerVon(b).length > 1 ? ` · ${teilVon(zahlerVon(b).length)} von ${geld(b.betragBasis)}, gemeinsames Konto` : '');
 
   /**
    * @param {string} id
@@ -97,7 +101,7 @@ export function personAnsicht(kontext, personId) {
       r.bezahlt.map(({ buchung: b, betrag }) => ({
         buchung: b,
         titel: b.beschreibung || 'Ohne Beschreibung',
-        unterzeile: `${wann(b)}${original(b)}`,
+        unterzeile: `${wann(b)}${original(b)}${vomKonto(b)}`,
         betrag: geld(betrag),
       })),
     ),
@@ -116,7 +120,7 @@ export function personAnsicht(kontext, personId) {
       'Zahlungen',
       r.zahlungen.map(({ buchung: b, betrag }) => ({
         buchung: b,
-        titel: b.bezahltVon === personId ? `an ${b.fuerPersonen.map(name).join(', ')}` : `von ${name(b.bezahltVon)}`,
+        titel: kasse.zahlungText(b, betrag),
         unterzeile: `${wann(b)}${original(b)}${b.beschreibung ? ` · ${b.beschreibung}` : ''}`,
         betrag: mitVorzeichen(betrag),
         klasse: farbe(betrag),
