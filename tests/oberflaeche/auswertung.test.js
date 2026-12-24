@@ -108,3 +108,20 @@ test('Antippen einer Kategorie zeigt ihre Ausgaben, Antippen einer Ausgabe öffn
   assert.equal(await seite.werte('document.querySelector("#beschreibung").value'), 'Pizza');
   assert.deepEqual(seite.konsolenfehler, []);
 });
+
+test('Export für Excel: Hinweis, Tabelle der offenen Reise und passt in die Breite', async () => {
+  const { seite } = edge;
+  await seite.werte('location.hash = "auswertung"');
+  await seite.warteAufElement('#export-speichern');
+  assert.match(await seite.text('#export'), /nicht verschlüsselt/);
+  await seite.werte(`navigator.canShare = () => true;
+    navigator.share = async ({ files }) => { window.geteilt = { name: files[0].name, typ: files[0].type, text: new TextDecoder('utf-8', { ignoreBOM: true }).decode(await files[0].arrayBuffer()) }; };`);
+  await seite.tippe('#export-speichern');
+  await seite.warteAufText('#export-status', 'Tabelle weitergegeben.');
+  const { name, typ, text } = await seite.werte('window.geteilt');
+  assert.match(name, /^reisekasse-.+\.csv$/);
+  assert.equal(typ, 'text/csv');
+  assert.ok(text.startsWith('\ufeffDatum;Uhrzeit;Beschreibung;'));
+  assert.ok(await seite.werte('document.documentElement.scrollWidth <= innerWidth'));
+  assert.deepEqual(seite.konsolenfehler, []);
+});

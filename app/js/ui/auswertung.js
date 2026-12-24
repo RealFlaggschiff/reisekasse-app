@@ -1,13 +1,15 @@
 // @ts-check
 /**
- * Ansicht „Auswertung“ (5c): Kennzahlen, Ausgaben nach Kategorien, Verbrauch je Person und Ausgaben je Tag.
+ * Ansicht „Auswertung“ (5c): Kennzahlen, Ausgaben nach Kategorien, Verbrauch je Person, Ausgaben je Tag und Export für Excel (10a).
  * Balken sind einfache Flächen, ohne Bibliothek.
  */
 import { heute, tagAnzeigen, tagKurz } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { kategorie } from '../kategorien.js';
-import { reiseZeile } from './bausteine.js';
+import { tabelleErstellen } from '../tabelle.js';
+import { ausfuehren, reiseZeile } from './bausteine.js';
 import { h } from './dom.js';
+import { dateiWeitergeben } from './teilen.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
@@ -168,6 +170,34 @@ export function auswertungAnsicht(kontext) {
     personen,
     // Bei nur einem Tag sagt eine einzelne Säule nichts.
     ...(a.tage.length > 1 ? [h('h2', {}, 'Je Tag'), tage, achse] : []),
+    exportBereich(kasse, reise),
+  );
+}
+
+/**
+ * Speichert die Ausgaben der Reise als Tabelle, über den Teilen-Dialog oder als Download.
+ * @param {import('../kasse.js').Kasse} kasse
+ * @param {import('../eintraege.js').Reise} reise
+ */
+function exportBereich(kasse, reise) {
+  const status = h('p', { class: 'leise', role: 'status', id: 'export-status' });
+  const fehler = h('p', { class: 'fehler', role: 'alert' });
+  const speichern = () =>
+    ausfuehren(fehler, async () => {
+      status.textContent = '';
+      const { dateiname, text } = tabelleErstellen(kasse, reise.id);
+      const ergebnis = await dateiWeitergeben(new File([text], dateiname, { type: 'text/csv' }));
+      if (ergebnis === 'geteilt') status.textContent = 'Tabelle weitergegeben.';
+      if (ergebnis === 'gespeichert') status.textContent = `Tabelle als Download gespeichert: ${dateiname}`;
+    });
+  return h(
+    'div',
+    { class: 'export', id: 'export' },
+    h('h2', {}, 'Export für Excel'),
+    h('p', { class: 'leise' }, `Alle Ausgaben von „${reise.name}“ als Tabelle (CSV). Die Datei ist nicht verschlüsselt: Wer sie bekommt, kann sie lesen.`),
+    h('button', { type: 'button', id: 'export-speichern', onclick: speichern }, 'Tabelle speichern'),
+    status,
+    fehler,
   );
 }
 

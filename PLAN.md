@@ -6,11 +6,11 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Stufe 9 (gemeinsames Konto) ist fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
+- Aktuell: Von Stufe 10 ist 10a (Backup und Export) fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: Stufe 10, wenn der Nutzer sie startet
-- Letzter grüner Stand: 24.12.2026, 691 Tests ohne Oberfläche grün; alle 96 Oberflächentests zuletzt vor der Änderung am Service Worker (Fassung 46), danach nur `unterpfad`
+- Nächster Schritt: 10b, sobald Rückmeldungen aus dem Nachtest da sind; sonst Stufe 11, wenn der Nutzer sie startet
+- Letzter grüner Stand: 24.12.2026, 705 Tests ohne Oberfläche und alle 101 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -568,14 +568,25 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Bekannte Grenze: Ein Handy mit einer App-Fassung vor dem 24.12.2026 rechnet den ganzen Betrag dem ersten Inhaber an, bis es
     aktualisiert ist
 
-### Stufe 10 – Backup und Export ⬜
+### Stufe 10 – Backup und Export 🔄
 **Ziel:** Daten sichern und mitnehmen.
 
-- ⬜ 10a Backup und Export
+- ✅ 10a Backup und Export
   - Verschlüsseltes Backup im Format des Abgleichs speichern
   - Die einfache Sicherung aus 4f wird damit verschlüsselt
   - Backup wieder einlesen
   - CSV-Export unverschlüsselt mit Warnhinweis
+  - *Entschieden (24.12.2026):* Sicherungen sind immer verschlüsselt, mit Abgleich ohne Eingabe mit dessen Passphrase, sonst mit einer
+    eigenen. Alte unverschlüsselte lassen sich weiter einlesen.
+  - *Entschieden (24.12.2026):* Der Export steht unten in der Auswertung (Variante B). Grund: Er betrifft nur die offene Reise.
+  - *Festgelegt (24.12.2026):* Die Metadatei liegt in der Sicherung und beim Abgleich auch auf dem Gerät. Grund: So genügt auf einem
+    neuen Handy die Passphrase, und das Speichern geht ohne Netz.
+  - *Festgelegt (24.12.2026):* Wurde der Abgleich woanders mit einer neuen Passphrase eingerichtet, fragt das Speichern nach einer eigenen.
+    Grund: Sonst gälte still die alte.
+  - *Festgelegt (24.12.2026):* Erlaubt der Browser das Teilen nach dem Verschlüsseln nicht mehr, kommt ein Knopf „Datei speichern“.
+  - *Festgelegt (24.12.2026):* Die Tabelle ist für ein deutsches Excel (Semikolon, Komma, TT.MM.JJJJ) und enthält nur Ausgaben.
+    Grund: Mit Zahlungen ergäbe die Summe der Spalte nicht die Ausgaben der Reise.
+  - *Festgelegt (24.12.2026):* Texte, die wie eine Formel beginnen, bekommen einen Apostroph. Grund: Excel würde sie sonst ausführen.
 - ⬜ 10b Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
@@ -608,6 +619,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Neues Gerät per QR-Code einrichten, ohne die Passphrase zu übertragen (20.12.2026, von Claude)
 ### Risiken und Grenzen
 - Haben zwei Geräte für dieselbe Reise verschiedene Basiswährungen und schon Ausgaben, übernehmen sie nichts voneinander, bis die Währung wieder gleich ist; ein Hinweis nennt die Reise
+- Ist die Passphrase einer Sicherung vergessen, lässt sie sich nie mehr öffnen
 - Wer auf dem iPhone das Symbol der App löscht, löscht alle lokalen Daten; schützen kann nur Abgleich oder Backup
 - Dass Home-Bildschirm-Apps von der 7-Tage-Löschregel von Safari ausgenommen sind, dokumentiert Apple nicht eindeutig
 - Gehen die Uhren zweier Geräte auseinander, gewinnt bei gleichzeitiger Bearbeitung derselben Ausgabe die spätere Uhr

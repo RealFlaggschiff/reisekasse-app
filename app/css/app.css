@@ -296,8 +296,11 @@ button.auswahl:disabled { color: var(--text-leise); }
 #sicherung-uebersicht > button.haupt { margin-top: 4px; }
 #sicherung-eingabe > label:first-child { margin-top: 4px; }
 #sicherung-eingabe > button.haupt { margin-top: 12px; }
-#sicherung-status { overflow-wrap: anywhere; }
+#sicherung-status, #export-status { overflow-wrap: anywhere; }
 
+/* Export für Excel (10a) */
+.export > p { overflow-wrap: anywhere; }
+.export > button { width: 100%; }
 
 /* Import aus der alten App (7b) */
 .altimport { margin-top: 20px; }

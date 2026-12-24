@@ -68,6 +68,19 @@ Nur mit erfundenen Daten. Vorher auf beiden Handys die neue Fassung laden, sonst
 - [ ] Neue Reise mit denselben Personen: Das Konto ist aus und steht nicht beim Erfassen, die Inhaber sind schon eingetragen.
 - [ ] Nach dem Abgleich zeigt das andere Handy dieselben Salden.
 
+## Sicherung und Export (Stufe 10)
+
+Erst auf beiden Handys die neue Fassung öffnen: Eine ältere kann verschlüsselte Sicherungen nicht lesen.
+
+- [ ] Ohne Abgleich: Einstellungen → Sicherung → „Speichern“ fragt nach einer Passphrase, danach lässt sich die Datei speichern.
+  Steht dort „Die Sicherung ist verschlüsselt.“, einmal auf „Datei speichern“ tippen.
+- [ ] Mit Abgleich: „Speichern“ geht ohne Passphrase.
+- [ ] Auf dem anderen Handy „Einlesen …“: Mit falscher Passphrase kommt eine Meldung, mit der richtigen die Übersicht der Reisen.
+  Gleichen beide Handys ab, öffnet sich die Datei ohne Passphrase.
+- [ ] Eine alte, unverschlüsselte Sicherung lässt sich noch einlesen.
+- [ ] Auswertung, ganz unten: „Tabelle speichern“ und die Datei am Rechner in Excel öffnen. Umlaute stimmen, jede Angabe steht in
+  einer eigenen Spalte, und mit den Beträgen lässt sich rechnen.
+
 ## Prüfliste
 
 Jeden Punkt auf beiden Handys abhaken.
@@ -95,9 +108,9 @@ Jeden Punkt auf beiden Handys abhaken.
 - [ ] Reise abschließen (Saldo, ganz unten): Übersicht zeigt „Abgeschlossen“, Ausgaben lassen sich nur ansehen; „Wieder öffnen“ macht sie wieder änderbar.
 - [ ] App ganz schließen und neu öffnen: alle Daten sind noch da.
 - [ ] Einstellungen → Sicherung → „Speichern“: Am iPhone öffnet sich der Teilen-Dialog, dort „In Dateien sichern“ oder Mail an dich selbst.
-  Am Android landet die Datei meist direkt unter „Downloads“. Der Hinweis „nicht verschlüsselt“ ist zu sehen.
+  Am Android landet die Datei meist direkt unter „Downloads“. Ohne Abgleich fragt die App vorher nach einer Passphrase.
 - [ ] Auf dem jeweils anderen Handy beim ersten Start „Sicherung einlesen …“ (oder später unter Einstellungen → Sicherung → „Einlesen …“):
-  Datei auswählen, die Übersicht zeigt die Reisen, „Übernehmen“ → Reisen und Ausgaben sind da, die Salden stimmen.
+  Datei auswählen, Passphrase eingeben, die Übersicht zeigt die Reisen, „Übernehmen“ → Reisen und Ausgaben sind da, die Salden stimmen.
 - [ ] Flugmodus an, App neu öffnen: startet trotzdem, Ausgaben in EUR lassen sich erfassen.
 - [ ] Im Flugmodus Fremdwährung: letzter bekannter Kurs oder Bitte um Eingabe von Hand, keine Fehlermeldung ohne Ausweg.
 - [ ] Dunkler Modus des Handys: alles lesbar.
