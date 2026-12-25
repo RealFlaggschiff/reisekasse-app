@@ -6,12 +6,13 @@ import { waehrungsName } from '../geld.js';
 import { abgleichBereich } from './abgleich.js';
 import { ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
+import { kopfleiste, zurueckImVerlauf } from './kopf.js';
 import { sicherungsBereich } from './sicherung.js';
 import { waehrungsWahl } from './waehrungswahl.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
- * @returns {HTMLElement}
+ * @returns {import('./app.js').Seite}
  */
 export function reiseNeuAnsicht(kontext) {
   const { kasse } = kontext;
@@ -95,6 +96,7 @@ export function reiseNeuAnsicht(kontext) {
     'form',
     {
       class: 'inhalt',
+      id: 'reise-formular',
       novalidate: true,
       onsubmit: (/** @type {SubmitEvent} */ e) => {
         e.preventDefault();
@@ -106,7 +108,6 @@ export function reiseNeuAnsicht(kontext) {
         });
       },
     },
-    h('h1', {}, ersteReise ? 'Erste Reise anlegen' : 'Neue Reise'),
     ersteReise ? h('p', { class: 'leise' }, 'Lege fest, wer mitreist. Ausgaben teilt die Reisekasse gleichmäßig auf.') : null,
     h('label', { for: 'reise-name' }, 'Name der Reise'),
     name,
@@ -136,12 +137,6 @@ export function reiseNeuAnsicht(kontext) {
               ],
         )
       : null,
-    h(
-      'div',
-      { class: 'unten-fest' },
-      h('button', { type: 'submit', class: 'haupt', id: 'reise-anlegen' }, 'Reise anlegen'),
-      ersteReise ? null : h('button', { type: 'button', class: 'link', onclick: () => history.back() }, 'Abbrechen'),
-    ),
   );
 
   neuePerson.addEventListener('keydown', (e) => {
@@ -151,5 +146,12 @@ export function reiseNeuAnsicht(kontext) {
     }
   });
   zeichnePersonen();
-  return formular;
+  // Der Knopf steht außerhalb des Formulars, damit er beim Scrollen über der Leiste stehen bleibt.
+  const anlegen = h('button', { type: 'submit', class: 'haupt', id: 'reise-anlegen' }, 'Reise anlegen');
+  anlegen.setAttribute('form', formular.id);
+  return {
+    kopf: ersteReise ? kopfleiste({ titel: 'Erste Reise anlegen' }) : kopfleiste({ titel: 'Neue Reise', zurueck: zurueckImVerlauf() }),
+    inhalt: formular,
+    fuss: anlegen,
+  };
 }

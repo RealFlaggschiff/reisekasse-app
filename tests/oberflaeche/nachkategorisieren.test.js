@@ -71,7 +71,7 @@ test('Antippen ändert, ✓ bestätigt; die Zeile bleibt zum Korrigieren stehen'
 
 test('aufhören und weitermachen, auch nach dem Neuladen und in einer abgeschlossenen Reise', async () => {
   const { seite } = edge;
-  await seite.tippe('#zur-auswertung');
+  await seite.tippe('#zurueck');
   await seite.warteAufText('#kategorien-pruefen', '2 prüfen ›');
   assert.match(await seite.text('#auswertung-kategorien'), /🍻 Getränke/);
   await seite.werte(`location.hash = 'einstellungen'`);

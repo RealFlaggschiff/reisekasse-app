@@ -51,7 +51,7 @@ test('die Kategorie folgt der Beschreibung, bis man selbst eine wählt', async (
   await seite.tippe('#ausgaben .buchung');
   await seite.warteAufText('h1', 'Ausgabe bearbeiten');
   assert.equal(await seite.text('#kategorie'), '🍻 Getränke');
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warteAufElement('#ausgaben');
 });
 
@@ -62,6 +62,6 @@ test('eine früher selbst gewählte Kategorie gilt für dieselbe Beschreibung', 
   assert.equal(await seite.text('#kategorie'), '🍻 Getränke · automatisch');
   await seite.fuelle('#beschreibung', 'Pizza mit Ben');
   assert.equal(await seite.text('#kategorie'), '🍽 Essen gehen · automatisch');
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warteAufElement('#ausgaben');
 });

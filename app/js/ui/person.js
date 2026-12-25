@@ -7,27 +7,27 @@ import { teilVon, zahlerVon } from '../berechnung.js';
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
-import { reiseZeile } from './bausteine.js';
 import { h } from './dom.js';
+import { reiseKopf } from './kopf.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
  * @param {string} personId
- * @returns {HTMLElement}
+ * @returns {import('./app.js').Seite}
  */
 export function personAnsicht(kontext, personId) {
   const { kasse } = kontext;
   const reise = kasse.aktiveReise();
-  if (!reise) return h('div');
+  if (!reise) return { inhalt: h('div') };
   const code = reise.basiswaehrung;
-  const zurueck = reiseZeile(kontext, reise, { id: 'zu-saldo', ziel: 'saldo', text: 'Saldo' });
+  const kopf = reiseKopf(kontext, reise, { ziel: 'saldo', text: 'Zurück zum Saldo' });
   /** @type {ReturnType<typeof kasse.saldoNachvollziehen>} */
   let r;
   try {
     r = kasse.saldoNachvollziehen(reise.id, personId);
   } catch (f) {
     if (!(f instanceof KassenFehler)) throw f;
-    return h('div', { class: 'inhalt' }, zurueck, h('h1', {}, 'Saldo'), h('p', { class: 'fehler' }, f.message));
+    return { kopf, inhalt: h('div', { class: 'inhalt' }, h('h1', {}, 'Saldo'), h('p', { class: 'fehler' }, f.message)) };
   }
   const name = (/** @type {string} */ id) => kasse.personen.get(id)?.name ?? '?';
   const heuteTag = heute(kontext.jetzt());
@@ -87,10 +87,9 @@ export function personAnsicht(kontext, personId) {
   );
 
   const leer = r.bezahlt.length + r.verbraucht.length + r.zahlungen.length === 0;
-  return h(
+  const inhalt = h(
     'div',
     { class: 'inhalt' },
-    zurueck,
     h('h1', {}, `Saldo von ${name(personId)}`),
     h('p', { class: 'leise' }, 'Bezahlt minus Verbraucht, dazu geleistete und erhaltene Zahlungen.'),
     rechnung,
@@ -127,4 +126,5 @@ export function personAnsicht(kontext, personId) {
       })),
     ),
   );
+  return { kopf, inhalt };
 }

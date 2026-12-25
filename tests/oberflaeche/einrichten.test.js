@@ -33,7 +33,7 @@ test('ohne Einrichtung kein Symbol und keine Anfrage', async () => {
 test('erstes Gerät: Zugang prüfen, Passphrase ausdenken, danach liegt der Stand verschlüsselt bei GitHub', async () => {
   const { seite } = edge;
   const wert = (/** @type {string} */ feld, /** @type {string} */ was) => seite.werte(`document.querySelector('${feld}').${was}`);
-  await seite.werte(`location.hash = 'einstellungen'`);
+  await seite.werte(`location.hash = 'app-einstellungen'`);
   await seite.tippe('#abgleich-einrichten');
   await seite.warteAufText('h1', 'Zugang zu GitHub');
 
@@ -57,7 +57,7 @@ test('erstes Gerät: Zugang prüfen, Passphrase ausdenken, danach liegt der Stan
   assert.equal(await wert('#abgleich-passphrase', 'type'), 'password');
 
   // Zurück verliert nichts.
-  await seite.tippe('#abgleich-zurueck');
+  await seite.tippe('#zurueck');
   await seite.warteAufText('h1', 'Zugang zu GitHub');
   assert.equal(await wert('#abgleich-token', 'value'), ZUGANG.token);
   await seite.tippe('#abgleich-weiter');

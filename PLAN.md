@@ -6,11 +6,11 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.0.0. Von Stufe 10 sind 10a (Backup und Export) und 10b (Versionsnummer) fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
+- Aktuell: Version 1.1.0. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer) und 10c (durchgängiges Design) fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10c, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
-- Letzter grüner Stand: 25.12.2026, 710 Tests ohne Oberfläche und alle 106 Oberflächentests
+- Nächster Schritt: 10d, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
+- Letzter grüner Stand: 25.12.2026, 710 Tests ohne Oberfläche und alle 111 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -598,7 +598,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     Grund: Mit Zahlungen ergäbe die Summe der Spalte nicht die Ausgaben der Reise.
   - *Festgelegt (24.12.2026):* Texte, die wie eine Formel beginnen, bekommen einen Apostroph. Grund: Excel würde sie sonst ausführen.
 - ✅ 10b Versionsnummer → R15
-  - Ganz unten in den Einstellungen steht die Version mit Datum, dieselbe Nummer nennen das Bundle und die Batch-Datei
+  - Ganz unten in den Einstellungen der App steht die Version mit Datum, dieselbe Nummer nennen das Bundle und die Batch-Datei
   - Hinweis oben in der App, sobald im Hintergrund eine neue Version geladen ist
   - *Festgelegt (25.12.2026):* Der Hinweis hat einen Knopf „Neu starten“. Grund: Eine App vom Home-Bildschirm lädt sonst erst neu, wenn
     man sie ganz schließt.
@@ -606,7 +606,17 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (25.12.2026):* Die Nummer steht an zwei Stellen, ein Test vergleicht sie. Grund: Der Browser bemerkt eine neue Version
     nur sicher, wenn sich `sw.js` selbst ändert.
   - Bekannte Grenze: Beim Wechsel von einer Fassung vor 1.0.0 kommt noch kein Hinweis
-- ⬜ 10c Feinschliff
+- ✅ 10c Durchgängiges Design (Wunsch des Nutzers)
+  - Fester Kopf auf jeder Seite; in einer Reise mit deren Namen, darunter die Überschrift der Seite
+  - Leiste „Reisen“ und „Einstellungen“ in der Reisenübersicht
+  - Einstellungen getrennt: was für alle Reisen gilt (Abgleich, Darstellung, Sicherung, Import, Version) und was zur Reise gehört
+  - *Entschieden (25.12.2026):* Im Kopf steht nur der Pfeil „‹“ und daneben der Name (Variante B). Grund: mehr Platz für lange Namen.
+    Ersetzt die Zeile „‹ Reisen“ aus 4j.
+  - *Entschieden (25.12.2026):* Das Symbol zum Abgleichen steht im Kopf aller Seiten außer Formularen, die Lupe neben „Ausgaben“.
+  - *Entschieden (25.12.2026):* In Formularen ersetzt der Pfeil „Abbrechen“.
+  - *Festgelegt (25.12.2026):* Einstellungen der App, Abgleich und Import gehen auch ohne Reise. Die Seite „Erste Reise anlegen“
+    behält ihre Knöpfe für Sicherung und Abgleich.
+- ⬜ 10d Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
 ### Stufe 11 – Sicherheitsprüfung 🔄

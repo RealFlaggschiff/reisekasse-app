@@ -9,19 +9,21 @@ import { zahlerVon } from '../berechnung.js';
 import { KassenFehler, KONTO_NAME } from '../kasse.js';
 import { kategorie, SONSTIGES } from '../kategorien.js';
 import { KursFehler } from '../kurse.js';
-import { abschlussKarte, aufzaehlung, ausfuehren, kategorieChips, reiseZeile } from './bausteine.js';
+import { abschlussKarte, aufzaehlung, ausfuehren, kategorieChips } from './bausteine.js';
 import { h } from './dom.js';
+import { reiseFormularKopf } from './kopf.js';
 import { waehrungsWahl } from './waehrungswahl.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
  * @param {string} parameter ID der Buchung beim Bearbeiten, sonst leer.
- * @returns {HTMLElement}
+ * @returns {import('./app.js').Seite}
  */
 export function erfassenAnsicht(kontext, parameter) {
   const { kasse } = kontext;
   const reise = kasse.aktiveReise();
-  if (!reise) return h('div');
+  if (!reise) return { inhalt: h('div') };
+  const kopf = reiseFormularKopf(reise);
   const reiseId = reise.id;
   const personen = kasse.personenDerReise(reise);
   const code = reise.basiswaehrung;
@@ -34,12 +36,12 @@ export function erfassenAnsicht(kontext, parameter) {
       vorhanden = kasse.buchung(parameter);
     } catch (f) {
       if (!(f instanceof KassenFehler)) throw f;
-      return h('div', { class: 'inhalt' }, reiseZeile(kontext, reise), h('h1', {}, 'Ausgabe'), h('p', { class: 'fehler' }, f.message));
+      return { kopf, inhalt: h('div', { class: 'inhalt' }, h('h1', {}, 'Ausgabe'), h('p', { class: 'fehler' }, f.message)) };
     }
   }
   // In einer abgeschlossenen Reise lässt sich eine Buchung nur ansehen (6a).
   const zu = Boolean(reise.abgeschlossen);
-  if (zu && !vorhanden) return h('div', { class: 'inhalt' }, reiseZeile(kontext, reise), h('h1', {}, 'Neue Ausgabe'), abschlussKarte(kontext, reise));
+  if (zu && !vorhanden) return { kopf, inhalt: h('div', { class: 'inhalt' }, h('h1', {}, 'Neue Ausgabe'), abschlussKarte(kontext, reise)) };
   const vorbelegung = kasse.vorbelegung(reise.id, kontext.jetzt());
   const art = vorhanden?.art ?? 'ausgabe';
   let bezahltVon = vorhanden?.bezahltVon ?? vorbelegung.bezahltVon;
@@ -434,7 +436,7 @@ export function erfassenAnsicht(kontext, parameter) {
         });
       },
     },
-    h('div', { class: 'kopf' }, h('h1', {}, titel), h('button', { type: 'button', class: 'link', onclick: () => history.back() }, zu ? 'Zurück' : 'Abbrechen')),
+    h('h1', {}, titel),
     zu ? abschlussKarte(kontext, reise) : null,
     h(
       'fieldset',
@@ -487,5 +489,5 @@ export function erfassenAnsicht(kontext, parameter) {
   kategorieZeichnen();
   kursLaden();
   if (!vorhanden) queueMicrotask(() => betrag.focus());
-  return formular;
+  return { kopf, inhalt: formular };
 }

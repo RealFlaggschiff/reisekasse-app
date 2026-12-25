@@ -4,9 +4,10 @@
  */
 import { abrechnungsText } from '../abrechnung.js';
 import { betragAnzeigen } from '../geld.js';
-import { abschliessenBereich, abschlussKarte, aufzaehlung, ausfuehren, reiseZeile } from './bausteine.js';
+import { abschliessenBereich, abschlussKarte, aufzaehlung, ausfuehren } from './bausteine.js';
 import { KONTO_NAME } from '../kasse.js';
 import { h } from './dom.js';
+import { reiseKopf } from './kopf.js';
 import { mailAdresse, teilen } from './teilen.js';
 
 /** Reisen, in denen der Ausgleich über das gemeinsame Konto gewählt ist. Nur bis zum nächsten Start der App. @type {Set<string>} */
@@ -20,12 +21,12 @@ function wahlZeigen(e) {
 
 /**
  * @param {import('./app.js').Kontext} kontext
- * @returns {HTMLElement | { inhalt: HTMLElement, fuss: HTMLElement }}
+ * @returns {import('./app.js').Seite}
  */
 export function saldoAnsicht(kontext) {
   const { kasse } = kontext;
   const reise = kasse.aktiveReise();
-  if (!reise) return h('div');
+  if (!reise) return { inhalt: h('div') };
   const code = reise.basiswaehrung;
   const { salden, ueberweisungen } = kasse.abrechnung(reise.id);
   const ich = kasse.ichBin(reise.id);
@@ -223,7 +224,6 @@ export function saldoAnsicht(kontext) {
   const inhalt = h(
     'div',
     { class: 'inhalt' },
-    reiseZeile(kontext, reise),
     h('h1', {}, 'Saldo'),
     reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
     h('p', { class: 'leise' }, 'Plus: bekommt Geld zurück. Minus: muss noch zahlen. Antippen zeigt, wie der Saldo zustande kommt.'),
@@ -241,5 +241,5 @@ export function saldoAnsicht(kontext) {
     perMail,
     status,
   );
-  return { inhalt, fuss };
+  return { kopf: reiseKopf(kontext, reise), inhalt, fuss };
 }

@@ -31,7 +31,7 @@ async function handy(modus) {
 }
 const hintergrund = () => edge.seite.werte('getComputedStyle(document.body).backgroundColor');
 const zuDenEinstellungen = async () => {
-  await edge.seite.werte("location.hash = 'einstellungen'");
+  await edge.seite.werte("location.hash = 'app-einstellungen'");
   await edge.seite.warteAufElement('#darstellung');
 };
 

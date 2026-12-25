@@ -29,12 +29,12 @@ after(async () => {
   await server?.schliessen();
 });
 
-test('Ganz unten in den Einstellungen steht die Version mit Datum, beim ersten Start ohne Hinweis', async () => {
+test('Ganz unten in den Einstellungen der App steht die Version mit Datum, beim ersten Start ohne Hinweis', async () => {
   const { seite } = edge;
   await seite.oeffne(server.url);
   await seite.warte('navigator.serviceWorker.controller !== null', 10000);
   await reiseAnlegen(seite, 'Rom', ['Anna', 'Ben']);
-  await seite.werte(`location.hash = 'einstellungen'`);
+  await seite.werte(`location.hash = 'app-einstellungen'`);
   await seite.warteAufElement('#version');
   assert.equal(await seite.werte(VERSIONSZEILE), `Version ${VERSION} vom ${tagKurz(VERSION_VOM)}`);
   assert.equal(await seite.werte(`document.querySelector('.inhalt').lastElementChild.id`), 'version');
@@ -57,10 +57,19 @@ test('Nach dem Hochladen: Der Start zeigt noch die alte Version, der Hinweis bri
   assert.match(await seite.werte(VERSIONSZEILE), new RegExp(`^Version ${VERSION.replaceAll('.', '\\.')} `), 'es läuft noch die alte');
   assert.match(await seite.werte(`document.querySelector('${HINWEIS}').innerText`), /Neue Version 9\.8\.7 geladen/);
 
+  const abstand = await seite.werte(`(() => {
+    window.scrollTo(0, 400);
+    const unten = document.querySelector('${HINWEIS}').getBoundingClientRect().bottom;
+    const kopf = document.querySelector('.kopfleiste').getBoundingClientRect().top;
+    window.scrollTo(0, 0);
+    return kopf - unten;
+  })()`);
+  assert.ok(Math.abs(abstand) <= 1, `der Kopf steht direkt unter dem Hinweis, Abstand ${abstand}`);
+
   await seite.werte(`location.hash = 'saldo'`);
   await seite.warte(`document.querySelector('nav [aria-current=page]')?.innerText === 'Saldo'`);
   assert.equal(await seite.werte(`document.querySelectorAll('${HINWEIS}').length`), 1, 'er bleibt beim Wechsel der Ansicht');
-  await seite.werte(`location.hash = 'einstellungen'`);
+  await seite.werte(`location.hash = 'app-einstellungen'`);
   await seite.warteAufElement('#version');
 
   await seite.tippe(`${HINWEIS} button`);

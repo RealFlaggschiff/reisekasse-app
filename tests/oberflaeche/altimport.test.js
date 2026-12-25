@@ -41,12 +41,12 @@ const dateiWaehlen = (text, name = 'Trip_Schweden.xml') =>
   })()`);
 
 const zuEinstellungen = async () => {
-  await edge.seite.werte(`location.hash = 'einstellungen'`);
+  await edge.seite.werte(`location.hash = 'app-einstellungen'`);
   await edge.seite.warteAufElement('#import-waehlen');
 };
 const gesperrt = () => edge.seite.werte(`document.querySelector('#import-uebernehmen').disabled`);
 
-test('Knopf steht nur in den Einstellungen; eine fremde Datei wird abgelehnt', async () => {
+test('Knopf steht nur in den Einstellungen der App; eine fremde Datei wird abgelehnt', async () => {
   const { seite } = edge;
   await seite.oeffne(server.url);
   await seite.warteAufElement('#reise-name');
@@ -128,7 +128,7 @@ test('noch einmal: Warnung vor doppelten Ausgaben, ohne Abschluss importieren', 
   await seite.tippe('#import-uebernehmen');
   await seite.tippe('#import-kategorien');
   await seite.warteAufText('h1', 'Kategorien prüfen');
-  assert.equal(await seite.text('.reise-hier'), 'Kroatien');
+  assert.equal(await seite.text('#reise-titel'), 'Kroatien');
   await seite.werte(`location.hash = 'reisen'`);
   await seite.warteAufText('h1', 'Reisen');
   // Beide Reisen haben denselben Beginn; ihre Reihenfolge ist egal.
@@ -145,7 +145,7 @@ test('abbrechen, und nach dem Neuladen fragt die Seite wieder nach der Datei', a
   await seite.warteAufElement('#import-waehlen');
   await dateiWaehlen(XML);
   await seite.warteAufElement('#import-name');
-  await seite.tippe('#import-abbrechen');
+  await seite.tippe('#zurueck');
   await seite.warteAufText('h1', 'Einstellungen');
   assert.deepEqual(seite.konsolenfehler, []);
 });

@@ -4,12 +4,14 @@
  */
 import { zeitraumAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
+import { abgleichSymbol } from './abgleich-symbol.js';
 import { ausfuehren, statusSchild } from './bausteine.js';
 import { h } from './dom.js';
+import { kopfleiste } from './kopf.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
- * @returns {{ inhalt: HTMLElement, fuss: HTMLElement }}
+ * @returns {import('./app.js').Seite}
  */
 export function reisenAnsicht(kontext) {
   const { kasse } = kontext;
@@ -57,7 +59,7 @@ export function reisenAnsicht(kontext) {
     }),
   );
 
-  const inhalt = h('div', { class: 'inhalt' }, h('h1', {}, 'Reisen'), fehler, liste);
+  const inhalt = h('div', { class: 'inhalt' }, fehler, liste);
   const fuss = h('button', { type: 'button', class: 'haupt', id: 'neue-reise', onclick: () => kontext.gehe('reise-neu') }, '+ Neue Reise');
-  return { inhalt, fuss };
+  return { kopf: kopfleiste({ titel: 'Reisen', symbol: abgleichSymbol(kontext) }), inhalt, fuss };
 }

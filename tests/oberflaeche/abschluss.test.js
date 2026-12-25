@@ -40,7 +40,7 @@ async function bereich(nummer) {
 
 async function zurUebersicht() {
   await bereich(1);
-  await edge.seite.tippe('#zu-reisen');
+  await edge.seite.tippe('#zurueck');
   await edge.seite.warteAufElement('#reisen-liste');
 }
 

@@ -66,8 +66,8 @@ test('Einstellungen: Person hinzufügen, umbenennen, „ich bin“ und entfernen
 test('zweite Reise über die Reisenübersicht, mit Person aus früherer Reise', async () => {
   const { seite } = edge;
   await seite.tippe('nav.leiste button:first-child');
-  await seite.warteAufElement('#zu-reisen');
-  await seite.tippe('#zu-reisen');
+  await seite.warteAufElement('#zurueck');
+  await seite.tippe('#zurueck');
   await seite.warteAufText('h1', 'Reisen');
   await seite.tippe('#neue-reise');
   await seite.warteAufText('h1', 'Neue Reise');
@@ -89,7 +89,7 @@ test('Reisenübersicht: neueste oben, mit Personen und Summe; Antippen wechselt 
   await seite.warteAufText('h1', 'Einstellungen');
   await seite.tippe('nav.leiste button:first-child');
   await seite.warteAufText('#reise-titel', 'Wien <img src=x onerror=alert(1)>');
-  await seite.tippe('#zu-reisen');
+  await seite.tippe('#zurueck');
   await seite.warteAufText('h1', 'Reisen');
   assert.deepEqual(await seite.texte('#reisen-liste .reise-name'), ['Wien <img src=x onerror=alert(1)>', 'Thailand 2027']);
   assert.deepEqual(await seite.texte('#reisen-liste .reise-info'), ['Noch keine Ausgaben · 2 Personen', 'Noch keine Ausgaben · 2 Personen']);

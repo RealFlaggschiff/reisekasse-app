@@ -60,7 +60,7 @@ test('Zahler und Personen wählen; der Zahler bleibt für die nächste Ausgabe v
 
   await seite.tippe('#neue-ausgabe');
   assert.deepEqual(await gewaehlt(seite, '#bezahlt-von'), ['Ben']);
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warteAufElement('#neue-ausgabe');
 });
 
@@ -76,7 +76,7 @@ test('falsche Eingaben werden verständlich gemeldet und nichts wird gespeichert
   await seite.tippe('#fuer-keiner');
   await seite.tippe('#speichern');
   assert.match(await seite.text('#fehler'), /für wen/);
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warte(`${BUCHUNGEN}.length === 2`);
 });
 
@@ -116,7 +116,7 @@ test('Uhrzeit: in der Liste sichtbar, frühere Uhrzeit am selben Tag steht weite
   await seite.tippe('#ausgaben li:last-child .buchung');
   await seite.warteAufText('h1', 'Ausgabe bearbeiten');
   assert.equal(await seite.werte('document.querySelector("#zeit").value'), '00:01');
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warteAufElement('#neue-ausgabe');
   assert.deepEqual(seite.konsolenfehler, []);
 });

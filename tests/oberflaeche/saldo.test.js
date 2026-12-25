@@ -69,7 +69,7 @@ test('Zahlungen stehen in der Liste, zählen aber nicht zur Gesamtsumme', async 
   assert.equal(await seite.werte('document.querySelector("#kategorie") === null'), true, 'Zahlungen haben keine Kategorie');
   await chipTippen(seite, '#fuer', 'Carla');
   await seite.warte('[...document.querySelectorAll("#fuer .chip[aria-pressed=true]")].length === 1');
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warteAufElement('#ausgaben');
   assert.deepEqual(seite.konsolenfehler, []);
 });
@@ -138,7 +138,7 @@ test('Saldo je Person nachvollziehen: Antippen zeigt Bezahlt, Verbraucht, Zahlun
   assert.deepEqual((await seite.texte('#zahlungen .titel:first-child')).sort(), ['von Ben', 'von Carla']);
   assert.ok(await seite.werte('document.documentElement.scrollWidth <= innerWidth'));
 
-  await seite.tippe('#zu-saldo');
+  await seite.tippe('#zurueck');
   await seite.warteAufText('h1', 'Saldo');
   assert.deepEqual(await seite.werte(SALDEN), ['Anna 0,00 €', 'Ben 0,00 €', 'Carla 0,00 €']);
   assert.deepEqual(seite.konsolenfehler, []);

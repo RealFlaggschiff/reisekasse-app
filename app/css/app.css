@@ -22,6 +22,7 @@
   --umkehr-akzent: #5dcaa5;
   --radius: 14px;
   --tippflaeche: 48px;
+  --hinweis-hoehe: 48px;
   color-scheme: light;
 }
 
@@ -51,7 +52,8 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+/* Beim Springen zu einem Feld bleibt es unter dem festen Kopf sichtbar. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(env(safe-area-inset-top) + 64px); }
 
 body {
   margin: 0;
@@ -68,8 +70,34 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: calc(env(safe-area-inset-top) + 12px) 16px 0;
+  --rand-oben: env(safe-area-inset-top);
+  padding: calc(var(--rand-oben) + 12px) 16px 0;
 }
+
+/* Fester Kopf jeder Seite (10c) */
+.kopfleiste {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: calc(-12px - var(--rand-oben)) -16px 10px;
+  padding: var(--rand-oben) 16px 0;
+  background: var(--hintergrund);
+  border-bottom: 1px solid var(--linie);
+}
+.kopfzeile { display: flex; align-items: center; min-height: 52px; }
+.kopfzeile h1, #reise-titel {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kopfzeile h1:focus { outline: none; }
+#zurueck { margin-left: -10px; min-width: 40px; padding: 0 8px 4px; font-size: 1.7rem; line-height: 1; flex: 0 0 auto; }
+#abgleich-text { padding-bottom: 8px; }
 
 /* Hinweis auf eine neue Version, über der App (R15) */
 .neue-version {
@@ -80,13 +108,16 @@ body {
   justify-content: center;
   align-items: center;
   gap: 4px;
-  padding: calc(env(safe-area-inset-top) + 2px) 16px 2px;
+  height: calc(env(safe-area-inset-top) + var(--hinweis-hoehe));
+  padding: env(safe-area-inset-top) 8px 0;
   background: var(--umkehr-flaeche);
   color: var(--umkehr-text);
   font-size: 0.95rem;
 }
+.neue-version > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .neue-version > button.link { color: var(--umkehr-akzent); font-weight: 600; flex: 0 0 auto; padding: 0 10px; }
-.neue-version + #app { padding-top: 12px; }
+.neue-version + #app { --rand-oben: 0px; }
+.neue-version + #app .kopfleiste { top: calc(env(safe-area-inset-top) + var(--hinweis-hoehe)); }
 .version { text-align: center; margin: 28px 0 0; }
 
 .laden { color: var(--text-leise); text-align: center; margin-top: 40vh; }
@@ -275,9 +306,6 @@ nav.leiste button[aria-current="page"] { color: var(--akzent); font-weight: 600;
 .zeilenknopf.mehr .betrag-spalte::after { content: " ›"; color: var(--text-leise); }
 .zeile-rechnung { display: flex; justify-content: space-between; padding: 2px 0; }
 .zeile-rechnung.summe { border-top: 1px solid var(--linie); margin-top: 6px; padding-top: 8px; font-weight: 600; font-size: 1.1rem; }
-button.zurueck { margin-left: -4px; min-height: 32px; flex: 0 0 auto; }
-.reise-zeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.reise-hier { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .buchung.zahlung .titel { font-style: italic; }
 .kennzahl.rechts { text-align: right; }
 .zeile-saldo { min-height: 52px; }
@@ -428,7 +456,6 @@ button.lupe { font-size: 1.2rem; min-width: var(--tippflaeche); }
 mark { background: var(--akzent-hell); color: inherit; border-radius: 3px; padding: 0 1px; }
 
 /* Abgleich (8c) */
-.kopf-knoepfe { display: flex; flex: 0 0 auto; }
 #abgleichen { position: relative; }
 #abgleichen.laeuft { opacity: 0.45; }
 #abgleichen.mit-problem::after {

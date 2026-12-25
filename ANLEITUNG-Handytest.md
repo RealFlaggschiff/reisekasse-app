@@ -22,20 +22,23 @@ Achtung iPhone: Wer das Symbol löscht, löscht alle Daten der App.
 ## Nachtest vom 23.12.2026
 
 Nur das prüfen, was sich nach dem ersten Test geändert hat. Die App nicht neu installieren, sonst sind die Daten weg:
-nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn ganz unten in den Einstellungen dieselbe Version steht, die das Hochladen genannt hat (mindestens 1.0.0).
+nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn in der Reisenübersicht unter „Einstellungen“ ganz unten dieselbe Version steht, die das Hochladen genannt hat (mindestens 1.1.0).
+„App-Einstellungen“ heißt hier: Reisenübersicht → „Einstellungen“.
 
 Auf beiden Handys:
 
 - [ ] Nichts lässt sich seitlich schieben, die Leiste mit „Ausgaben“, „Saldo“ usw. bleibt beim Scrollen stehen.
 - [ ] Saldo → „Per Mail“: Die Mail hat einen Betreff, und jede Zeile steht für sich. Einmal „Kurz“, einmal „Mit allen Ausgaben“.
 - [ ] Mehrere krumme Beträge für dieselben Personen: Die Anteile weichen höchstens 1 Cent voneinander ab.
-- [ ] Saldo, Auswertung und Einstellungen: oben „‹ Reisen“ und der Name der Reise.
+- [ ] Ausgaben, Saldo, Auswertung und Einstellungen: Oben stehen „‹“ und der Name der Reise und bleiben beim Scrollen stehen,
+      auch auf dem iPhone mit Kamera-Ausschnitt.
+- [ ] Reisenübersicht: unten „Reisen“ und „Einstellungen“.
 - [ ] Neue Ausgabe → „EUR ▾“: Suchfeld mit Tastatur klappt auf, „Thailand“ findet THB, Antippen übernimmt.
 - [ ] Android: Neue Ausgabe → „EUR ▾“: „Guatemala“ und „Quetzal“ finden GTQ.
-- [ ] Einstellungen → Darstellung: Hell, Dunkel und Automatisch wirken sofort und bleiben nach dem Neustart.
+- [ ] App-Einstellungen → Darstellung: Hell, Dunkel und Automatisch wirken sofort und bleiben nach dem Neustart.
 - [ ] Auswertung: aufgeklappte Ausgaben stehen mittig, „Je Tag“ passt ohne Scrollen.
 - [ ] Android: Die Reise, deren Währung gefehlt hat, lässt sich jetzt importieren.
-- [ ] Einstellungen → „Aus alter App importieren …“: Die XML-Datei lässt sich auswählen, Summe und Salden stimmen mit der alten App überein
+- [ ] App-Einstellungen → „Aus alter App importieren …“: Die XML-Datei lässt sich auswählen, Summe und Salden stimmen mit der alten App überein
   (höchstens wenige Cent Unterschied).
 - [ ] Auswertung → „… prüfen ›“: ✓ und die Kategorien lassen sich gut treffen, nach „Rest stimmt so“ und „Fertig“ ist der Link weg.
 
@@ -72,7 +75,7 @@ Nur mit erfundenen Daten. Vorher auf beiden Handys die neue Fassung laden, sonst
 
 Erst auf beiden Handys die neue Fassung öffnen: Eine ältere kann verschlüsselte Sicherungen nicht lesen.
 
-- [ ] Ohne Abgleich: Einstellungen → Sicherung → „Speichern“ fragt nach einer Passphrase, danach lässt sich die Datei speichern.
+- [ ] Ohne Abgleich: App-Einstellungen → Sicherung → „Speichern“ fragt nach einer Passphrase, danach lässt sich die Datei speichern.
   Steht dort „Die Sicherung ist verschlüsselt.“, einmal auf „Datei speichern“ tippen.
 - [ ] Mit Abgleich: „Speichern“ geht ohne Passphrase.
 - [ ] Auf dem anderen Handy „Einlesen …“: Mit falscher Passphrase kommt eine Meldung, mit der richtigen die Übersicht der Reisen.
@@ -107,9 +110,9 @@ Jeden Punkt auf beiden Handys abhaken.
 - [ ] „‹ Reisen“: Übersicht mit Zeitraum, Personen, Summe und eigenem Saldo; zweite Reise anlegen und zwischen Reisen wechseln.
 - [ ] Reise abschließen (Saldo, ganz unten): Übersicht zeigt „Abgeschlossen“, Ausgaben lassen sich nur ansehen; „Wieder öffnen“ macht sie wieder änderbar.
 - [ ] App ganz schließen und neu öffnen: alle Daten sind noch da.
-- [ ] Einstellungen → Sicherung → „Speichern“: Am iPhone öffnet sich der Teilen-Dialog, dort „In Dateien sichern“ oder Mail an dich selbst.
+- [ ] App-Einstellungen → Sicherung → „Speichern“: Am iPhone öffnet sich der Teilen-Dialog, dort „In Dateien sichern“ oder Mail an dich selbst.
   Am Android landet die Datei meist direkt unter „Downloads“. Ohne Abgleich fragt die App vorher nach einer Passphrase.
-- [ ] Auf dem jeweils anderen Handy beim ersten Start „Sicherung einlesen …“ (oder später unter Einstellungen → Sicherung → „Einlesen …“):
+- [ ] Auf dem jeweils anderen Handy beim ersten Start „Sicherung einlesen …“ (oder später unter App-Einstellungen → Sicherung → „Einlesen …“):
   Datei auswählen, Passphrase eingeben, die Übersicht zeigt die Reisen, „Übernehmen“ → Reisen und Ausgaben sind da, die Salden stimmen.
 - [ ] Flugmodus an, App neu öffnen: startet trotzdem, Ausgaben in EUR lassen sich erfassen.
 - [ ] Im Flugmodus Fremdwährung: letzter bekannter Kurs oder Bitte um Eingabe von Hand, keine Fehlermeldung ohne Ausweg.

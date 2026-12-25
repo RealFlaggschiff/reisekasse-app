@@ -63,21 +63,6 @@ export function kategorieChips(gewaehlt, beiWahl) {
   );
 }
 
-/**
- * Zeile über dem Titel jeder Seite einer Reise (4j, Variante B): Weg zurück links, Name der Reise rechts.
- * @param {import('./app.js').Kontext} kontext
- * @param {import('../eintraege.js').Reise} reise
- * @param {{ id: string, ziel: string, text: string }} [zurueck]
- */
-export function reiseZeile(kontext, reise, zurueck = { id: 'zu-reisen', ziel: 'reisen', text: 'Reisen' }) {
-  return h(
-    'div',
-    { class: 'reise-zeile' },
-    h('button', { type: 'button', class: 'link zurueck', id: zurueck.id, onclick: () => kontext.gehe(zurueck.ziel) }, `‹ ${zurueck.text}`),
-    h('span', { class: 'leise reise-hier' }, reise.name),
-  );
-}
-
 /** @type {Record<import('../kasse.js').ReiseStatus, string>} */
 const STATUS_TEXT = { laeuft: 'Läuft', ausgeglichen: 'Ausgeglichen', abgeschlossen: 'Abgeschlossen' };
 

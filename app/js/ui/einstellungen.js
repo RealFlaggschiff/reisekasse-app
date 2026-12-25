@@ -1,27 +1,24 @@
 // @ts-check
 /**
- * Ansicht „Einstellungen“: aktuelle Reise mit ihren Währungen, Personen und dem gemeinsamen Konto, ihr Abschluss, „Ich bin …“, der Abgleich, die Sicherung aller Reisen, der Import aus der alten App und die Version. Alle Reisen stehen in der Reisenübersicht.
+ * Ansicht „Einstellungen“ einer Reise: Währungen, Personen, gemeinsames Konto, Abschluss und „Ich bin …“.
+ * Was für alle Reisen gilt, steht in `app-einstellungen.js`.
  */
 import { GeldFehler, kursAnzeigen, kursLesen, waehrungsName } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
-import { abschliessenBereich, abschlussKarte, ausfuehren, reiseZeile } from './bausteine.js';
-import { abgleichBereich } from './abgleich.js';
-import { altimportBereich } from './altimport.js';
-import { darstellungsBereich } from './darstellung.js';
+import { abschliessenBereich, abschlussKarte, ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
 import { kontoBereich } from './konto.js';
-import { sicherungsBereich } from './sicherung.js';
-import { versionsZeile } from './version.js';
+import { reiseKopf } from './kopf.js';
 import { waehrungsWahl } from './waehrungswahl.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
- * @returns {HTMLElement}
+ * @returns {import('./app.js').Seite}
  */
 export function einstellungenAnsicht(kontext) {
   const { kasse } = kontext;
   const reise = kasse.aktiveReise();
-  if (!reise) return h('div');
+  if (!reise) return { inhalt: h('div') };
   const fehler = h('p', { class: 'fehler', role: 'alert' });
 
   /** @param {() => Promise<void>} aktion */
@@ -115,10 +112,9 @@ export function einstellungenAnsicht(kontext) {
   );
   const fruehere = kasse.personenAusFrueherenReisen(reise);
 
-  return h(
+  const inhalt = h(
     'div',
     { class: 'inhalt' },
-    reiseZeile(kontext, reise),
     h('h1', {}, 'Einstellungen'),
     fehler,
 
@@ -204,16 +200,6 @@ export function einstellungenAnsicht(kontext) {
     h('h2', {}, 'Ich bin'),
     ichBinAuswahl,
     h('p', { class: 'leise' }, 'Dann zeigt die Ausgabenliste deinen eigenen Saldo.'),
-
-    h('h2', {}, 'Abgleich'),
-    abgleichBereich(kontext),
-
-    h('h2', {}, 'Darstellung'),
-    darstellungsBereich(),
-
-    h('h2', {}, 'Sicherung'),
-    sicherungsBereich(kontext, { speichern: true }),
-    altimportBereich(kontext),
-    versionsZeile(),
   );
+  return { kopf: reiseKopf(kontext, reise), inhalt };
 }

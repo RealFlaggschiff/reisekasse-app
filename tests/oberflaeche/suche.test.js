@@ -32,7 +32,7 @@ after(async () => {
 
 const TITEL = '[...document.querySelectorAll("#ausgaben .buchung-text .titel")].map((e) => e.innerText.trim())';
 
-test('ohne Suche: Lupe im Kopf, kein Suchfeld', async () => {
+test('ohne Suche: Lupe neben der Überschrift, kein Suchfeld', async () => {
   const { seite } = edge;
   assert.equal(await seite.werte('document.querySelector("#suche")'), null);
   assert.equal(await seite.werte('document.querySelector(".kopf #suche-oeffnen") !== null'), true);

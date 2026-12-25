@@ -8,6 +8,7 @@ import { betragAnzeigen, kursAnzeigen, waehrungsName } from '../geld.js';
 import { KassenFehler } from '../kasse.js';
 import { ausfuehren, ausgabenAnzahl } from './bausteine.js';
 import { h } from './dom.js';
+import { kopfleiste } from './kopf.js';
 import { waehrungsWahl } from './waehrungswahl.js';
 
 /** So viele übersprungene Buchungen stehen einzeln da; bei einem fremden Datumsformat wären es sonst alle. */
@@ -66,25 +67,16 @@ export function altimportBereich(kontext) {
 
 /**
  * @param {import('./app.js').Kontext} kontext
- * @returns {HTMLElement}
+ * @returns {import('./app.js').Seite}
  */
 export function altimportAnsicht(kontext) {
   const { kasse } = kontext;
-  const abbrechen = h(
-    'button',
-    {
-      type: 'button',
-      class: 'link',
-      id: 'import-abbrechen',
-      onclick: () => {
-        offen = null;
-        kontext.gehe('einstellungen', { ersetzen: true });
-      },
-    },
-    'Abbrechen',
-  );
-  const kopf = h('div', { class: 'kopf' }, h('h1', {}, 'Reise importieren'), abbrechen);
-  if (!offen) return h('div', { class: 'inhalt' }, kopf, altimportBereich(kontext));
+  const abbrechen = () => {
+    offen = null;
+    kontext.gehe('app-einstellungen', { ersetzen: true });
+  };
+  const kopf = kopfleiste({ titel: 'Reise importieren', zurueck: { text: 'Import abbrechen', tun: abbrechen } });
+  if (!offen) return { kopf, inhalt: h('div', { class: 'inhalt' }, altimportBereich(kontext)) };
   const { datei } = offen;
 
   const name = h('input', { id: 'import-name', type: 'text', autocomplete: 'off', value: offen.name });
@@ -163,6 +155,7 @@ export function altimportAnsicht(kontext) {
         await ausfuehren(fehler, async () => {
           const { reise, anzahl } = await kasse.importUebernehmen(datei, { name: name.value, waehrungen, personen, abschliessen });
           offen = null;
+          kopf.replaceChildren(...fertigKopf(kontext).childNodes);
           seite.replaceChildren(...fertigTeile(kontext, reise, anzahl));
           window.scrollTo(0, 0);
           document.getElementById('import-fertig')?.focus();
@@ -191,7 +184,6 @@ export function altimportAnsicht(kontext) {
   const seite = h(
     'div',
     { class: 'inhalt' },
-    kopf,
     h('label', { for: 'import-name' }, 'Name der Reise'),
     name,
     h('h2', {}, 'Währungen'),
@@ -207,8 +199,15 @@ export function altimportAnsicht(kontext) {
     importieren,
     fehler,
   );
-  return seite;
+  return { kopf, inhalt: seite };
 }
+
+/** @param {import('./app.js').Kontext} kontext */
+const fertigKopf = (kontext) =>
+  kopfleiste({
+    titel: h('h1', { id: 'import-fertig', tabIndex: -1 }, 'Reise importiert'),
+    zurueck: { text: 'Zurück zu den Reisen', tun: () => kontext.gehe('reisen', { ersetzen: true }) },
+  });
 
 /**
  * Nach dem Import: gleich die Kategorien prüfen oder später (7c).
@@ -220,7 +219,6 @@ export function altimportAnsicht(kontext) {
 function fertigTeile(kontext, reise, anzahl) {
   const fehler = h('p', { class: 'fehler', role: 'alert' });
   return [
-    h('h1', { id: 'import-fertig', tabIndex: -1 }, 'Reise importiert'),
     h(
       'div',
       { class: 'karte' },

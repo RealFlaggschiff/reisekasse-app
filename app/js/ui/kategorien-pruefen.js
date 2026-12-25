@@ -6,20 +6,22 @@
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { kategorie } from '../kategorien.js';
-import { ausfuehren, ausgabenAnzahl, kategorieChips, reiseZeile } from './bausteine.js';
+import { ausfuehren, ausgabenAnzahl, kategorieChips } from './bausteine.js';
 import { h } from './dom.js';
+import { reiseKopf } from './kopf.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
- * @returns {HTMLElement}
+ * @returns {import('./app.js').Seite}
  */
 export function kategorienPruefenAnsicht(kontext) {
   const { kasse } = kontext;
   const reise = kasse.aktiveReise();
-  if (!reise) return h('div');
+  if (!reise) return { inhalt: h('div') };
   const heuteTag = heute(kontext.jetzt());
   const fehler = h('p', { class: 'fehler', role: 'alert' });
-  const kopf = [reiseZeile(kontext, reise, { id: 'zur-auswertung', ziel: 'auswertung', text: 'Auswertung' }), h('h1', {}, 'Kategorien prüfen')];
+  const kopf = reiseKopf(kontext, reise, { ziel: 'auswertung', text: 'Zurück zur Auswertung' });
+  const ueberschrift = h('h1', {}, 'Kategorien prüfen');
 
   const zeilen = kasse.kategorienOffen(reise.id).map((gruppe) => {
     let gewaehlt = gruppe.kategorie;
@@ -74,7 +76,9 @@ export function kategorienPruefenAnsicht(kontext) {
     return { gruppe, element, uebernehmen, istGeprueft: () => geprueft, gewaehlt: () => gewaehlt };
   });
 
-  if (zeilen.length === 0) return h('div', { class: 'inhalt' }, ...kopf, h('p', { class: 'leise leer', id: 'nichts-offen' }, 'Alle Kategorien sind geprüft.'));
+  if (zeilen.length === 0) {
+    return { kopf, inhalt: h('div', { class: 'inhalt' }, ueberschrift, h('p', { class: 'leise leer', id: 'nichts-offen' }, 'Alle Kategorien sind geprüft.')) };
+  }
 
   const rest = h('button', {
     type: 'button',
@@ -105,15 +109,16 @@ export function kategorienPruefenAnsicht(kontext) {
     const elemente = zeilen.filter((z) => z.gruppe.erkannt === erkannt).map((z) => z.element);
     return elemente.length > 0 ? [h('h2', {}, titel), h('ul', { class: 'liste', id }, elemente)] : [];
   };
-  return h(
+  const inhalt = h(
     'div',
     // Geprüfte Zeilen bleiben bis zum Verlassen stehen, auch wenn der Abgleich Neues bringt.
     { class: 'inhalt', 'data-bleibt': '' },
-    ...kopf,
+    ueberschrift,
     h('p', { class: 'leise' }, '✓ bestätigt, Antippen der Kategorie ändert sie. Gleiche Beschreibungen gelten gemeinsam.'),
     ...abschnitt('nicht-erkannt', 'Nicht erkannt', false),
     ...abschnitt('automatisch', 'Automatisch gewählt', true),
     h('div', { class: 'abstand' }, rest),
     fehler,
   );
+  return { kopf, inhalt };
 }

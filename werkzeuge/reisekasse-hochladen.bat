@@ -125,7 +125,7 @@ set "VERSION="
 for /f "tokens=2 delims='" %%V in ('findstr /b /c:"export const VERSION = " app\js\version.js') do set "VERSION=%%V"
 
 echo.
-if defined VERSION echo Version %VERSION% ist hochgeladen. Dieselbe Nummer steht auf dem Handy ganz unten in den Einstellungen.
+if defined VERSION echo Version %VERSION% ist hochgeladen. Dieselbe Nummer steht auf dem Handy unter Reisen - Einstellungen ganz unten.
 echo FERTIG. Hochgeladen. GitHub baut die Seite jetzt in ein bis zwei Minuten neu:
 echo     https://github.com/%GITHUB_NAME%/%REPO%/actions
 echo %ZURUECK% liegt bereit fuer den Firmenrechner.

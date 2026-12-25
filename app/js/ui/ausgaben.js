@@ -5,9 +5,9 @@
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { kategorie } from '../kategorien.js';
-import { abgleichSymbol } from './abgleich.js';
 import { abschlussKarte, markiert } from './bausteine.js';
 import { h } from './dom.js';
+import { reiseKopf } from './kopf.js';
 
 /**
  * Offene Suche; bleibt beim Ansehen einer Ausgabe und zurück erhalten, bis „Fertig“ oder eine andere Reise.
@@ -17,12 +17,12 @@ let suche = null;
 
 /**
  * @param {import('./app.js').Kontext} kontext
- * @returns {HTMLElement | { inhalt: HTMLElement, fuss: HTMLElement }}
+ * @returns {import('./app.js').Seite}
  */
 export function ausgabenAnsicht(kontext) {
   const { kasse } = kontext;
   const reise = kasse.aktiveReise();
-  if (!reise) return h('div');
+  if (!reise) return { inhalt: h('div') };
   if (suche && suche.reiseId !== reise.id) suche = null;
   const code = reise.basiswaehrung;
   const buchungen = kasse.buchungenDerReise(reise.id);
@@ -158,12 +158,11 @@ export function ausgabenAnsicht(kontext) {
         )
       : null;
 
-  const abgleich = sucht ? null : abgleichSymbol(kontext);
+  const kopf = reiseKopf(kontext, reise);
   const inhalt = h(
     'div',
     { class: 'inhalt' },
-    reiseKopf(kontext, reise, [abgleich?.knopf, lupe]),
-    abgleich?.text,
+    h('div', { class: 'kopf' }, h('h1', {}, 'Ausgaben'), lupe),
     reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
     sucht ? suchZeile : kennzahlen,
     sucht ? treffer : null,
@@ -171,9 +170,9 @@ export function ausgabenAnsicht(kontext) {
       ? h('p', { class: 'leise leer' }, reise.abgeschlossen ? 'Keine Ausgaben.' : 'Noch keine Ausgaben. Mit „+ Ausgabe“ geht es los.')
       : liste,
   );
-  if (reise.abgeschlossen) return inhalt;
+  if (reise.abgeschlossen) return { kopf, inhalt };
   const fuss = h('button', { type: 'button', class: 'haupt', id: 'neue-ausgabe', onclick: () => kontext.gehe('neu') }, '+ Ausgabe');
-  return { inhalt, fuss };
+  return { kopf, inhalt, fuss };
 }
 
 /**
@@ -197,20 +196,5 @@ function eigenerSaldo(saldo, code) {
     { class: 'kennzahl rechts' },
     h('div', { class: 'leise' }, 'Dein Saldo'),
     h('div', { class: `wert ${klasse}`, id: 'eigener-saldo' }, `${saldo > 0 ? '+' : ''}${betragAnzeigen(saldo, code)}`),
-  );
-}
-
-/**
- * Kopf mit dem Namen der Reise und dem Weg zur Reisenübersicht.
- * @param {import('./app.js').Kontext} kontext
- * @param {import('../eintraege.js').Reise} reise
- * @param {(HTMLElement | null | undefined)[]} knoepfe rechts neben dem Namen
- */
-function reiseKopf(kontext, reise, knoepfe) {
-  return h(
-    'div',
-    {},
-    h('button', { type: 'button', class: 'link zurueck', id: 'zu-reisen', onclick: () => kontext.gehe('reisen') }, '‹ Reisen'),
-    h('div', { class: 'kopf' }, h('h1', { id: 'reise-titel' }, reise.name), h('div', { class: 'kopf-knoepfe' }, knoepfe)),
   );
 }

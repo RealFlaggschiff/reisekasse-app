@@ -88,7 +88,7 @@ test('zwei Geräte gleichen in der echten App ab: beim Start, nach einer Änderu
   assert.deepEqual(seite.konsolenfehler, []);
 });
 
-test('Symbol neben der Lupe: Text nur nach dem Antippen, bei Problemen „!“ mit Grund und „Beheben“', async () => {
+test('Symbol im Kopf: Text nur nach dem Antippen, bei Problemen „!“ mit Grund und „Beheben“', async () => {
   const { seite } = edge;
   const problem = () => seite.werte(`document.querySelector('#abgleichen').classList.contains('mit-problem')`);
   await seite.warte(`!document.querySelector('#abgleichen').classList.contains('laeuft')`);
@@ -96,6 +96,12 @@ test('Symbol neben der Lupe: Text nur nach dem Antippen, bei Problemen „!“ m
   await seite.tippe('#abgleichen');
   await seite.warte(`/^✓ Abgeglichen heute, \\d\\d:\\d\\d$/.test(document.querySelector('#abgleich-text').innerText)`);
   await seite.warte(`document.querySelector('#abgleich-text').hidden`, 9000);
+
+  // Das Symbol steht auf allen Seiten der Reise und in der Übersicht, nicht aber in Formularen.
+  for (const [ziel, da] of [['saldo', true], ['auswertung', true], ['einstellungen', true], ['reisen', true], ['app-einstellungen', true], ['neu', false], ['reise-neu', false], ['ausgaben', true]]) {
+    await seite.werte(`location.hash = '${ziel}'`);
+    await seite.warte(`(document.querySelector('.kopfleiste #abgleichen') !== null) === ${da}`);
+  }
 
   // Störung, die von selbst vorbeigeht: Grund als Text, kein „!“.
   github.stoerung = () => json(503, {});

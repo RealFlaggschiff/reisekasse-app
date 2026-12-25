@@ -38,7 +38,7 @@ Das Token ist ein Schlüssel, mit dem die App nur in dieses eine Repository darf
 
 ## 3. Erstes Handy
 
-1. Reisekasse → **Einstellungen** → **Abgleich einrichten**.
+1. Reisekasse → Reisenübersicht → **Einstellungen** → **Abgleich einrichten**.
 2. Benutzername bei GitHub, `reisekasse-daten`, Token und „Token gültig bis“ eintragen → **Weiter**.
 3. Passphrase ausdenken: mindestens 12 Zeichen, am besten vier oder mehr zufällige Wörter. **Aufschreiben oder in den Passwortmanager.**
 4. **Abgleich einschalten**. In den Einstellungen steht danach „✓ Zuletzt synchronisiert heute, …“.
@@ -48,7 +48,7 @@ Das Token ist ein Schlüssel, mit dem die App nur in dieses eine Repository darf
 1. App installieren (`ANLEITUNG-Handytest.md`) und öffnen.
 2. Unter „Erste Reise anlegen“ auf **Abgleich einrichten**, oder später über die Einstellungen.
 3. Dieselben Angaben und dasselbe Token wie beim ersten Handy, dann dieselbe Passphrase eingeben.
-4. Die Reisen erscheinen von selbst. Danach unter Einstellungen → „Ich bin“ den eigenen Namen wählen.
+4. Die Reisen erscheinen von selbst. Danach in der Reise unter Einstellungen → „Ich bin“ den eigenen Namen wählen.
 
 Token und Passphrase für Mitreisende nicht zusammen in einer Nachricht schicken. Am besten auf ihrem Handy selbst eintippen.
 

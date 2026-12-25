@@ -22,7 +22,7 @@ const BEISPIELDATEN = `(async () => {
   return true;
 })()`;
 
-const ANSICHTEN = ['reisen', 'ausgaben', 'neu', 'saldo', 'auswertung', 'einstellungen', 'reise-neu', 'abgleich', 'abgleich/passphrase'];
+const ANSICHTEN = ['reisen', 'ausgaben', 'neu', 'saldo', 'auswertung', 'einstellungen', 'reise-neu', 'app-einstellungen', 'import', 'abgleich', 'abgleich/passphrase'];
 const HOEHE = 740;
 
 before(async () => {
@@ -82,19 +82,19 @@ test('aufgeklappte Ausgaben einer Kategorie stehen mittig in ihrer Zeile', async
   assert.deepEqual(seite.konsolenfehler, []);
 });
 
-test('jede Seite einer Reise hat oben „‹ Reisen“ und den Namen der Reise', async () => {
+test('jede Seite einer Reise hat oben den Pfeil zurück und den Namen der Reise', async () => {
   const { seite } = edge;
   for (const ansicht of ['saldo', 'auswertung', 'einstellungen']) {
     await seite.werte(`location.hash = '${ansicht}'`);
     await seite.warteAufElement(`nav.leiste button[aria-current="page"]:nth-child(${{ saldo: 2, auswertung: 3, einstellungen: 4 }[ansicht]})`);
-    assert.equal(await seite.text('.reise-zeile .reise-hier'), 'Testreise', ansicht);
-    await seite.tippe('#zu-reisen');
+    assert.equal(await seite.text('#reise-titel'), 'Testreise', ansicht);
+    await seite.tippe('#zurueck');
     await seite.warteAufElement('#reisen-liste');
   }
   await seite.werte("location.hash = 'saldo'");
   await seite.tippe('#salden button');
-  await seite.warteAufElement('#zu-saldo');
-  assert.equal(await seite.text('.reise-zeile .reise-hier'), 'Testreise');
+  await seite.warteAufElement('#zurueck');
+  assert.equal(await seite.text('#reise-titel'), 'Testreise');
 });
 
 test('„Je Tag“ passt auch bei sehr langen Reisen ohne Scrollen in die Breite', async () => {

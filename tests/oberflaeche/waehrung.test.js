@@ -95,7 +95,7 @@ test('bearbeiten zeigt den gespeicherten Kurs und fragt nicht neu', async () => 
   assert.equal(await seite.werte('document.querySelector("#betrag").value'), '1200,00');
   assert.match(await seite.text('#kurs-info'), /^1 EUR = 36,608 THB · mit der Ausgabe gespeichert$/);
   assert.equal(seite.kursAnfragen.length, anfragen);
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warteAufElement('#ausgaben');
   // Die nachgestellte Störung (503) protokolliert der Browser selbst; jeder andere Fehler zählt.
   assert.deepEqual(seite.konsolenfehler.filter((f) => !/status of 503/.test(f)), []);
@@ -118,7 +118,7 @@ test('bearbeiten: neues Datum oder kurzer Währungswechsel behalten den gespeich
   await seite.tippe('#kurs-holen');
   await seite.warte('document.querySelector("#kurs-info")?.innerText.includes("36,608")');
   assert.match(seite.kursAnfragen.at(-1) ?? '', /EUR\/THB\?date=2026-11-02&providers=ecb$/);
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warteAufElement('#ausgaben');
 });
 
@@ -206,7 +206,7 @@ test('Währung suchen: klappt unter dem Betrag auf, findet nach Land, markiert, 
   assert.equal(await seite.werte('document.querySelector("#waehrung").value'), 'THB');
   assert.equal(await seite.werte('document.querySelector("#betrag").value'), '12', 'der Betrag bleibt stehen');
   assert.equal(await seite.text('h1'), 'Neue Ausgabe', 'Enter speichert nicht');
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warteAufElement('#ausgaben');
 });
 
@@ -224,7 +224,7 @@ test('dieselbe Währung noch einmal wählen lässt den eigenen Kurs stehen', asy
   assert.equal(await seite.werte('document.querySelector("#kurs").value'), '2');
   await waehrungWaehlen(seite, '#waehrung', 'EUR');
   assert.equal(await seite.werte('document.querySelector("#kurszeile").hidden'), true, 'eine andere Währung wirkt weiter');
-  await seite.tippe('.kopf .link');
+  await seite.tippe('#zurueck');
   await seite.warteAufElement('#ausgaben');
 });
 

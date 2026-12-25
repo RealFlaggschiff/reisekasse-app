@@ -63,9 +63,9 @@ Probe im Browser des Rechners: **https://realflaggschiff.github.io/reisekasse-ap
    Nach ein bis zwei Minuten ist die neue Fassung online.
    Am Ende nennt die Batch-Datei die Version, die hochgeladen wurde.
 3. Auf den Handys die App mit Internet öffnen. Nach ein paar Sekunden steht oben „Neue Version … geladen“, dort auf
-   **Neu starten** tippen. Ganz unten in den Einstellungen steht die Version; ist es dieselbe Nummer wie in der Batch-Datei,
+   **Neu starten** tippen. In der Reisenübersicht unter **Einstellungen** steht ganz unten die Version; ist es dieselbe Nummer wie in der Batch-Datei,
    ist das Handy aktuell.
-   Nur beim ersten Wechsel auf 1.0.0 fehlt der Hinweis noch: App ganz schließen und zweimal neu öffnen.
+   Nur beim ersten Wechsel von einer Fassung ohne Versionsnummer fehlt der Hinweis noch: App ganz schließen und zweimal neu öffnen.
 
 Meldungen der Batch-Datei:
 

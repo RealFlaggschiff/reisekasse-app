@@ -4,6 +4,7 @@
  */
 import { h } from './dom.js';
 import { abgleichAnsicht } from './abgleich.js';
+import { appEinstellungenAnsicht } from './app-einstellungen.js';
 import { ausgabenAnsicht } from './ausgaben.js';
 import { auswertungAnsicht } from './auswertung.js';
 import { einstellungenAnsicht } from './einstellungen.js';
@@ -32,9 +33,14 @@ import { kategorienPruefenAnsicht } from './kategorien-pruefen.js';
  */
 
 /**
- * Eine Ansicht liefert ihren Inhalt, auf Wunsch mit einem Knopf über der unteren Leiste.
- * @typedef {(kontext: Kontext, parameter: string) => HTMLElement | { inhalt: HTMLElement, fuss: HTMLElement }} Ansicht
+ * Was eine Ansicht liefert: den festen Kopf, ihren Inhalt und auf Wunsch einen Knopf über der unteren Leiste.
+ * @typedef {object} Seite
+ * @property {HTMLElement} [kopf]
+ * @property {HTMLElement} inhalt
+ * @property {HTMLElement} [fuss]
  */
+
+/** @typedef {(kontext: Kontext, parameter: string) => Seite} Ansicht */
 
 /** @type {Record<string, { ansicht: Ansicht, leiste: string | null }>} */
 const ANSICHTEN = {
@@ -47,12 +53,26 @@ const ANSICHTEN = {
   kategorien: { ansicht: kategorienPruefenAnsicht, leiste: 'auswertung' },
   einstellungen: { ansicht: einstellungenAnsicht, leiste: 'einstellungen' },
   'reise-neu': { ansicht: reiseNeuAnsicht, leiste: null },
-  reisen: { ansicht: reisenAnsicht, leiste: null },
+  reisen: { ansicht: reisenAnsicht, leiste: 'reisen' },
+  'app-einstellungen': { ansicht: appEinstellungenAnsicht, leiste: 'app-einstellungen' },
   import: { ansicht: altimportAnsicht, leiste: null },
   abgleich: { ansicht: abgleichAnsicht, leiste: null },
 };
 
-const LEISTE = [
+/** Solange es keine Reise gibt, ist das Formular für die erste die Seite „Reisen“. */
+const ERSTE_REISE = { ansicht: reiseNeuAnsicht, leiste: 'reisen' };
+
+/** Was auch ohne Reise geht: Ein zweites Handy bekommt seine Reisen erst über Abgleich, Sicherung oder Import. */
+const OHNE_REISE = ['abgleich', 'app-einstellungen', 'import'];
+
+/** Untere Leiste außerhalb einer Reise. */
+const APP_LEISTE = [
+  { ziel: 'reisen', text: 'Reisen' },
+  { ziel: 'app-einstellungen', text: 'Einstellungen' },
+];
+
+/** Untere Leiste in einer Reise. */
+const REISE_LEISTE = [
   { ziel: 'ausgaben', text: 'Ausgaben' },
   { ziel: 'saldo', text: 'Saldo' },
   { ziel: 'auswertung', text: 'Auswertung' },
@@ -118,14 +138,13 @@ export function oberflaecheStarten(wurzel, kasse, kurse, abgleich, jetzt) {
 
   function zeichnen() {
     const [name = '', parameter = ''] = location.hash.replace(/^#/, '').split('/');
-    // Einrichten lässt sich der Abgleich auch ohne Reise: Ein zweites Handy bekommt seine Reisen erst darüber.
-    ohneReise = kasse.reisen().length === 0 && name !== 'abgleich';
+    ohneReise = kasse.reisen().length === 0 && !OHNE_REISE.includes(name);
     beiAbgleich = [];
-    const eintrag = ohneReise ? ANSICHTEN['reise-neu'] : (ANSICHTEN[name] ?? ANSICHTEN.ausgaben);
+    const eintrag = ohneReise ? ERSTE_REISE : (ANSICHTEN[name] ?? ANSICHTEN.ausgaben);
     if (!eintrag) return;
-    const ergebnis = eintrag.ansicht(kontext, decodeURIComponent(parameter));
-    const { inhalt, fuss } = ergebnis instanceof HTMLElement ? { inhalt: ergebnis, fuss: null } : ergebnis;
-    const teile = [];
+    const { kopf, inhalt, fuss } = eintrag.ansicht(kontext, decodeURIComponent(parameter));
+    /** @type {HTMLElement[]} */
+    const teile = kopf ? [kopf] : [];
     if (meldung) teile.push(h('p', { class: 'hinweis meldung', role: 'status' }, meldung));
     gezeigt = meldung;
     meldung = null;
@@ -154,11 +173,11 @@ export function oberflaecheStarten(wurzel, kasse, kurse, abgleich, jetzt) {
 }
 
 /**
- * Untere Leiste mit den Bereichen einer Reise, darüber auf Wunsch ein großer Knopf.
- * Ohne aktiven Bereich (z. B. in der Reisenübersicht) nur der Knopf.
+ * Untere Leiste mit den Bereichen der Reise oder der App, darüber auf Wunsch ein großer Knopf.
+ * Ohne aktiven Bereich (in Formularen) nur der Knopf.
  * @param {string | null} aktiv
  * @param {Kontext} kontext
- * @param {HTMLElement | null} fuss
+ * @param {HTMLElement | undefined} fuss
  * @param {HTMLElement | null} rueckgaengig
  */
 function leiste(aktiv, kontext, fuss, rueckgaengig) {
@@ -171,7 +190,7 @@ function leiste(aktiv, kontext, fuss, rueckgaengig) {
     h(
       'nav',
       { class: 'leiste', 'aria-label': 'Bereiche' },
-      LEISTE.map(({ ziel, text }) =>
+      (APP_LEISTE.some((b) => b.ziel === aktiv) ? APP_LEISTE : REISE_LEISTE).map(({ ziel, text }) =>
         h('button', { type: 'button', 'aria-current': ziel === aktiv ? 'page' : false, onclick: () => kontext.gehe(ziel) }, text),
       ),
     ),

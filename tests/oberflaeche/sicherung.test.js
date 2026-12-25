@@ -58,7 +58,7 @@ test('Einstellungen: Sicherung mit eigener Passphrase verschlüsselt über den T
   await seite.tippe('#speichern');
   await seite.warteAufElement('#ausgaben .buchung');
 
-  await seite.tippe('nav.leiste button:last-child');
+  await seite.werte(`location.hash = 'app-einstellungen'`);
   await seite.warteAufText('h1', 'Einstellungen');
   assert.match(await seite.text('.sicherung'), /mit einer Passphrase verschlüsselt/);
 
@@ -177,7 +177,7 @@ test('neues Gerät: beim ersten Start die Sicherung einlesen', async () => {
 
 test('dieselbe Sicherung noch einmal und eine fremde Datei', async () => {
   const seite = /** @type {NonNullable<typeof geraetB>} */ (geraetB).seite;
-  await seite.tippe('nav.leiste button:last-child');
+  await seite.werte(`location.hash = 'app-einstellungen'`);
   await seite.warteAufText('h1', 'Einstellungen');
 
   await dateiWaehlen(seite, gesichert);

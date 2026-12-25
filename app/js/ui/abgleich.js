@@ -1,100 +1,13 @@
 // @ts-check
 /**
- * Oberfläche des Abgleichs (8c): Einrichten in zwei Schritten, Abschnitt in den Einstellungen und das Symbol neben der Lupe.
+ * Oberfläche des Abgleichs (8c): Einrichten in zwei Schritten und Abschnitt in den Einstellungen der App.
  */
 import { abgleichProblem } from '../abgleich.js';
 import { heute, tagKurz, zeitpunktAnzeigen } from '../datum.js';
+import { haken, ziel } from './abgleich-symbol.js';
 import { ausfuehren, geheimfeld, textfeld } from './bausteine.js';
 import { h } from './dom.js';
-
-/** So lange bleibt der Text unter dem Symbol nach einem Abgleich stehen. */
-const TEXT_MS = 6000;
-
-/**
- * Hat der Nutzer das Symbol angetippt? Dann steht darunter, was dabei herauskam. Gemerkt außerhalb der Ansicht,
- * weil neue Daten sie währenddessen neu zeichnen.
- */
-let angetippt = false;
-/** Blendet den Text wieder aus. @type {ReturnType<typeof setTimeout> | undefined} */
-let ausblenden;
-/** Zeichnet das Symbol, das gerade auf dem Bildschirm steht. */
-let symbolZeichnen = () => {};
-window.addEventListener('hashchange', () => {
-  angetippt = false;
-});
-
-/**
- * Symbol zum Abgleichen für den Kopf der Ausgabenliste und der Text darunter. Ohne Einrichtung gibt es beides nicht.
- * @param {import('./app.js').Kontext} kontext
- * @returns {{ knopf: HTMLElement, text: HTMLElement } | null}
- */
-export function abgleichSymbol(kontext) {
-  const { abgleich } = kontext;
-  if (!abgleich.zustand().eingerichtet) return null;
-  const text = h('div', { id: 'abgleich-text', role: 'status' });
-  const knopf = h(
-    'button',
-    {
-      type: 'button',
-      class: 'link lupe',
-      id: 'abgleichen',
-      onclick: () => {
-        angetippt = true;
-        clearTimeout(ausblenden);
-        void abgleich.abgleichen().then(() => {
-          // Ein Problem bleibt stehen, bis man die Ansicht verlässt.
-          if (abgleichProblem(abgleich.zustand(), heute(kontext.jetzt()))) return;
-          clearTimeout(ausblenden);
-          ausblenden = setTimeout(() => {
-            angetippt = false;
-            symbolZeichnen();
-          }, TEXT_MS);
-        });
-        zeichnen();
-      },
-    },
-    '↻',
-  );
-
-  function zeichnen() {
-    const z = abgleich.zustand();
-    const problem = abgleichProblem(z, heute(kontext.jetzt()));
-    knopf.classList.toggle('laeuft', z.laeuft);
-    knopf.classList.toggle('mit-problem', problem !== null);
-    knopf.setAttribute('aria-label', problem ? 'Abgleich: Problem ansehen' : 'Jetzt abgleichen');
-    text.hidden = !angetippt;
-    if (!angetippt) return;
-    if (problem) text.replaceChildren(problemHinweis(kontext, problem, z.zuletzt));
-    else if (z.laeuft) text.replaceChildren(h('p', { class: 'abgleich-zeile' }, 'Wird abgeglichen …'));
-    else if (z.fehler) text.replaceChildren(h('p', { class: 'abgleich-zeile' }, z.fehler));
-    else if (z.zuletzt) text.replaceChildren(h('p', { class: 'abgleich-zeile' }, haken(), ` Abgeglichen ${zeitpunktAnzeigen(z.zuletzt, kontext.jetzt())}`));
-  }
-  kontext.beiAbgleich(zeichnen);
-  symbolZeichnen = zeichnen;
-  zeichnen();
-  return { knopf, text };
-}
-
-/**
- * @param {import('./app.js').Kontext} kontext
- * @param {import('../abgleich.js').Problem} problem
- * @param {string | null} zuletzt
- */
-function problemHinweis(kontext, problem, zuletzt) {
-  const stand = zuletzt ? ` Zuletzt abgeglichen ${zeitpunktAnzeigen(zuletzt, kontext.jetzt())}.` : '';
-  const { beheben } = problem;
-  return h(
-    'div',
-    { class: 'hinweis abgleich-problem' },
-    h('span', {}, problem.text + stand),
-    beheben ? h('button', { type: 'button', class: 'link', id: 'abgleich-beheben', onclick: () => kontext.gehe(ziel(beheben)) }, 'Beheben') : null,
-  );
-}
-
-/** @param {'zugang' | 'passphrase'} beheben */
-const ziel = (beheben) => (beheben === 'passphrase' ? 'abgleich/passphrase' : 'abgleich');
-
-const haken = () => h('span', { class: 'plus', 'aria-hidden': 'true' }, '✓');
+import { kopfleiste, zurueckImVerlauf } from './kopf.js';
 
 /**
  * Abschnitt „Abgleich“ in den Einstellungen.
@@ -155,7 +68,7 @@ export function abgleichBereich(kontext) {
  * Mit dem Parameter `passphrase` gleich die Passphrase, der Zugang bleibt.
  * @param {import('./app.js').Kontext} kontext
  * @param {string} parameter
- * @returns {HTMLElement}
+ * @returns {import('./app.js').Seite}
  */
 export function abgleichAnsicht(kontext, parameter) {
   const { abgleich, kasse } = kontext;
@@ -164,8 +77,8 @@ export function abgleichAnsicht(kontext, parameter) {
   /** Eingaben aus Schritt 1; bleiben beim Zurückgehen erhalten. Das Token liegt nur hier, bis eingerichtet ist. */
   let zugang = { eigentuemer: bisher?.eigentuemer ?? '', repo: bisher?.repo ?? 'reisekasse-daten', token: '', tokenBis: bisher?.tokenBis ?? '' };
   const ansicht = h('div', { class: 'inhalt' });
-  // Ohne Reise zeigt „ausgaben“ das Formular für die erste, und sobald eine vom anderen Gerät da ist, deren Ausgaben.
-  const verlassen = () => kontext.gehe(ohneReise ? 'ausgaben' : 'einstellungen');
+  /** Der Titel wechselt mit dem Schritt. */
+  const kopf = kopfleiste({ titel: '' });
 
   /** Nach dem Einrichten gleich der erste Abgleich, dann zurück zu den Reisen oder Einstellungen. */
   async function abschliessen() {
@@ -174,20 +87,21 @@ export function abgleichAnsicht(kontext, parameter) {
     if (!ansicht.isConnected) return;
     const { fehler, hinweise } = abgleich.zustand();
     kontext.melde(['Der Abgleich ist eingerichtet.', fehler, ...hinweise].filter(Boolean).join(' '));
-    if (!ohneReise) kontext.gehe('einstellungen', { ersetzen: true });
+    if (!ohneReise) kontext.gehe('app-einstellungen', { ersetzen: true });
     else kontext.gehe(kasse.reisen().length > 0 ? 'reisen' : 'ausgaben', { ersetzen: true });
   }
 
   /**
-   * Formular eines Schritts; während die App arbeitet, ist der Knopf gesperrt.
-   * @param {{ zurueck: { text: string, tun: () => void }, schritt: string | null, titel: string, knopf: string, laeuft: string }} rahmen
+   * Zeigt das Formular eines Schritts; während die App arbeitet, ist der Knopf gesperrt.
+   * @param {{ zurueck: import('./kopf.js').Zurueck, schritt: string | null, titel: string, knopf: string, laeuft: string }} rahmen
    * @param {(HTMLElement | null)[]} felder
    * @param {() => Promise<void>} absenden
    */
-  function formular({ zurueck, schritt, titel, knopf: beschriftung, laeuft }, felder, absenden) {
+  function schrittZeigen({ zurueck, schritt, titel, knopf: beschriftung, laeuft }, felder, absenden) {
+    kopf.replaceChildren(...kopfleiste({ titel, zurueck }).childNodes);
     const fehler = h('p', { class: 'fehler', role: 'alert', id: 'abgleich-fehler' });
     const knopf = h('button', { type: 'submit', class: 'haupt', id: 'abgleich-weiter' }, beschriftung);
-    return h(
+    const formular = h(
       'form',
       {
         novalidate: true,
@@ -200,45 +114,40 @@ export function abgleichAnsicht(kontext, parameter) {
           knopf.textContent = beschriftung;
         },
       },
-      h('button', { type: 'button', class: 'link zurueck', id: 'abgleich-zurueck', onclick: zurueck.tun }, `‹ ${zurueck.text}`),
       schritt ? h('p', { class: 'leise schritt' }, schritt) : null,
-      h('h1', {}, titel),
       felder,
       fehler,
       h('div', { class: 'unten-fest' }, knopf),
     );
+    ansicht.replaceChildren(formular);
   }
-
-  const hinaus = { text: ohneReise ? 'Zurück' : 'Einstellungen', tun: verlassen };
 
   function schrittZugang() {
     const name = textfeld({ id: 'abgleich-name', value: zugang.eigentuemer });
     const repo = textfeld({ id: 'abgleich-repo', value: zugang.repo });
     const token = geheimfeld({ id: 'abgleich-token', value: zugang.token, placeholder: bisher ? 'Unverändert' : '' }, false);
     const bis = h('input', { id: 'abgleich-bis', type: 'date', value: zugang.tokenBis });
-    ansicht.replaceChildren(
-      formular(
-        { zurueck: hinaus, schritt: 'Schritt 1 von 2', titel: 'Zugang zu GitHub', knopf: 'Weiter', laeuft: 'Wird geprüft …' },
-        [
-          h('label', { for: 'abgleich-name' }, 'Benutzername bei GitHub'),
-          name,
-          h('label', { for: 'abgleich-repo' }, 'Daten-Repository'),
-          repo,
-          h('label', { for: 'abgleich-token' }, 'Token'),
-          token.zeile,
-          h('label', { for: 'abgleich-bis' }, 'Token gültig bis'),
-          bis,
-          h('p', { class: 'leise' }, 'Das Datum steht bei GitHub neben dem Token. Die App erinnert dich zwei Wochen vorher. Ohne Ablauf leer lassen.'),
-        ],
-        async () => {
-          zugang = { eigentuemer: name.value, repo: repo.value, token: token.feld.value, tokenBis: bis.value };
-          const passphrase = await abgleich.zugangPruefen(zugang);
-          if (!ansicht.isConnected) return;
-          if (passphrase !== 'bekannt') return schrittPassphrase(passphrase === 'neu');
-          await abgleich.einrichten({ ...zugang, passphrase: null });
-          await abschliessen();
-        },
-      ),
+    schrittZeigen(
+      { zurueck: zurueckImVerlauf(), schritt: 'Schritt 1 von 2', titel: 'Zugang zu GitHub', knopf: 'Weiter', laeuft: 'Wird geprüft …' },
+      [
+        h('label', { for: 'abgleich-name' }, 'Benutzername bei GitHub'),
+        name,
+        h('label', { for: 'abgleich-repo' }, 'Daten-Repository'),
+        repo,
+        h('label', { for: 'abgleich-token' }, 'Token'),
+        token.zeile,
+        h('label', { for: 'abgleich-bis' }, 'Token gültig bis'),
+        bis,
+        h('p', { class: 'leise' }, 'Das Datum steht bei GitHub neben dem Token. Die App erinnert dich zwei Wochen vorher. Ohne Ablauf leer lassen.'),
+      ],
+      async () => {
+        zugang = { eigentuemer: name.value, repo: repo.value, token: token.feld.value, tokenBis: bis.value };
+        const passphrase = await abgleich.zugangPruefen(zugang);
+        if (!ansicht.isConnected) return;
+        if (passphrase !== 'bekannt') return schrittPassphrase(passphrase === 'neu');
+        await abgleich.einrichten({ ...zugang, passphrase: null });
+        await abschliessen();
+      },
     );
   }
 
@@ -246,46 +155,44 @@ export function abgleichAnsicht(kontext, parameter) {
   function schrittPassphrase(erstesGeraet) {
     const nurPassphrase = parameter === 'passphrase' && bisher !== null;
     const passphrase = geheimfeld({ id: 'abgleich-passphrase' }, true);
-    ansicht.replaceChildren(
-      formular(
-        {
-          zurueck: nurPassphrase ? hinaus : { text: 'Zurück', tun: schrittZugang },
-          schritt: nurPassphrase ? null : 'Schritt 2 von 2',
-          titel: erstesGeraet ? 'Passphrase ausdenken' : 'Passphrase eingeben',
-          knopf: 'Abgleich einschalten',
-          laeuft: 'Wird eingerichtet …',
-        },
-        [
-          h(
-            'p',
-            {},
-            erstesGeraet
-              ? 'Das ist dein erstes Gerät. Mit der Passphrase werden alle Reisen verschlüsselt, bevor sie zu GitHub gehen.'
-              : 'Der Abgleich ist schon auf einem anderen Gerät eingerichtet. Gib die Passphrase ein, die du dort festgelegt hast.',
-          ),
-          h('label', { for: 'abgleich-passphrase' }, erstesGeraet ? 'Neue Passphrase' : 'Passphrase'),
-          passphrase.zeile,
-          erstesGeraet ? h('p', { class: 'leise' }, 'Mindestens 12 Zeichen, am besten mehrere Wörter. Du brauchst sie auf jedem weiteren Gerät einmal.') : null,
+    schrittZeigen(
+      {
+        zurueck: nurPassphrase ? zurueckImVerlauf() : { text: 'Zurück zum Zugang', tun: schrittZugang },
+        schritt: nurPassphrase ? null : 'Schritt 2 von 2',
+        titel: erstesGeraet ? 'Passphrase ausdenken' : 'Passphrase eingeben',
+        knopf: 'Abgleich einschalten',
+        laeuft: 'Wird eingerichtet …',
+      },
+      [
+        h(
+          'p',
+          {},
           erstesGeraet
-            ? h(
-                'p',
-                { class: 'hinweis' },
-                h('strong', {}, 'Passphrase gut aufheben.'),
-                ' Ohne sie kommt niemand mehr an die Daten auf GitHub, auch du nicht. Die Reisen auf deinen Geräten bleiben.',
-              )
-            : null,
-        ],
-        async () => {
-          if (nurPassphrase) await abgleich.passphraseEingeben(passphrase.feld.value);
-          else await abgleich.einrichten({ ...zugang, passphrase: passphrase.feld.value });
-          await abschliessen();
-        },
-      ),
+            ? 'Das ist dein erstes Gerät. Mit der Passphrase werden alle Reisen verschlüsselt, bevor sie zu GitHub gehen.'
+            : 'Der Abgleich ist schon auf einem anderen Gerät eingerichtet. Gib die Passphrase ein, die du dort festgelegt hast.',
+        ),
+        h('label', { for: 'abgleich-passphrase' }, erstesGeraet ? 'Neue Passphrase' : 'Passphrase'),
+        passphrase.zeile,
+        erstesGeraet ? h('p', { class: 'leise' }, 'Mindestens 12 Zeichen, am besten mehrere Wörter. Du brauchst sie auf jedem weiteren Gerät einmal.') : null,
+        erstesGeraet
+          ? h(
+              'p',
+              { class: 'hinweis' },
+              h('strong', {}, 'Passphrase gut aufheben.'),
+              ' Ohne sie kommt niemand mehr an die Daten auf GitHub, auch du nicht. Die Reisen auf deinen Geräten bleiben.',
+            )
+          : null,
+      ],
+      async () => {
+        if (nurPassphrase) await abgleich.passphraseEingeben(passphrase.feld.value);
+        else await abgleich.einrichten({ ...zugang, passphrase: passphrase.feld.value });
+        await abschliessen();
+      },
     );
     passphrase.feld.focus();
   }
 
   if (parameter === 'passphrase' && bisher) schrittPassphrase(false);
   else schrittZugang();
-  return ansicht;
+  return { kopf, inhalt: ansicht };
 }

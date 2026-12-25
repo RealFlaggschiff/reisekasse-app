@@ -7,30 +7,31 @@ import { heute, tagAnzeigen, tagKurz } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
 import { kategorie } from '../kategorien.js';
 import { tabelleErstellen } from '../tabelle.js';
-import { ausfuehren, reiseZeile } from './bausteine.js';
+import { ausfuehren } from './bausteine.js';
 import { h } from './dom.js';
+import { reiseKopf } from './kopf.js';
 import { dateiWeitergeben } from './teilen.js';
 
 /**
  * @param {import('./app.js').Kontext} kontext
- * @returns {HTMLElement}
+ * @returns {import('./app.js').Seite}
  */
 export function auswertungAnsicht(kontext) {
   const { kasse } = kontext;
   const reise = kasse.aktiveReise();
-  if (!reise) return h('div');
+  if (!reise) return { inhalt: h('div') };
   const code = reise.basiswaehrung;
   const geld = (/** @type {number} */ betrag) => betragAnzeigen(betrag, code);
   const a = kasse.auswertung(reise.id);
 
   if (a.anzahl === 0) {
-    return h(
+    const leer = h(
       'div',
       { class: 'inhalt' },
-      reiseZeile(kontext, reise),
       h('h1', {}, 'Auswertung'),
       h('p', { class: 'leise leer', id: 'auswertung-leer' }, 'Noch keine Ausgaben. Sobald welche erfasst sind, steht hier, wofür wie viel ausgegeben wurde.'),
     );
+    return { kopf: reiseKopf(kontext, reise), inhalt: leer };
   }
 
   const personenAnzahl = reise.personenIds.length;
@@ -148,10 +149,9 @@ export function auswertungAnsicht(kontext) {
     h('span', {}, letzterTag && letzterTag !== ersterTag ? tagOhneJahr(letzterTag.datum) : ''),
   );
 
-  return h(
+  const inhalt = h(
     'div',
     { class: 'inhalt' },
-    reiseZeile(kontext, reise),
     h('h1', {}, 'Auswertung'),
     kennzahlen,
     spanne,
@@ -172,6 +172,7 @@ export function auswertungAnsicht(kontext) {
     ...(a.tage.length > 1 ? [h('h2', {}, 'Je Tag'), tage, achse] : []),
     exportBereich(kasse, reise),
   );
+  return { kopf: reiseKopf(kontext, reise), inhalt };
 }
 
 /**
