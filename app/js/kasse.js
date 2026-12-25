@@ -7,7 +7,7 @@ import { abgeschnitten } from './altdatei.js';
 import { anteileAllerBuchungen, ausgabenSumme, ausgleichBerechnen, ausgleichMitKonto, RechenFehler, saldenBerechnen, saldoZerlegen, zahlerVon } from './berechnung.js';
 import { auswertungBerechnen } from './auswertung.js';
 import { heute, istKalendertag, istUhrzeit, uhrzeit } from './datum.js';
-import { geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag, wiederhergestellt } from './eintraege.js';
+import { buchungGeleert, geaendert, geloescht, istBuchung, istPerson, istReise, neuerEintrag, reiseGeleert, wiederhergestellt } from './eintraege.js';
 import { betragAnzeigen, betragAusDezimal, GeldFehler, istWaehrung, umrechnen } from './geld.js';
 import { neuerAls, SicherungsFehler, sicherungDateiname, sicherungErstellen as sicherungBauen, sicherungLesen } from './sicherung.js';
 import { beschreibungVergleichbar, istKategorie, kategorie, kategorieAusWoertern, SONSTIGES } from './kategorien.js';
@@ -42,8 +42,8 @@ const BETRAG_GESUCHT = /^\d+([.,]\d+)*[.,]\d*$/;
 
 /**
  * Was vor dem Übernehmen einer Sicherung angezeigt wird. `reisen` sind die nicht gelöschten Reisen der Sicherung, neueste zuerst,
- * mit der Anzahl ihrer Buchungen.
- * @typedef {SicherungsZaehlung & { erstellt: string, reisen: { name: string, buchungen: number }[] }} SicherungsUebersicht
+ * mit der Anzahl ihrer Buchungen; `geloescht` heißt, dass die Reise auf diesem Gerät gelöscht ist und es bleibt.
+ * @typedef {SicherungsZaehlung & { erstellt: string, reisen: { name: string, buchungen: number, geloescht: boolean }[] }} SicherungsUebersicht
  */
 
 /**
@@ -158,7 +158,14 @@ export async function kasseLaden(db, umgebung) {
     einstellungen = { schluessel: 'geraet', geraetId: umgebung.neueId(), aktiveReiseId: null, ichBin: {}, zuletztZahler: {}, zuletztWaehrung: {} };
     await db.schreibe('einstellungen', einstellungen);
   }
-  return new Kasse(db, umgebung, einstellungen, personen, reisen, buchungen, hinweise);
+  const kasse = new Kasse(db, umgebung, einstellungen, personen, reisen, buchungen, hinweise);
+  try {
+    await kasse.aufraeumen();
+  } catch (fehler) {
+    // Ansehen und Sichern sollen trotzdem gehen; der nächste Start versucht es wieder.
+    hinweise.push(`Gelöschtes ließ sich nicht aufräumen: ${fehler instanceof Error ? fehler.message : String(fehler)}`);
+  }
+  return kasse;
 }
 
 /**
@@ -236,6 +243,15 @@ function beteiligte(b) {
 }
 
 /**
+ * Alle Personen, die in nicht gelöschten Reisen oder Buchungen vorkommen.
+ * @param {readonly Reise[]} reisen
+ * @param {readonly Buchung[]} buchungen
+ */
+function gebrauchtePersonen(reisen, buchungen) {
+  return new Set([...reisen.filter((r) => !r.deleted).flatMap((r) => r.personenIds), ...buchungen.filter((b) => !b.deleted).flatMap(beteiligte)]);
+}
+
+/**
  * Ob zwei Listen dieselben Personen nennen, egal in welcher Reihenfolge.
  * @param {readonly string[]} a
  * @param {readonly string[]} b
@@ -265,6 +281,52 @@ export class Kasse {
     /** @private */
     this.alleBuchungen = new Map(buchungen.map((b) => [b.id, b]));
     this.hinweise = hinweise;
+    /** Beschädigte Einträge bleiben im Speicher; wer nur dort vorkommt, darf nicht verschwinden. @private */
+    this.mitBeschaedigten = hinweise.length > 0;
+    /** Zuletzt gelöschte Buchung für „Rückgängig“; im Speicher steht ihr Inhalt schon nicht mehr. @private @type {Buchung | null} */
+    this.zuletztGeloescht = null;
+  }
+
+  /**
+   * Entfernt, was zu nichts mehr gehört (R8): den Inhalt gelöschter Einträge, alle Buchungen gelöschter Reisen, Personen ohne Reise
+   * und was sich dieses Gerät zu gelöschten Reisen gemerkt hat. Ist nichts zu tun, wird nichts geschrieben.
+   */
+  async aufraeumen() {
+    const istGeloescht = (/** @type {string} */ reiseId) => this.alleReisen.get(reiseId)?.deleted === true;
+    const anders = (/** @type {object} */ a, /** @type {object} */ b) => JSON.stringify(a) !== JSON.stringify(b);
+    const alleBuchungen = [...this.alleBuchungen.values()];
+    const buchungenWeg = alleBuchungen.filter((b) => istGeloescht(b.reiseId));
+    const buchungen = alleBuchungen.filter((b) => b.deleted && !istGeloescht(b.reiseId) && anders(b, buchungGeleert(b))).map(buchungGeleert);
+    const reisen = [...this.alleReisen.values()].filter((r) => r.deleted && anders(r, reiseGeleert(r))).map(reiseGeleert);
+    const gebraucht = gebrauchtePersonen(this.reisen(), alleBuchungen.filter((b) => !istGeloescht(b.reiseId)));
+    const personenWeg = this.mitBeschaedigten ? [] : [...this.personen.keys()].filter((id) => !gebraucht.has(id));
+
+    if (buchungenWeg.length + buchungen.length + reisen.length + personenWeg.length > 0) {
+      await this.db.schreibeMehrere(
+        [
+          ...reisen.map((objekt) => ({ speicher: /** @type {const} */ ('reisen'), objekt })),
+          ...buchungen.map((objekt) => ({ speicher: /** @type {const} */ ('buchungen'), objekt })),
+        ],
+        [
+          ...buchungenWeg.map(({ id }) => ({ speicher: /** @type {const} */ ('buchungen'), id })),
+          ...personenWeg.map((id) => ({ speicher: /** @type {const} */ ('personen'), id })),
+        ],
+      );
+      for (const r of reisen) this.alleReisen.set(r.id, r);
+      for (const b of buchungen) this.alleBuchungen.set(b.id, b);
+      for (const { id } of buchungenWeg) this.alleBuchungen.delete(id);
+      for (const id of personenWeg) this.personen.delete(id);
+    }
+
+    const { aktiveReiseId, ichBin, zuletztZahler, zuletztWaehrung } = this.einstellungen;
+    const ohneGeloeschte = (/** @type {Record<string, string>} */ jeReise) => Object.fromEntries(Object.entries(jeReise).filter(([id]) => !istGeloescht(id)));
+    const gemerkt = {
+      aktiveReiseId: aktiveReiseId !== null && istGeloescht(aktiveReiseId) ? null : aktiveReiseId,
+      ichBin: ohneGeloeschte(ichBin),
+      zuletztZahler: ohneGeloeschte(zuletztZahler),
+      zuletztWaehrung: ohneGeloeschte(zuletztWaehrung),
+    };
+    if (anders(gemerkt, { aktiveReiseId, ichBin, zuletztZahler, zuletztWaehrung })) await this.einstellungenSpeichern(gemerkt);
   }
 
   /**
@@ -328,6 +390,17 @@ export class Kasse {
     const offen = { ...reise };
     delete offen.abgeschlossen;
     await this.reiseSpeichern(geaendert(offen, {}, this.umgebung, this.geraetId));
+  }
+
+  /**
+   * Löscht Reisen mit allem, was dazugehört, endgültig (R8). Von jeder bleibt nur eine leere Markierung für den Abgleich.
+   * @param {readonly string[]} reiseIds
+   */
+  async reisenLoeschen(reiseIds) {
+    const marken = reiseIds.map((id) => reiseGeleert(geloescht(this.reise(id), this.umgebung, this.geraetId)));
+    await this.db.schreibeMehrere(marken.map((objekt) => ({ speicher: /** @type {const} */ ('reisen'), objekt })));
+    for (const m of marken) this.alleReisen.set(m.id, m);
+    await this.aufraeumen();
   }
 
   /**
@@ -409,8 +482,7 @@ export class Kasse {
     pruefeEindeutig(namen);
 
     const reise = neuerEintrag({ name, basiswaehrung: eingabe.basiswaehrung, personenIds }, this.umgebung, this.geraetId);
-    for (const person of neuePersonen) await this.personSpeichern(person);
-    await this.reiseSpeichern(reise);
+    await this.reiseMitPersonenSpeichern(reise, neuePersonen);
     await this.einstellungenSpeichern({ aktiveReiseId: reise.id });
     return reise;
   }
@@ -575,8 +647,7 @@ export class Kasse {
     const reise = this.offeneReise(reiseId);
     const person = neuerEintrag({ name: pruefeName(name, 'Jede Person', 40) }, this.umgebung, this.geraetId);
     pruefeEindeutig([...this.personenDerReise(reise).map((p) => p.name), person.name]);
-    await this.personSpeichern(person);
-    await this.reiseSpeichern(geaendert(reise, { personenIds: [...reise.personenIds, person.id] }, this.umgebung, this.geraetId));
+    await this.reiseMitPersonenSpeichern(geaendert(reise, { personenIds: [...reise.personenIds, person.id] }, this.umgebung, this.geraetId), [person]);
     return person;
   }
 
@@ -805,25 +876,29 @@ export class Kasse {
   async buchungLoeschen(id) {
     const buchung = this.buchung(id);
     this.offeneReise(buchung.reiseId);
-    await this.buchungAblegen(geloescht(buchung, this.umgebung, this.geraetId));
+    await this.buchungAblegen(buchungGeleert(geloescht(buchung, this.umgebung, this.geraetId)));
+    this.zuletztGeloescht = buchung;
   }
 
   /**
-   * Holt eine gelöschte Buchung unverändert zurück (Rückgängig, 6b). Ist sie nicht gelöscht, ändert sich nichts.
+   * Holt die zuletzt gelöschte Buchung unverändert zurück (Rückgängig, 6b), solange die App offen ist.
+   * Ist sie nicht gelöscht, ändert sich nichts.
    * @param {string} id
    * @returns {Promise<Buchung>}
    */
   async buchungWiederherstellen(id) {
-    const buchung = this.alleBuchungen.get(id);
-    if (!buchung) throw new KassenFehler('Die Ausgabe gibt es nicht mehr.');
-    if (!buchung.deleted) return buchung;
+    const marke = this.alleBuchungen.get(id);
+    if (marke && !marke.deleted) return marke;
+    const buchung = this.zuletztGeloescht;
+    if (!marke || buchung?.id !== id) throw new KassenFehler('Die Ausgabe gibt es nicht mehr.');
     const reise = this.offeneReise(buchung.reiseId);
     const fehlt = beteiligte(buchung).find((p) => !reise.personenIds.includes(p));
     if (fehlt !== undefined) {
       const name = this.personen.get(fehlt)?.name ?? 'Eine Person';
       throw new KassenFehler(`${name} gehört nicht mehr zur Reise. Die Ausgabe lässt sich deshalb nicht zurückholen.`);
     }
-    const zurueck = wiederhergestellt(buchung, this.umgebung, this.geraetId);
+    // Neuer als die Markierung, sonst nähme der Abgleich die Buchung wieder weg.
+    const zurueck = wiederhergestellt({ ...buchung, updatedAt: marke.updatedAt }, this.umgebung, this.geraetId);
     await this.buchungAblegen(zurueck);
     return zurueck;
   }
@@ -1053,7 +1128,11 @@ export class Kasse {
     const reisen = sicherung.reisen
       .filter((r) => !r.deleted)
       .sort((a, b) => vergleiche(b.createdAt, a.createdAt))
-      .map((r) => ({ name: r.name, buchungen: sicherung.buchungen.filter((b) => b.reiseId === r.id && !b.deleted).length }));
+      .map((r) => ({
+        name: r.name,
+        buchungen: sicherung.buchungen.filter((b) => b.reiseId === r.id && !b.deleted).length,
+        geloescht: this.alleReisen.get(r.id)?.deleted === true,
+      }));
     return { sicherung, uebersicht: { erstellt: sicherung.erstellt, reisen, ...this.sicherungVergleichen(sicherung).zaehlung } };
   }
 
@@ -1121,6 +1200,7 @@ export class Kasse {
   /**
    * Übernimmt aus der Sicherung alles, was auf dem Gerät fehlt oder dort älter ist, in einem Schritt.
    * Einträge nur auf dem Gerät bleiben; eine neuere Löschung aus der Sicherung gilt wie beim Abgleich.
+   * Danach verschwindet, was zu einer dabei gelöschten Reise gehört.
    * @param {Sicherung} sicherung
    * @param {string} [wort] Was es für den Nutzer ist, für die Meldungen.
    * @param {boolean} [ergaenzen] siehe `sicherungVergleichen`
@@ -1136,18 +1216,41 @@ export class Kasse {
     neuereMerken(this.personen, personen);
     neuereMerken(this.alleReisen, reisen);
     neuereMerken(this.alleBuchungen, buchungen);
+    await this.aufraeumen();
     return zaehlung;
+  }
+
+  /**
+   * Der andere Stand ohne alles, was zu gelöschten Reisen gehört, und ohne Personen, die dort niemand mehr braucht. Bei Reisen gewinnt
+   * die Löschung immer, auch gegen eine spätere Änderung: Deren Ausgaben kämen sonst ohne den Rest zurück. Ist die andere Fassung neuer,
+   * bekommt die Markierung eine neue Fassung, damit sie auch auf Geräten mit einer älteren Version der App gewinnt.
+   * @private
+   * @param {Sicherung} sicherung
+   * @returns {Sicherung}
+   */
+  ohneGeloeschtes(sicherung) {
+    const reisen = sicherung.reisen.map((dort) => {
+      const hier = this.alleReisen.get(dort.id);
+      if (!hier || hier.deleted === dort.deleted) return dort.deleted ? reiseGeleert(dort) : dort;
+      const [marke, lebend] = dort.deleted ? [dort, hier] : [hier, dort];
+      return reiseGeleert(neuerAls(lebend, marke) ? geloescht(lebend, this.umgebung, this.geraetId) : marke);
+    });
+    const weg = new Set([...this.alleReisen.values(), ...reisen].filter((r) => r.deleted).map((r) => r.id));
+    const buchungen = sicherung.buchungen.filter((b) => !weg.has(b.reiseId)).map((b) => (b.deleted ? buchungGeleert(b) : b));
+    const gebraucht = gebrauchtePersonen(reisen, buchungen);
+    return { ...sicherung, personen: sicherung.personen.filter((p) => gebraucht.has(p.id)), reisen, buchungen };
   }
 
   /**
    * Vergleicht eine Sicherung mit dem Gerät: was neu ist, was neuer ist und was schon (gleich oder neuer) da ist.
    * @private
-   * @param {Sicherung} sicherung
+   * @param {Sicherung} gelesen
    * @param {string} [wort]
    * @param {boolean} [ergaenzen] Personen und Währungen aus der älteren Fassung einer Reise in die neuere aufnehmen. Nur beim
    *   Abgleich: Eine alte Sicherung brächte sonst zurück, was entfernt wurde, bevor die App sich das gemerkt hat.
    */
-  sicherungVergleichen(sicherung, wort = 'Sicherung', ergaenzen = false) {
+  sicherungVergleichen(gelesen, wort = 'Sicherung', ergaenzen = false) {
+    const sicherung = this.ohneGeloeschtes(gelesen);
     /** @type {SicherungsZaehlung} */
     const zaehlung = { neu: 0, aktualisiert: 0, vorhanden: 0 };
     /**
@@ -1200,7 +1303,7 @@ export class Kasse {
     const ergebnis = new Map(neuere.map((r) => [r.id, r]));
     for (const r of dort) {
       const hier = this.alleReisen.get(r.id);
-      if (!hier) continue;
+      if (!hier || hier.deleted || r.deleted) continue;
       const gewinnt = ergebnis.get(r.id);
       const buchungen = nachReise.get(r.id) ?? [];
       const ergaenzung = gewinnt ? ergaenzungAus(gewinnt, hier, buchungen) : ergaenzungAus(hier, r, buchungen);
@@ -1495,6 +1598,21 @@ export class Kasse {
   async personSpeichern(person) {
     await this.db.schreibe('personen', person);
     this.personen.set(person.id, person);
+  }
+
+  /**
+   * Speichert eine Reise mit ihren neuen Personen in einem Schritt: Personen ohne Reise räumt die Kasse weg.
+   * @private
+   * @param {Reise} reise
+   * @param {readonly Person[]} personen
+   */
+  async reiseMitPersonenSpeichern(reise, personen) {
+    await this.db.schreibeMehrere([
+      ...personen.map((objekt) => ({ speicher: /** @type {const} */ ('personen'), objekt })),
+      { speicher: 'reisen', objekt: reise },
+    ]);
+    for (const p of personen) this.personen.set(p.id, p);
+    this.alleReisen.set(reise.id, reise);
   }
 
   /**

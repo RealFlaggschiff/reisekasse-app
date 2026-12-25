@@ -12,6 +12,7 @@ import { erfassenAnsicht } from './erfassen.js';
 import { saldoAnsicht } from './saldo.js';
 import { reiseNeuAnsicht } from './reise-neu.js';
 import { reisenAnsicht } from './reisen.js';
+import { reisenLoeschenAnsicht } from './reisen-loeschen.js';
 import { personAnsicht } from './person.js';
 import { altimportAnsicht } from './altimport.js';
 import { kategorienPruefenAnsicht } from './kategorien-pruefen.js';
@@ -54,6 +55,7 @@ const ANSICHTEN = {
   einstellungen: { ansicht: einstellungenAnsicht, leiste: 'einstellungen' },
   'reise-neu': { ansicht: reiseNeuAnsicht, leiste: null },
   reisen: { ansicht: reisenAnsicht, leiste: 'reisen' },
+  'reisen-loeschen': { ansicht: reisenLoeschenAnsicht, leiste: null },
   'app-einstellungen': { ansicht: appEinstellungenAnsicht, leiste: 'app-einstellungen' },
   import: { ansicht: altimportAnsicht, leiste: null },
   abgleich: { ansicht: abgleichAnsicht, leiste: null },
@@ -64,6 +66,9 @@ const ERSTE_REISE = { ansicht: reiseNeuAnsicht, leiste: 'reisen' };
 
 /** Was auch ohne Reise geht: Ein zweites Handy bekommt seine Reisen erst über Abgleich, Sicherung oder Import. */
 const OHNE_REISE = ['abgleich', 'app-einstellungen', 'import'];
+
+/** Seiten, die zu keiner Reise gehören. */
+const AUSSERHALB = [...OHNE_REISE, 'reisen', 'reisen-loeschen', 'reise-neu'];
 
 /** Untere Leiste außerhalb einer Reise. */
 const APP_LEISTE = [
@@ -107,6 +112,9 @@ export function oberflaecheStarten(wurzel, kasse, kurse, abgleich, jetzt) {
   let angebot = null;
   /** Steht „Neue Reise“ nur da, weil es noch keine Reise gibt? */
   let ohneReise = false;
+  /** Reise, zu der die Seite auf dem Bildschirm gehört. @type {import('../eintraege.js').Reise | null} */
+  let gezeigteReise = null;
+  const gezeigteIstWeg = () => gezeigteReise !== null && !kasse.reisen().some((r) => r.id === gezeigteReise?.id);
   /** Was die aktuelle Ansicht bei Änderungen am Abgleich tut. @type {(() => void)[]} */
   let beiAbgleich = [];
   abgleich.beobachten(() => beiAbgleich.forEach((tun) => tun()));
@@ -137,8 +145,17 @@ export function oberflaecheStarten(wurzel, kasse, kurse, abgleich, jetzt) {
   };
 
   function zeichnen() {
-    const [name = '', parameter = ''] = location.hash.replace(/^#/, '').split('/');
+    let [name = '', parameter = ''] = location.hash.replace(/^#/, '').split('/');
+    if (gezeigteReise && gezeigteIstWeg()) {
+      // Sonst stünde hier ohne ein Wort die nächste Reise.
+      meldung ??= `„${gezeigteReise.name}“ wurde auf einem anderen Handy gelöscht.`;
+      if (!AUSSERHALB.includes(name)) {
+        name = 'reisen';
+        history.replaceState(null, '', '#reisen');
+      }
+    }
     ohneReise = kasse.reisen().length === 0 && !OHNE_REISE.includes(name);
+    gezeigteReise = AUSSERHALB.includes(name) ? null : (kasse.aktiveReise() ?? null);
     beiAbgleich = [];
     const eintrag = ohneReise ? ERSTE_REISE : (ANSICHTEN[name] ?? ANSICHTEN.ausgaben);
     if (!eintrag) return;
@@ -165,7 +182,7 @@ export function oberflaecheStarten(wurzel, kasse, kurse, abgleich, jetzt) {
       const ersteReisen = ohneReise && !getippt && !personen && kasse.reisen().length > 0;
       if (!ersteReisen && wurzel.querySelector(BLEIBT)) return;
       const stelle = window.scrollY;
-      meldung ??= gezeigt;
+      if (!gezeigteIstWeg()) meldung ??= gezeigt;
       zeichnen();
       window.scrollTo(0, stelle);
     },

@@ -10,7 +10,7 @@ const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self
 
 /** Vorsilbe aller Zwischenspeicher dieser App. Unter derselben Adresse (…github.io) können weitere Apps liegen. */
 const VORSILBE = 'reisekasse-';
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const ZWISCHENSPEICHER = `${VORSILBE}${VERSION}`;
 
 /** Alle Dateien der App. Ein Test prüft, dass die Liste zum Ordner passt. */
@@ -48,6 +48,7 @@ const DATEIEN = [
   'js/ui/auswertung.js',
   'js/ui/einstellungen.js',
   'js/ui/reise-neu.js',
+  'js/ui/reisen-loeschen.js',
   'js/ui/person.js',
   'js/ui/konto.js',
   'js/ui/reisen.js',

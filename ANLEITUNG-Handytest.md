@@ -22,7 +22,7 @@ Achtung iPhone: Wer das Symbol löscht, löscht alle Daten der App.
 ## Nachtest vom 23.12.2026
 
 Nur das prüfen, was sich nach dem ersten Test geändert hat. Die App nicht neu installieren, sonst sind die Daten weg:
-nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn in der Reisenübersicht unter „Einstellungen“ ganz unten dieselbe Version steht, die das Hochladen genannt hat (mindestens 1.1.0).
+nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn in der Reisenübersicht unter „Einstellungen“ ganz unten dieselbe Version steht, die das Hochladen genannt hat (mindestens 1.2.0).
 „App-Einstellungen“ heißt hier: Reisenübersicht → „Einstellungen“.
 
 Auf beiden Handys:
@@ -52,6 +52,7 @@ Nur mit erfundenen Daten, eingerichtet nach `ANLEITUNG-Abgleich.md`.
 - [ ] Ausgabe auf Handy A erfassen, etwa 10 Sekunden warten, Handy B öffnen: Sie ist da.
 - [ ] Beide Handys im Flugmodus, auf jedem eine Ausgabe erfassen, Flugmodus aus: Nach kurzer Zeit haben beide alles.
 - [ ] Ausgabe auf A löschen: Auf B verschwindet sie.
+- [ ] Eine Testreise auf A löschen (Reisenübersicht, Papierkorb oben): Auf B verschwindet sie nach dem Abgleichen auch.
 - [ ] Dieselbe Reise auf beiden ändern: Beide im Flugmodus, auf A eine Person hinzufügen, auf B die Reise umbenennen, Flugmodus aus.
   Danach haben beide den neuen Namen und die neue Person.
 - [ ] Neue Reise auf A anlegen: B zeigt weiter seine bisherige Reise, die neue steht unter „‹ Reisen“.
@@ -99,6 +100,7 @@ Jeden Punkt auf beiden Handys abhaken.
 - [ ] „Kurs ändern“: eigener Kurs wird übernommen.
 - [ ] Datum einer Ausgabe ändern über den Datumswähler des Handys.
 - [ ] Ausgabe bearbeiten und löschen (zweimal tippen); unten erscheint „… gelöscht · Rückgängig“, Antippen holt sie zurück.
+- [ ] Testreisen löschen: in der Reisenübersicht oben auf den Papierkorb tippen, Reisen antippen, unten löschen und bestätigen. Das lässt sich nicht rückgängig machen.
 - [ ] Lupe oben rechts: Suchfeld öffnet sich mit Tastatur, Treffer und Summe stimmen, „Fertig“ schließt die Suche.
 - [ ] Saldo: Plus und Minus stimmen, Überweisungen werden vorgeschlagen, „Als bezahlt erfassen“ gleicht aus.
 - [ ] Saldo: Person antippen zeigt „Saldo von …“ mit Bezahlt, Verbraucht und Zahlungen; die Rechnung ergibt den Saldo.

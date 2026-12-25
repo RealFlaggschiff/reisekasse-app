@@ -447,6 +447,30 @@ fieldset.bereich:disabled button.kategorie-wahl::after { content: none; }
 .rueckgaengig > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rueckgaengig > button.link { color: var(--umkehr-akzent); font-weight: 600; flex: 0 0 auto; padding: 0 10px; }
 
+/* Reisen löschen (10d) */
+.papierkorb { width: 21px; height: 21px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#papierkorb, #loeschen-abbrechen { flex: 0 0 auto; }
+button.endgueltig { background: var(--minus); border-color: var(--minus); color: var(--flaeche); }
+.loeschen-fuss { padding: 10px 0 calc(env(safe-area-inset-bottom) + 12px); }
+.loeschen-frage { margin: 0; }
+.loeschen-frage p { margin: 4px 0 8px; }
+.loeschen-frage strong { overflow-wrap: anywhere; }
+.loeschen-frage button.link { width: 100%; margin-top: 4px; }
+.reise > .haken {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--text-leise);
+  border-radius: 50%;
+  color: var(--flaeche);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.reise[aria-checked="true"] > .haken { background: var(--minus); border-color: var(--minus); }
+.reise > .haken + span { flex: 1; min-width: 0; }
+
 /* Suche in der Ausgabenliste (6c) */
 button.lupe { font-size: 1.2rem; min-width: var(--tippflaeche); }
 .suche-zeile { margin: 4px 0 2px; }

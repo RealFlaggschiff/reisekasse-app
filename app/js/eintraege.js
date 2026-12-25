@@ -11,7 +11,7 @@
  * @property {string} createdAt Anlagezeit als ISO-Text in UTC.
  * @property {string} updatedAt Zeit der letzten Änderung als ISO-Text in UTC; beim Abgleich gewinnt die neueste.
  * @property {string} deviceId Gerät, das zuletzt geändert hat.
- * @property {boolean} deleted Löschmarkierung statt echtem Löschen.
+ * @property {boolean} deleted Löschmarkierung: Der Eintrag bleibt leer stehen, damit der Abgleich ihn nicht zurückbringt.
  */
 
 /** @typedef {Kopf & { name: string }} Person */
@@ -117,6 +117,31 @@ export function geaendert(eintrag, aenderungen, umgebung, geraetId) {
  */
 export function geloescht(eintrag, umgebung, geraetId) {
   return { ...eintrag, deleted: true, updatedAt: aenderungszeit(eintrag, umgebung), deviceId: geraetId };
+}
+
+/** ISO 4217 für „keine Währung“; steht in leeren Markierungen, weil auch ältere Versionen der App dort einen Code erwarten. */
+const KEINE_WAEHRUNG = 'XXX';
+
+/**
+ * Was von einer gelöschten Reise bleibt: nur die Markierung, ohne Inhalt. Die Fassung bleibt dieselbe, so kommen alle Geräte auf
+ * dasselbe Ergebnis. Auch die Anlagezeit fällt weg: Bei importierten Reisen ist sie der Beginn der Reise.
+ * @param {Reise} reise
+ * @returns {Reise}
+ */
+export function reiseGeleert({ id, updatedAt, deviceId }) {
+  return { id, createdAt: updatedAt, updatedAt, deviceId, deleted: true, name: '', basiswaehrung: KEINE_WAEHRUNG, personenIds: [] };
+}
+
+/**
+ * Was von einer gelöschten Buchung bleibt, siehe `reiseGeleert`.
+ * @param {Buchung} buchung
+ * @returns {Buchung}
+ */
+export function buchungGeleert({ id, updatedAt, deviceId, reiseId }) {
+  return {
+    id, createdAt: updatedAt, updatedAt, deviceId, deleted: true, reiseId,
+    art: 'ausgabe', datum: '1970-01-01', beschreibung: '', betrag: 0, waehrung: KEINE_WAEHRUNG, kurs: '1', betragBasis: 0, bezahltVon: '', fuerPersonen: [],
+  };
 }
 
 /**

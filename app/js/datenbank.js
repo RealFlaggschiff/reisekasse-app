@@ -11,8 +11,8 @@ import { neuerAls } from './sicherung.js';
  * @typedef {object} Datenbank
  * @property {(speicher: Speichername) => Promise<unknown[]>} alle
  * @property {(speicher: Speichername, objekt: object) => Promise<void>} schreibe
- * @property {(eintraege: { speicher: Speichername, objekt: object }[]) => Promise<void>} schreibeMehrere
- *   Schreibt alles in einem Schritt: ganz oder gar nicht.
+ * @property {(eintraege: { speicher: Speichername, objekt: object }[], entfernen?: { speicher: Datenspeicher, id: string }[]) => Promise<void>} schreibeMehrere
+ *   Schreibt alles in einem Schritt: ganz oder gar nicht. Im selben Schritt verschwinden die Einträge aus `entfernen`.
  * @property {(eintraege: { speicher: Datenspeicher, objekt: import('./eintraege.js').Kopf }[]) => Promise<void>} schreibeNeuere
  *   Wie `schreibeMehrere`, lässt aber jeden Eintrag stehen, der im Speicher schon neuer ist. Verglichen wird beim Schreiben
  *   selbst, damit der Abgleich nichts überschreibt, was der Nutzer im selben Moment speichert.
@@ -33,9 +33,9 @@ export function mitAenderungsmeldung(db, melden) {
       await db.schreibe(speicher, objekt);
       if (speicher !== 'einstellungen') melden();
     },
-    async schreibeMehrere(eintraege) {
-      await db.schreibeMehrere(eintraege);
-      if (eintraege.some((e) => e.speicher !== 'einstellungen')) melden();
+    async schreibeMehrere(eintraege, entfernen = []) {
+      await db.schreibeMehrere(eintraege, entfernen);
+      if (entfernen.length > 0 || eintraege.some((e) => e.speicher !== 'einstellungen')) melden();
     },
     async schreibeNeuere(eintraege) {
       await db.schreibeNeuere(eintraege);
@@ -84,12 +84,13 @@ export async function datenbankOeffnen() {
         transaktion.onabort = () => fehler(new Error('Speichern abgebrochen, vielleicht ist der Speicher voll.'));
       });
     },
-    schreibeMehrere(eintraege) {
-      const speicher = [...new Set(eintraege.map((e) => e.speicher))];
+    schreibeMehrere(eintraege, entfernen = []) {
+      const speicher = [...new Set([...eintraege, ...entfernen].map((e) => e.speicher))];
       if (speicher.length === 0) return Promise.resolve();
       return new Promise((fertig, fehler) => {
         const transaktion = db.transaction(speicher, 'readwrite');
         for (const { speicher: name, objekt } of eintraege) transaktion.objectStore(name).put(objekt);
+        for (const { speicher: name, id } of entfernen) transaktion.objectStore(name).delete(id);
         transaktion.oncomplete = () => fertig();
         transaktion.onerror = () => fehler(new Error('Speichern fehlgeschlagen.'));
         transaktion.onabort = () => fehler(new Error('Speichern abgebrochen, vielleicht ist der Speicher voll.'));

@@ -179,10 +179,10 @@ export function sicherungsBereich(kontext, optionen) {
         ? h(
             'ul',
             { class: 'sicherung-reisen' },
-            u.reisen.map((r) => h('li', {}, r.name, h('span', { class: 'leise' }, ` · ${r.buchungen === 1 ? '1 Eintrag' : `${r.buchungen} Einträge`}`))),
+            u.reisen.map((r) => h('li', {}, r.name, h('span', { class: 'leise' }, ` · ${r.geloescht ? 'gelöscht, kommt nicht zurück' : r.buchungen === 1 ? '1 Eintrag' : `${r.buchungen} Einträge`}`))),
           )
         : h('p', { class: 'leise' }, 'Die Sicherung enthält keine Reisen.'),
-      h('p', { id: 'sicherung-aenderungen' }, nichtsNeu ? 'Alles aus dieser Sicherung ist schon auf diesem Gerät.' : aenderungenText(u)),
+      h('p', { id: 'sicherung-aenderungen' }, nichtsNeu ? (u.reisen.some((r) => r.geloescht) ? 'Es gibt nichts zu übernehmen.' : 'Alles aus dieser Sicherung ist schon auf diesem Gerät.') : aenderungenText(u)),
       ...(nichtsNeu ? [] : [uebernehmen]),
       h('button', { type: 'button', class: 'link', id: 'sicherung-abbrechen', onclick: () => fuellen(uebersicht) }, nichtsNeu ? 'Schließen' : 'Abbrechen'),
     ]);

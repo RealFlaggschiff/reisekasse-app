@@ -242,12 +242,16 @@ describe('Zusammenführen', () => {
     const ben = a.kasse.personenDerReise(a.kasse.reise(id)).find((p) => p.name === 'Ben');
     const pizza = a.kasse.buchungenDerReise(id)[0];
     assert.ok(ben && pizza);
+    // In einer zweiten Reise bleibt Ben bekannt; sonst verschwände er mit dem Entfernen ganz.
+    await a.kasse.reiseAnlegen({ name: 'Wien', basiswaehrung: 'EUR', personen: [{ id: ben.id }] });
+    await a.kasse.reiseWaehlen(id);
     await a.kasse.waehrungHinzufuegen(id, 'THB');
     await a.kasse.buchungLoeschen(pizza.id);
     await a.ab();
     await b.ab();
     const c = await handy(github);
     await c.ab();
+    await c.kasse.reiseWaehlen(id);
     for (const h of [a, b, c]) h.umgebung.weiter(60_000);
     await a.kasse.personEntfernen(id, ben.id);
     await a.kasse.waehrungEntfernen(id, 'THB');

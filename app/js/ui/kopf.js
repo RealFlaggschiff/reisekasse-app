@@ -12,10 +12,11 @@ import { h } from './dom.js';
  * @param {object} teile
  * @param {string | HTMLElement} teile.titel Ein Text wird die Überschrift der Seite.
  * @param {Zurueck} [teile.zurueck] Ohne gibt es keinen Pfeil.
+ * @param {HTMLElement} [teile.knopf] Eigener Knopf der Seite, rechts vor dem Symbol.
  * @param {ReturnType<typeof abgleichSymbol>} [teile.symbol]
  * @returns {HTMLElement}
  */
-export function kopfleiste({ titel, zurueck, symbol = null }) {
+export function kopfleiste({ titel, zurueck, knopf, symbol = null }) {
   return h(
     'header',
     { class: 'kopfleiste' },
@@ -24,6 +25,7 @@ export function kopfleiste({ titel, zurueck, symbol = null }) {
       { class: 'kopfzeile' },
       zurueck ? h('button', { type: 'button', class: 'link', id: 'zurueck', 'aria-label': zurueck.text, onclick: zurueck.tun }, '‹') : null,
       typeof titel === 'string' ? h('h1', {}, titel) : titel,
+      knopf,
       symbol?.knopf,
     ),
     symbol?.text,

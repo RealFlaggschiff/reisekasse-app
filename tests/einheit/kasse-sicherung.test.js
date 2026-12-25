@@ -71,8 +71,8 @@ describe('Sicherung prüfen', () => {
     const { uebersicht } = ziel.kasse.sicherungPruefen(text);
     assert.equal(uebersicht.erstellt, '2026-12-20T10:00:01.000Z');
     assert.deepEqual(uebersicht.reisen, [
-      { name: 'Lissabon', buchungen: 0 },
-      { name: 'Alpen', buchungen: 3 },
+      { name: 'Lissabon', buchungen: 0, geloescht: false },
+      { name: 'Alpen', buchungen: 3, geloescht: false },
     ]);
     assert.deepEqual([uebersicht.neu, uebersicht.aktualisiert, uebersicht.vorhanden], [9, 0, 0]);
     assert.equal(ziel.db.daten.reisen?.size, 0);

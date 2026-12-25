@@ -6,11 +6,11 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.1.0. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer) und 10c (durchgängiges Design) fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
+- Aktuell: Version 1.2.0. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design) und 10d (Reisen löschen) fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10d, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
-- Letzter grüner Stand: 25.12.2026, 710 Tests ohne Oberfläche und alle 111 Oberflächentests
+- Nächster Schritt: 10e, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
+- Letzter grüner Stand: 25.12.2026, 731 Tests ohne Oberfläche und alle 116 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -66,7 +66,10 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - **R7** Rückzahlungen sind Zahlungen, keine Ausgaben (20.12.2026, aus 1b)
   - Sie zählen in den Saldo
   - Sie zählen nicht in die Summe der Reiseausgaben
-- **R8** Löschen setzt nur eine Löschmarkierung (20.12.2026, aus 1a)
+- **R8** Löschen entfernt den Inhalt, es bleibt nur eine leere Löschmarkierung (20.12.2026, aus 1a; geändert 25.12.2026, aus 10d)
+  - Ohne Markierung brächte der nächste Abgleich das Gelöschte zurück
+  - Bei Reisen gewinnt die Löschung immer, auch gegen eine spätere Änderung auf einem anderen Gerät
+  - Ausgaben einer gelöschten Reise und Personen, die in keiner Reise mehr vorkommen, verschwinden ganz
   - Jeder Eintrag hat `id` (UUID), `createdAt`, `updatedAt`, `deviceId` und `deleted`
 - **R9** Einfach vor vollständig (20.12.2026, aus 1b)
   - Eine Ausgabe ist in unter 10 Sekunden erfasst: Betrag, Beschreibung, Speichern
@@ -616,7 +619,18 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (25.12.2026):* In Formularen ersetzt der Pfeil „Abbrechen“.
   - *Festgelegt (25.12.2026):* Einstellungen der App, Abgleich und Import gehen auch ohne Reise. Die Seite „Erste Reise anlegen“
     behält ihre Knöpfe für Sicherung und Abgleich.
-- ⬜ 10d Feinschliff
+- ✅ 10d Reisen löschen (Wunsch des Nutzers) → R8
+  - Papierkorb in der Reisenübersicht, eine oder mehrere Reisen antippen, Rückfrage mit den Folgen
+  - Name, Ausgaben, Beträge und nicht mehr gebrauchte Personen werden wirklich entfernt, mit Abgleich auch auf den anderen Handys
+  - Auch bei einzelnen Ausgaben ist der Inhalt sofort weg; „Rückgängig“ holt ihn aus dem Arbeitsspeicher
+  - Beim Start räumt die App auf, was frühere Versionen nur ausgeblendet haben
+  - *Entschieden (25.12.2026):* Papierkorb im Kopf der Reisenübersicht (Variante B). Grund: mehrere Testreisen in einem Durchgang.
+  - *Festgelegt (25.12.2026):* Eine ältere Sicherung holt eine gelöschte Reise nicht zurück; das steht vor dem Übernehmen da.
+  - *Festgelegt (25.12.2026):* Verschwindet die offene Reise durch den Abgleich, zeigt die App die Reisenübersicht mit einer Meldung.
+  - *Festgelegt (25.12.2026):* Sind Einträge im Speicher beschädigt, bleiben alle Personen. Grund: Sie könnten dazugehören.
+  - Bekannte Grenzen: Alte Fassungen bei GitHub (verschlüsselt) und gespeicherte Sicherungen kann die App nicht löschen. Ein Handy
+    mit einer Version vor 1.2.0 blendet die Reise nur aus, bis es aktualisiert ist.
+- ⬜ 10e Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
 ### Stufe 11 – Sicherheitsprüfung 🔄

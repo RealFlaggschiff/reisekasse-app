@@ -50,10 +50,11 @@ export function speicherImArbeitsspeicher() {
         if (!da || !neuerAls(da, objekt)) daten[speicher]?.set(objekt.id, structuredClone(objekt));
       }
     },
-    async schreibeMehrere(eintraege) {
+    async schreibeMehrere(eintraege, entfernen = []) {
       // Erst alle Schlüssel prüfen, dann schreiben: wie eine Transaktion ganz oder gar nicht.
       const schluessel = eintraege.map(({ objekt }) => schluesselVon(objekt));
       eintraege.forEach(({ speicher, objekt }, i) => daten[speicher]?.set(/** @type {string} */ (schluessel[i]), structuredClone(objekt)));
+      for (const { speicher, id } of entfernen) daten[speicher]?.delete(id);
     },
   };
 }
