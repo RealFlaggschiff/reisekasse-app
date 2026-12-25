@@ -37,9 +37,10 @@ export function nurFehlendeDatei(fehler) {
  * Startet den Server.
  * @param {number} port 0 heißt: freien Port wählen.
  * @param {string} unterpfad Pfad, unter dem die App liegt, z. B. `/reisekasse-app/` wie bei GitHub Pages.
+ * @param {(pfad: string, text: string) => string} [aendern] Ändert Skripte beim Ausliefern; Tests stellen damit ein Hochladen nach.
  * @returns {Promise<{ url: string, schliessen: () => Promise<void> }>}
  */
-export async function starteServer(port = 0, unterpfad = '/') {
+export async function starteServer(port = 0, unterpfad = '/', aendern) {
   if (!/^\/([\w-]+\/)*$/.test(unterpfad)) throw new Error(`Ungültiger Unterpfad: ${unterpfad}`);
   const server = createServer(async (anfrage, antwort) => {
     try {
@@ -62,7 +63,7 @@ export async function starteServer(port = 0, unterpfad = '/') {
         'Content-Type': MEDIENTYPEN[extname(datei)] ?? 'application/octet-stream',
         'Cache-Control': 'no-cache',
       });
-      antwort.end(inhalt);
+      antwort.end(aendern && extname(datei) === '.js' ? aendern(pfad, inhalt.toString('utf8')) : inhalt);
     } catch (fehler) {
       const code = /** @type {NodeJS.ErrnoException} */ (fehler).code;
       if (code === 'ENOENT' || code === 'EISDIR') {

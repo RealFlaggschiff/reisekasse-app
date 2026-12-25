@@ -17,6 +17,7 @@ npm run bundle
 
 Danach liegen neben dem Projektordner (eine Ebene höher) zwei Dateien:
 `reisekasse.bundle` und `reisekasse-hochladen.bat`. Beide mitnehmen, z. B. auf einem USB-Stick.
+Der Befehl nennt auch die Version, z. B. `Version 1.0.0`.
 
 ## 2. Privater Rechner: einmalig vorbereiten
 
@@ -60,8 +61,11 @@ Probe im Browser des Rechners: **https://realflaggschiff.github.io/reisekasse-ap
 2. **Privater Rechner:** `reisekasse.bundle` in `C:\Projekte` ersetzen, Doppelklick auf `reisekasse-hochladen.bat`.
    Sie holt den Stand von GitHub, setzt den Firmenstand dahinter, lädt hoch und erstellt `reisekasse-zurueck.bundle`.
    Nach ein bis zwei Minuten ist die neue Fassung online.
-3. Auf den Handys kommt die neue Fassung beim nächsten Start der App. Klappt das nicht: App ganz schließen und
-   zweimal neu öffnen (beim ersten Öffnen lädt sie im Hintergrund, beim zweiten zeigt sie die neue Fassung).
+   Am Ende nennt die Batch-Datei die Version, die hochgeladen wurde.
+3. Auf den Handys die App mit Internet öffnen. Nach ein paar Sekunden steht oben „Neue Version … geladen“, dort auf
+   **Neu starten** tippen. Ganz unten in den Einstellungen steht die Version; ist es dieselbe Nummer wie in der Batch-Datei,
+   ist das Handy aktuell.
+   Nur beim ersten Wechsel auf 1.0.0 fehlt der Hinweis noch: App ganz schließen und zweimal neu öffnen.
 
 Meldungen der Batch-Datei:
 

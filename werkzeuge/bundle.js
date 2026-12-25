@@ -8,6 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tagKurz } from '../app/js/datum.js';
+import { VERSION, VERSION_VOM } from '../app/js/version.js';
 
 const PROJEKT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const ZIEL = resolve(PROJEKT, '..');
@@ -31,4 +33,4 @@ const bundle = join(ZIEL, 'reisekasse.bundle');
 git(['bundle', 'create', bundle, 'main']);
 const batch = join(ZIEL, 'reisekasse-hochladen.bat');
 copyFileSync(join(PROJEKT, 'werkzeuge', 'reisekasse-hochladen.bat'), batch);
-console.log(`Bereit zum Mitnehmen:\n  ${bundle}\n  ${batch}\nStand: ${git(['log', '-1', '--format=%h %s'])}`);
+console.log(`Bereit zum Mitnehmen:\n  ${bundle}\n  ${batch}\nVersion ${VERSION} vom ${tagKurz(VERSION_VOM)}\nStand: ${git(['log', '-1', '--format=%h %s'])}`);

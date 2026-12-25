@@ -28,9 +28,9 @@ test('Service Worker hält genau die Dateien der App vor', async () => {
 
 test('Eine neue Fassung löscht nur eigene alte Zwischenspeicher, nicht die anderer Apps unter derselben Adresse', async () => {
   const quelltext = await readFile(join(APP_ORDNER, 'sw.js'), 'utf8');
-  const nummer = /const VERSION = `\$\{VORSILBE\}(\d+)`/.exec(quelltext)?.[1];
+  const nummer = /const VERSION = '([^']+)'/.exec(quelltext)?.[1];
   assert.ok(nummer, 'VERSION nicht gefunden');
-  const namen = ['reisekasse-1', `reisekasse-${nummer}`, 'seite-abc', 'wochen'];
+  const namen = ['reisekasse-50', `reisekasse-${nummer}`, 'seite-abc', 'wochen'];
   /** @typedef {(ereignis: { waitUntil: (p: Promise<unknown>) => void }) => void} Hoerer */
   /** @type {Map<string, Hoerer>} */
   const hoerer = new Map();
@@ -48,5 +48,5 @@ test('Eine neue Fassung löscht nur eigene alte Zwischenspeicher, nicht die ande
   let fertig;
   hoerer.get('activate')?.({ waitUntil: (p) => { fertig = p; } });
   await fertig;
-  assert.deepEqual(geloescht, ['reisekasse-1']);
+  assert.deepEqual(geloescht, ['reisekasse-50']);
 });

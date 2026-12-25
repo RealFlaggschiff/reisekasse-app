@@ -2,14 +2,16 @@
 /**
  * Service Worker: hält alle Dateien der App im Zwischenspeicher, damit sie offline startet.
  * Eigene Dateien kommen immer aus dem Zwischenspeicher; Anfragen an fremde Adressen gehen unverändert ins Netz.
- * Bei jeder Änderung an einer Datei der App VERSION erhöhen, sonst sehen installierte Apps sie nicht.
+ * Bei jeder Änderung an einer Datei der App VERSION hier und in `js/version.js` erhöhen (R15), sonst sehen installierte
+ * Apps sie nicht.
  */
 
 const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
 /** Vorsilbe aller Zwischenspeicher dieser App. Unter derselben Adresse (…github.io) können weitere Apps liegen. */
 const VORSILBE = 'reisekasse-';
-const VERSION = `${VORSILBE}50`;
+const VERSION = '1.0.0';
+const ZWISCHENSPEICHER = `${VORSILBE}${VERSION}`;
 
 /** Alle Dateien der App. Ein Test prüft, dass die Liste zum Ordner passt. */
 const DATEIEN = [
@@ -23,6 +25,7 @@ const DATEIEN = [
   'bilder/apple-touch-icon.png',
   'js/darstellung.js',
   'js/main.js',
+  'js/version.js',
   'js/berechnung.js',
   'js/eintraege.js',
   'js/datenbank.js',
@@ -50,6 +53,7 @@ const DATEIEN = [
   'js/ui/sicherung.js',
   'js/ui/teilen.js',
   'js/ui/darstellung.js',
+  'js/ui/version.js',
   'js/ui/waehrungswahl.js',
   'js/ui/altimport.js',
   'js/ui/kategorien-pruefen.js',
@@ -65,7 +69,7 @@ const DATEIEN = [
 sw.addEventListener('install', (ereignis) => {
   ereignis.waitUntil(
     (async () => {
-      const cache = await caches.open(VERSION);
+      const cache = await caches.open(ZWISCHENSPEICHER);
       await cache.addAll(DATEIEN.map((datei) => new Request(datei, { cache: 'reload' })));
       await sw.skipWaiting();
     })(),
@@ -76,11 +80,16 @@ sw.addEventListener('activate', (ereignis) => {
   ereignis.waitUntil(
     (async () => {
       for (const name of await caches.keys()) {
-        if (name.startsWith(VORSILBE) && name !== VERSION) await caches.delete(name);
+        if (name.startsWith(VORSILBE) && name !== ZWISCHENSPEICHER) await caches.delete(name);
       }
       await sw.clients.claim();
     })(),
   );
+});
+
+// Die App fragt nach der Version, um zu merken, dass sie selbst noch die alte ist.
+sw.addEventListener('message', (ereignis) => {
+  if (ereignis.data === 'version') ereignis.ports[0]?.postMessage(VERSION);
 });
 
 sw.addEventListener('fetch', (ereignis) => {
@@ -94,7 +103,7 @@ sw.addEventListener('fetch', (ereignis) => {
  * @returns {Promise<Response>}
  */
 async function ausDemZwischenspeicher(anfrage) {
-  const cache = await caches.open(VERSION);
+  const cache = await caches.open(ZWISCHENSPEICHER);
   const treffer =
     (await cache.match(anfrage, { ignoreSearch: true })) ??
     (anfrage.mode === 'navigate' ? await cache.match('index.html') : undefined);

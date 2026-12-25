@@ -120,7 +120,12 @@ echo [8/8] reisekasse-zurueck.bundle erstellen ...
 git bundle create "%ZURUECK%" main || goto fehler
 git bundle verify "%ZURUECK%" >nul || goto fehler
 
+rem Die Nummer aus der App, zum Vergleichen mit der auf dem Handy. Fehlt sie, bleibt nur die Meldung kuerzer.
+set "VERSION="
+for /f "tokens=2 delims='" %%V in ('findstr /b /c:"export const VERSION = " app\js\version.js') do set "VERSION=%%V"
+
 echo.
+if defined VERSION echo Version %VERSION% ist hochgeladen. Dieselbe Nummer steht auf dem Handy ganz unten in den Einstellungen.
 echo FERTIG. Hochgeladen. GitHub baut die Seite jetzt in ein bis zwei Minuten neu:
 echo     https://github.com/%GITHUB_NAME%/%REPO%/actions
 echo %ZURUECK% liegt bereit fuer den Firmenrechner.

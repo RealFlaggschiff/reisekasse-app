@@ -22,7 +22,7 @@ Achtung iPhone: Wer das Symbol löscht, löscht alle Daten der App.
 ## Nachtest vom 23.12.2026
 
 Nur das prüfen, was sich nach dem ersten Test geändert hat. Die App nicht neu installieren, sonst sind die Daten weg:
-nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn bei einer neuen Ausgabe die Währungssuche mit „Spanien“ den Euro findet.
+nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn ganz unten in den Einstellungen dieselbe Version steht, die das Hochladen genannt hat (mindestens 1.0.0).
 
 Auf beiden Handys:
 

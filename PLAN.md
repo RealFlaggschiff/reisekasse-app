@@ -6,11 +6,11 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Von Stufe 10 ist 10a (Backup und Export) fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
+- Aktuell: Version 1.0.0. Von Stufe 10 sind 10a (Backup und Export) und 10b (Versionsnummer) fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10b, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
-- Letzter grüner Stand: 24.12.2026, 707 Tests ohne Oberfläche und alle 101 Oberflächentests
+- Nächster Schritt: 10c, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
+- Letzter grüner Stand: 25.12.2026, 710 Tests ohne Oberfläche und alle 106 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -30,7 +30,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Typprüfung: `npm run typen` (TypeScript aus VS Code, streng nach `jsconfig.json`)
 - App im Browser ansehen: `npm start`, dann http://127.0.0.1:8080
   - Der Service Worker hält alte Dateien fest; in den Entwicklertools unter „Anwendung“ „Beim Neuladen aktualisieren“ einschalten
-- Nach jeder Änderung an einer Datei in `app`: `VERSION` im Service Worker erhöhen und neue Dateien in seine Liste eintragen
+- Nach jeder Änderung an einer Datei in `app`: `VERSION` nach R15 in `app/js/version.js` (mit Datum) und in `app/sw.js` erhöhen und neue
+  Dateien in die Liste im Service Worker eintragen
 - Symbole neu erzeugen: `node werkzeuge/symbole.js` (aus `app/bilder/symbol.svg`)
 - Bildschirmfotos aller Ansichten mit Beispieldaten: `node werkzeuge/bildschirmfotos.js [hell|dunkel]`, Bilder in `.testlauf/bilder`
 - Tests und Bildschirmfotos gehen nie ins Internet: Anfragen an die Kurs-API beantwortet `seite.kurseErsetzen` im Edge
@@ -92,6 +93,11 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Es gehört mindestens zwei Personen der Reise; was es bezahlt, zählt für sie zu gleichen Teilen
   - Eine Buchung merkt sich ihre Inhaber; spätere Änderungen am Konto verschieben keine alten Salden
   - Gleichen die Inhaber sich untereinander vom Konto aus, ist ein Teil davon schon Geld des Empfängers; bei zwei Inhabern braucht es das Doppelte
+- **R15** Versionsnummer X.Y.Z (25.12.2026, vom Nutzer, aus 10b)
+  - X: grundlegende Änderung, oder alte und neue Version vertragen sich nicht mehr; Y und Z beginnen wieder bei 0
+  - Y: sichtbar neu; Z beginnt wieder bei 0
+  - Z: Fehler behoben oder intern geändert
+  - Nach jeder Änderung an der App nennt Claude dem Nutzer die neue Nummer
 
 ## Stufen
 
@@ -591,7 +597,16 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (24.12.2026):* Die Tabelle ist für ein deutsches Excel (Semikolon, Komma, TT.MM.JJJJ) und enthält nur Ausgaben.
     Grund: Mit Zahlungen ergäbe die Summe der Spalte nicht die Ausgaben der Reise.
   - *Festgelegt (24.12.2026):* Texte, die wie eine Formel beginnen, bekommen einen Apostroph. Grund: Excel würde sie sonst ausführen.
-- ⬜ 10b Feinschliff
+- ✅ 10b Versionsnummer → R15
+  - Ganz unten in den Einstellungen steht die Version mit Datum, dieselbe Nummer nennen das Bundle und die Batch-Datei
+  - Hinweis oben in der App, sobald im Hintergrund eine neue Version geladen ist
+  - *Festgelegt (25.12.2026):* Der Hinweis hat einen Knopf „Neu starten“. Grund: Eine App vom Home-Bildschirm lädt sonst erst neu, wenn
+    man sie ganz schließt.
+  - *Festgelegt (25.12.2026):* Die App sucht auch beim Zurückkehren nach einer neuen Version, nicht nur beim Start.
+  - *Festgelegt (25.12.2026):* Die Nummer steht an zwei Stellen, ein Test vergleicht sie. Grund: Der Browser bemerkt eine neue Version
+    nur sicher, wenn sich `sw.js` selbst ändert.
+  - Bekannte Grenze: Beim Wechsel von einer Fassung vor 1.0.0 kommt noch kein Hinweis
+- ⬜ 10c Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
 ### Stufe 11 – Sicherheitsprüfung 🔄

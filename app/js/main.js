@@ -8,17 +8,18 @@ import { kasseLaden } from './kasse.js';
 import { kursdienstLaden } from './kurse.js';
 import { schluesselablageOeffnen } from './schluesselablage.js';
 import { oberflaecheStarten } from './ui/app.js';
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch((fehler) => {
-    console.warn('Offline-Betrieb nicht verfügbar:', fehler);
-  });
-}
+import { neueVersionBeobachten } from './ui/version.js';
 
 /** Echte Uhr und echter Zufall; Tests ersetzen beides. */
 const umgebung = { jetzt: () => new Date(), neueId: () => crypto.randomUUID() };
 
 const wurzel = document.getElementById('app');
+
+if (wurzel && 'serviceWorker' in navigator) {
+  neueVersionBeobachten(navigator.serviceWorker, wurzel).catch((fehler) => {
+    console.warn('Offline-Betrieb nicht verfügbar:', fehler);
+  });
+}
 
 async function starten() {
   if (!wurzel) return;
