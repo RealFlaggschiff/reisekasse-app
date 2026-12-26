@@ -50,7 +50,8 @@ export function istKategorie(id) {
  * Wörter je Kategorie, deutsch und gängige englische. Wie sie verglichen werden, steht bei `trifft`.
  * Ein längeres Wort geht einem kürzeren im selben Wort vor, z. B. „Seilbahn“ vor „Bahn“.
  * Mit `=` davor zählt ein Wort nur allein: „=reis“ trifft „Reis“, aber nicht „Reisekosten“.
- * Mit `~` davor ist es allgemein und zählt nur, wenn sonst nichts passt: „Trinkgeld Taxi“ ist Transport. Beides zusammen: `~=kind`.
+ * Mit `~` davor ist es allgemein und zählt nur, wenn sonst nichts passt: „Trinkgeld Taxi“ ist Transport, „Pizzaparty“ Restaurant.
+ * Beides zusammen: `~=kinder` ist nur allein allgemein; „Kinderbett“ trifft das eindeutige `kinder` dahinter.
  * @type {Record<string, string[]>}
  */
 const WOERTER = {
@@ -58,7 +59,7 @@ const WOERTER = {
     'unterkunft', 'hotel', 'hostel', 'pension', 'motel', 'übernachtung', 'ferienwohnung', 'ferienhaus', 'fewo', 'apartment',
     'appartement', 'airbnb', 'zimmer', 'hütte', 'camping', 'campingplatz', 'zeltplatz', 'stellplatz', 'lodge', 'resort',
     'bungalow', 'herberge', 'jugendherberge', 'guesthouse', 'booking', 'accommodation', 'endreinigung', 'homestay', 'gästehaus',
-    'schlafsaal', '=dorm', 'couchsurfing', 'matratzenlager', 'biwak', 'campinggebühr', 'stellplatzgebühr',
+    'schlafsaal', '=dorm', 'couchsurfing', 'matratzenlager', 'biwak',
   ],
   anreise: [
     'anreise', 'abreise', 'rückreise', 'heimreise', 'flug', 'flight', 'flughafen', 'airport', 'airline', 'lufthansa', 'eurowings',
@@ -77,7 +78,7 @@ const WOERTER = {
     'rental', 'sixt', 'europcar', 'hertz', 'avis', 'waschanlage', 'autowäsche', 'werkstatt', 'reifen', 'ladestation', 'vollkasko',
     'kasko', 'wohnmobil', '=camper', 'motorrad', 'parkschein', 'parkuhr', 'ladesäule', 'stromladen', 'e10', 'motoröl',
     'ölwechsel', 'pannenhilfe', 'abschleppdienst', 'schneekette', 'dachbox', 'tüv', 'kfz', 'kfzsteuer', 'inspektion',
-    'mautgebühr', 'tunnelgebühr', 'parkhausgebühr', 'parkplatzgebühr', 'autoverleih', 'zusatzfahrer', 'navi',
+    'mautgebühr', 'tunnelgebühr', 'autoverleih', 'zusatzfahrer', 'navi',
   ],
   essen: [
     'essen', 'abendessen', 'mittagessen', 'frühstück', 'brunch', 'restaurant', 'gasthaus', 'gasthof', 'wirtshaus', 'imbiss',
@@ -99,10 +100,10 @@ const WOERTER = {
     'getränke', 'drink', 'drinks', 'bier', 'beer', 'wein', 'wine', 'cocktail', 'longdrink', 'bar', 'kneipe', 'pub', 'biergarten',
     'kaffee', 'coffee', 'espresso', 'cappuccino', 'starbucks', 'tee', 'wasser', 'cola', 'saft', 'schnaps', 'aperol', 'sekt',
     'prosecco', '=radler', 'schorle', '=limo', 'limonade', 'smoothie', '=bowle', 'champagner', '=gin', 'gintonic', '=weizen',
-    'almdudler', 'kokosnuss', 'feierabendbier',
+    'almdudler', 'kokosnuss', 'feierabendbier', 'kneipentour',
   ],
   aktivitaeten: [
-    'aktivität', 'eintritt', 'eintrittsgebühr', 'eintrittskarte', 'entrance', 'museum', 'ausstellung', 'tour', 'führung', 'ausflug', 'sightseeing',
+    'aktivität', 'eintritt', 'eintrittskarte', 'entrance', 'museum', 'ausstellung', 'tour', 'führung', 'ausflug', 'sightseeing',
     'rundfahrt', 'bootstour', 'skipass', 'liftpass', 'lift', 'liftkarte', 'seilbahn', 'bergbahn', 'gondel', 'rodelbahn',
     'skikurs', 'skischule', 'kino', 'theater', 'konzert', 'festival', 'show', 'stadion', 'zoo', 'aquarium', 'freizeitpark',
     'wasserpark', 'schwimmbad', 'freibad', 'therme', 'sauna', 'spa', 'massage', 'tauchen', 'schnorcheln', 'surfen', 'surfkurs',
@@ -113,7 +114,8 @@ const WOERTER = {
     'karaoke', 'casino', 'kasino', '=lotto', 'billard', '=dart', 'escaperoom', 'spielhalle', 'lasertag', 'shisha', 'kirmes',
     'jahrmarkt', 'volksfest', 'oktoberfest', 'fußball', 'brettspiel', 'kartenspiel', '~party', '~geburtstagsparty', '~feier',
     '~geburtstagsfeier', '~hochzeitsfeier', 'polterabend', 'junggesellenabschied', '=dj', '=band', 'liveband', 'musiker',
-    'zauberer', 'feuerwerk', 'hüpfburg', 'fotobox', 'fotograf', 'saalmiete', 'raummiete',
+    'zauberer', 'feuerwerk', 'hüpfburg', 'fotobox', 'fotograf', 'saalmiete', 'raummiete', 'freizeitparkticket', 'nationalparkticket',
+    'tierparkticket', 'wildparkticket', 'wasserparkticket', 'bowlingbahn', 'minigolfbahn', 'kegelbahn', 'kartbahn',
   ],
   ausruestung: [
     'ausrüstung', 'equipment', 'gear', 'verleih', 'skiverleih', 'leihgebühr', 'ausleihe', 'rucksack', 'zelt', 'schlafsack',
@@ -124,7 +126,7 @@ const WOERTER = {
     'taucherbrille', 'schwimmbrille', 'pavillon', 'bierzeltgarnitur', 'bierbank', 'musikanlage',
   ],
   shopping: [
-    'shopping', 'einkaufsbummel', 'souvenir', 'andenken', 'kleidung', 'klamotten', 'schuhe', 'shirt', 'tshirt', 'hose', 'jacke',
+    'shopping', 'shoppingtour', 'einkaufsbummel', 'souvenir', 'andenken', 'kleidung', 'klamotten', 'schuhe', 'shirt', 'tshirt', 'hose', 'jacke',
     'kleid', 'sonnenbrille', 'bücher', 'buchhandlung', 'reiseführer', 'zeitschrift', 'zeitung', 'elektronik', 'kabel',
     'ladekabel', 'handyhülle', 'boutique', 'kosmetik', 'parfum', 'schmuck', 'tasche', 'friseur', 'amazon', 'zalando', '=hm',
     'postkarte', 'armband', 'unterwäsche',
@@ -144,8 +146,8 @@ const WOERTER = {
     'fitnessstudio', 'mitgliedschaft', 'mitgliedsbeitrag', 'jahresbeitrag', 'adac', 'alpenverein',
   ],
   kinder: [
-    '~kinder', '~=kind', '~baby', 'windeln', 'feuchttücher', 'schnuller', 'fläschchen', 'milchpulver', 'buggy', 'spielzeug',
-    'spielplatz', 'malbuch', 'schwimmflügel', '=lego', '=kita', '=hort', 'tagesmutter', 'schulausflug', 'klassenfahrt',
+    '~=kinder', '~=kindern', '~=kind', 'kinder', '~=baby', '~=babys', 'baby', 'windeln', 'feuchttücher', 'schnuller', 'fläschchen',
+    'milchpulver', 'buggy', 'spielzeug', 'spielplatz', 'malbuch', 'schwimmflügel', '=lego', '=kita', '=hort', 'tagesmutter', 'schulausflug', 'klassenfahrt',
     'taschengeld', 'kindergeburtstag', 'kinderkleidung',
   ],
   geschenke: [
@@ -159,7 +161,7 @@ const WOERTER = {
     'fiebersaft', 'hustensaft', 'zahnreinigung', 'kinderarzt',
   ],
   gebuehren: [
-    'gebühr', 'fee', 'fees', 'kurtaxe', 'ortstaxe', 'touristensteuer', 'citytax', 'steuer', 'visum', 'visa', 'bank', 'abhebung',
+    '~gebühr', 'fee', 'fees', 'kurtaxe', 'ortstaxe', 'touristensteuer', 'citytax', 'steuer', 'visum', 'visa', 'bank', 'abhebung',
     'geldautomat', 'atm', 'provision', 'porto', 'briefmarken', 'toilette', 'wc', 'bußgeld', 'strafzettel', 'strafe',
     'schließfach', 'gepäckaufbewahrung', 'gästekarte', 'hüttentaxe', 'reisepass', 'passfoto', 'personalausweis', 'blitzer',
   ],
@@ -221,8 +223,9 @@ function trifft(wort, such, nurAllein) {
 
 /**
  * Kategorie nur aus den Wörtern der Beschreibung. Das erste Wort mit Treffer zählt; allgemeine Wörter erst, wenn kein anderes passt.
- * Passen in einem Wort mehrere Suchwörter, geht vor, was am Ende steht („Kinderhotel“ ist ein Hotel), dann das längste, bei gleicher
- * Länge die Kategorie weiter oben in der Liste. Zwei Wörter nebeneinander zählen auch zusammen („SIM Karte“, „Strom laden“).
+ * Passen in einem Wort mehrere Suchwörter, geht das ganze Wort vor, dann eindeutige vor allgemeinen („Skipassgebühr“ ist ein Skipass),
+ * dann, was am Ende steht („Kinderhotel“ ist ein Hotel), dann das längste, bei gleicher Länge das weiter oben in der Liste.
+ * Zwei Wörter nebeneinander zählen auch zusammen („SIM Karte“, „Strom laden“).
  * Ohne Treffer „Sonstiges“.
  * @param {string} beschreibung
  * @returns {string} Kennung der Kategorie
@@ -233,13 +236,13 @@ export function kategorieAusWoertern(beschreibung) {
   let ausAllgemeinem = null;
   for (const [i, wort] of alle.entries()) {
     const paar = wort + (alle[i + 1] ?? '');
-    /** @type {{ id: string, laenge: number, amEnde: boolean, allgemein: boolean } | null} */
+    /** @type {{ id: string, rang: number, laenge: number, allgemein: boolean } | null} */
     let bester = null;
     for (const { id, wort: such, nurAllein, allgemein } of SUCHLISTE) {
       if (such !== paar && !trifft(wort, such, nurAllein)) continue;
-      const amEnde = such === paar || wort.endsWith(such);
-      const besser = !bester || (amEnde === bester.amEnde ? such.length > bester.laenge : amEnde);
-      if (besser) bester = { id, laenge: such.length, amEnde, allgemein };
+      const ganz = such === paar || such === wort;
+      const rang = ganz ? 4 : (allgemein ? 0 : 2) + (wort.endsWith(such) ? 1 : 0);
+      if (!bester || rang > bester.rang || (rang === bester.rang && such.length > bester.laenge)) bester = { id, rang, laenge: such.length, allgemein };
     }
     if (bester && !bester.allgemein) return bester.id;
     ausAllgemeinem ??= bester?.id ?? null;

@@ -6,12 +6,12 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.3.0; das Bundle ist älter und enthält die farbigen Symbole, 10f und den Namen „Restaurant“ noch nicht. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien) und 10f (Versionshistorie) fertig.
+- Aktuell: Version 1.3.0; das Bundle ist älter und enthält die farbigen Symbole, 10f, den Namen „Restaurant“ und die letzten Korrekturen der Worterkennung noch nicht. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien) und 10f (Versionshistorie) fertig.
   Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
 - Nächster Schritt: 10g, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
-- Letzter grüner Stand: 26.12.2026, 762 Tests ohne Oberfläche und alle 117 Oberflächentests
+- Letzter grüner Stand: 26.12.2026, 765 Tests ohne Oberfläche; alle 117 Oberflächentests am selben Tag vor den letzten Korrekturen der Worterkennung, seitdem nur die zu Kategorien
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -642,6 +642,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Kurze Wörter lassen sich auf das ganze Wort beschränken: „Reis“ trifft nicht „Reisekosten“
   - In einem zusammengesetzten Wort geht vor, was hinten steht: „Kinderhotel“ → Unterkunft
   - Allgemeine Wörter zählen nur, wenn sonst nichts passt: „Trinkgeld Taxi“ → Transport, „Trinkgeld“ → Restaurant
+  - Das gilt auch in einem Wort: „Pizzaparty“ → Restaurant, „Skipassgebühr“ → Aktivitäten. „Kinder“ und „Baby“ sind nur allein allgemein,
+    „Kinderbett Hotel“ → Kinder
   - „über“ fällt vor dem Vergleichen weg, sonst wäre es der Fahrdienst Uber
   - *Entschieden (26.12.2026):* Unterhaltung und Feste gehören zu „Aktivitäten“. Grund: Eine eigene Kategorie wäre doppelt.
   - *Entschieden (26.12.2026):* „Kinder“ ist eine eigene Kategorie. Zoo bleibt bei „Aktivitäten“, der Kinderarzt bei „Gesundheit“.
