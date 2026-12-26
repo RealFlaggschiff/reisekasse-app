@@ -67,7 +67,7 @@ test('die Währung bleibt vorbelegt, der Kurs lässt sich von Hand ändern', asy
   await seite.fuelle('#beschreibung', 'Massage');
   await seite.tippe('#speichern');
   await seite.warte(`${ZEILEN}.length === 2`);
-  assert.equal((await seite.werte(ZEILEN))[0], '🎟 Massage Anna · für alle 400,00 ฿ 10,00 €');
+  assert.equal((await seite.werte(ZEILEN))[0], '🎟️ Massage Anna · für alle 400,00 ฿ 10,00 €');
 });
 
 test('Kursdienst gestört: verständliche Meldung, ohne Kurs kein Speichern', async () => {

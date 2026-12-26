@@ -8,8 +8,8 @@ describe('Liste der Kategorien', () => {
     assert.deepEqual(
       KATEGORIEN.map((k) => `${k.symbol} ${k.name}`),
       [
-        '🏨 Unterkunft', '✈️ Anreise', '🚕 Transport', '⛽ Auto', '🍽 Essen gehen', '🛒 Lebensmittel', '🍻 Getränke', '🎟 Aktivitäten',
-        '🥾 Ausrüstung', '🛍 Shopping', '🏠 Haushalt', '🛡️ Verträge', '🧸 Kinder', '🎁 Geschenke', '💊 Gesundheit', '💶 Gebühren', '📦 Sonstiges',
+        '🏨 Unterkunft', '✈️ Anreise', '🚕 Transport', '⛽ Auto', '🍽️ Essen gehen', '🛒 Lebensmittel', '🍻 Getränke', '🎟️ Aktivitäten',
+        '🥾 Ausrüstung', '🛍️ Shopping', '🏠 Haushalt', '🛡️ Verträge', '🧸 Kinder', '🎁 Geschenke', '💊 Gesundheit', '💶 Gebühren', '📦 Sonstiges',
       ],
     );
   });
@@ -32,6 +32,12 @@ describe('Liste der Kategorien', () => {
     assert.equal(istKategorie('Essen'), false);
     assert.equal(istKategorie('gibtsnicht'), false);
   });
+});
+
+test('jedes Symbol ist farbig', () => {
+  // Ohne U+FE0F zeichnen manche Geräte ältere Emoji schwarz-weiß.
+  const einfarbig = KATEGORIEN.filter((k) => !/^(\p{Emoji_Presentation}|\p{Emoji}\uFE0F)$/u.test(k.symbol));
+  assert.deepEqual(einfarbig.map((k) => k.name), []);
 });
 
 describe('Kategorie aus der Beschreibung', () => {

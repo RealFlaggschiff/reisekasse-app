@@ -76,12 +76,12 @@ test('Kennzahlen, Kategorien mit Prozent und Balken, je Person und je Tag', asyn
   assert.equal(await seite.text('#auswertung-spanne'), '3 Tage · 2 Personen');
 
   const kategorien = await seite.werte('[...document.querySelectorAll("#auswertung-kategorien > li > button")].map((e) => e.innerText)');
-  assert.deepEqual(kategorien.map(ohneLuecken), ['🏨 Unterkunft 90,00 € 69 %', '🍽 Essen gehen 30,00 € 23 %', '🍻 Getränke 10,00 € 8 %']);
+  assert.deepEqual(kategorien.map(ohneLuecken), ['🏨 Unterkunft 90,00 € 69 %', '🍽️ Essen gehen 30,00 € 23 %', '🍻 Getränke 10,00 € 8 %']);
   const breiten = await seite.werte('[...document.querySelectorAll("#auswertung-kategorien .balken")].map((e) => e.style.width)');
   assert.deepEqual(breiten, ['100%', '33.3333%', '11.1111%']);
 
   const personen = await seite.werte('[...document.querySelectorAll("#auswertung-personen > li")].map((e) => e.innerText)');
-  assert.deepEqual(personen.map(ohneLuecken), ['Anna 60,00 € 🏨 45,00 € · 🍽 15,00 €', 'Ben 70,00 € 🏨 45,00 € · 🍽 15,00 € · 🍻 10,00 €']);
+  assert.deepEqual(personen.map(ohneLuecken), ['Anna 60,00 € 🏨 45,00 € · 🍽️ 15,00 €', 'Ben 70,00 € 🏨 45,00 € · 🍽️ 15,00 € · 🍻 10,00 €']);
 
   const tage = await seite.werte('[...document.querySelectorAll("#auswertung-tage .saeule")].map((e) => e.getAttribute("aria-label"))');
   assert.deepEqual(tage.map(ohneLuecken), ['18.12.2026: 90,00 €', '19.12.2026: 0,00 €', '20.12.2026: 40,00 €']);
