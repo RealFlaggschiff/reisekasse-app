@@ -51,7 +51,8 @@ export async function neueVersionBeobachten(dienst, wurzel) {
 
 /**
  * Karte oben auf „Was ist neu?“: sucht sofort nach einer neuen Version und sagt, ob es eine gibt (10g, Variante B).
- * Neu starten kann man über den Hinweis, der dann über der App erscheint.
+ * Neu starten kann man über den Hinweis, der dann über der App erscheint. Solange die Karte auf dem Bildschirm steht, sucht sie
+ * erneut, wenn man in die App zurückkehrt oder im Hintergrund eine neue Version geladen wurde, sonst widerspräche sie dem Hinweis.
  * @param {ServiceWorkerContainer} dienst
  * @returns {HTMLElement}
  */
@@ -83,8 +84,16 @@ export function updateKarte(dienst) {
       laeuft = false;
     }
   }
+  const karte = h('div', { class: 'karte kopf' }, h('div', { id: 'update-stand', role: 'status' }, titel, zusatz), erneut);
+  const abmelden = new AbortController();
+  const nochmalSuchen = () => {
+    if (!karte.isConnected) abmelden.abort();
+    else if (document.visibilityState === 'visible') void suchen();
+  };
+  dienst.addEventListener('controllerchange', nochmalSuchen, { signal: abmelden.signal });
+  document.addEventListener('visibilitychange', nochmalSuchen, { signal: abmelden.signal });
   void suchen();
-  return h('div', { class: 'karte kopf' }, h('div', { id: 'update-stand', role: 'status' }, titel, zusatz), erneut);
+  return karte;
 }
 
 /**

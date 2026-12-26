@@ -657,6 +657,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (26.12.2026):* Die Liste beginnt bei 1.0.0. Grund: Davor gab es keine Nummern.
 - ✅ 10g Suche nach einer neuen Version (Wunsch des Nutzers) → R15
   - „Was ist neu?“ sucht beim Öffnen selbst und sagt oben, ob es eine neuere Version gibt; „Erneut“ sucht noch einmal
+  - Solange die Seite offen ist, sucht sie auch beim Zurückkehren in die App und wenn eine neue Version im Hintergrund geladen wurde
   - Neu starten geht über den Hinweis aus 10b
   - *Entschieden (26.12.2026):* Suche von selbst statt Knopf (Variante B). Grund: Die Antwort steht ohne Antippen da.
   - *Festgelegt (26.12.2026):* „Ist da“ steht erst da, wenn die neue Version ganz geladen ist. Bricht das Laden ab oder dauert die

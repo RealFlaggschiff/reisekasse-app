@@ -142,6 +142,27 @@ test('„Was ist neu?“ sagt beim Öffnen und nach „Erneut“, ob es eine neu
   await warteAufSuche('Du hast die neueste Version', 'Version 9.9.2 · eben geprüft');
 });
 
+test('„Was ist neu?“ widerspricht dem Hinweis nicht, wenn die neue Version erst später kommt', async () => {
+  const { seite } = edge;
+  ausgeliefert = '9.9.3';
+  await seite.werte(`document.dispatchEvent(new Event('visibilitychange'))`);
+  await seite.warte(`document.querySelector('${HINWEIS}')?.innerText.includes('9.9.3')`, 10000);
+  await warteAufSuche('Version 9.9.3 ist da', 'Installiert ist 9.9.2');
+  await seite.tippe(`${HINWEIS} button`);
+  await warteAufSuche('Du hast die neueste Version', 'Version 9.9.3 · eben geprüft');
+
+  // Die Suche ist gescheitert, geladen wird danach im Hintergrund doch noch.
+  ausgeliefert = '9.9.4';
+  unvollstaendig = true;
+  await seite.tippe('#update-erneut');
+  await warteAufSuche('Keine Verbindung', 'Bitte später noch einmal versuchen.');
+  unvollstaendig = false;
+  await seite.werte('navigator.serviceWorker.getRegistration().then((a) => a.update()).then(() => true)');
+  await warteAufSuche('Version 9.9.4 ist da', 'Installiert ist 9.9.3');
+  await seite.tippe(`${HINWEIS} button`);
+  await warteAufSuche('Du hast die neueste Version', 'Version 9.9.4 · eben geprüft');
+});
+
 test('Ohne Netz bleibt die Suche im Hintergrund still, „Was ist neu?“ sagt es', async () => {
   const { seite } = edge;
   await server.schliessen();
