@@ -6,12 +6,12 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.2.0. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen) und 10e (neue Kategorien) fertig.
-  10e ist noch in keiner Version und keinem Bundle. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
+- Aktuell: Version 1.3.0, im Bundle. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen) und 10e (neue Kategorien) fertig.
+  Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
 - Nächster Schritt: 10f, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
-- Letzter grüner Stand: 26.12.2026, 759 Tests ohne Oberfläche; alle 116 Oberflächentests zuletzt am 25.12.2026, seitdem nur die zu Kategorien, Reisen, Löschen, Sicherung und Import
+- Letzter grüner Stand: 26.12.2026, 759 Tests ohne Oberfläche und alle 116 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar

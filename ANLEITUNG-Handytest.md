@@ -22,7 +22,7 @@ Achtung iPhone: Wer das Symbol löscht, löscht alle Daten der App.
 ## Nachtest vom 23.12.2026
 
 Nur das prüfen, was sich nach dem ersten Test geändert hat. Die App nicht neu installieren, sonst sind die Daten weg:
-nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn in der Reisenübersicht unter „Einstellungen“ ganz unten dieselbe Version steht, die das Hochladen genannt hat (mindestens 1.2.0).
+nach dem Hochladen mit Internet öffnen, ganz schließen und noch einmal öffnen. Die neue Fassung ist da, wenn in der Reisenübersicht unter „Einstellungen“ ganz unten dieselbe Version steht, die das Hochladen genannt hat (mindestens 1.3.0).
 „App-Einstellungen“ heißt hier: Reisenübersicht → „Einstellungen“.
 
 Auf beiden Handys:
@@ -33,6 +33,7 @@ Auf beiden Handys:
 - [ ] Ausgaben, Saldo, Auswertung und Einstellungen: Oben stehen „‹“ und der Name der Reise und bleiben beim Scrollen stehen,
       auch auf dem iPhone mit Kamera-Ausschnitt.
 - [ ] Reisenübersicht: unten „Reisen“ und „Einstellungen“.
+- [ ] Neue Ausgabe: „Windeln“ wählt Kinder, „SIM-Karte“ wählt Verträge. In der Auswahl sind alle Symbole farbig und die letzte Kategorie ist erreichbar.
 - [ ] Neue Ausgabe → „EUR ▾“: Suchfeld mit Tastatur klappt auf, „Thailand“ findet THB, Antippen übernimmt.
 - [ ] Android: Neue Ausgabe → „EUR ▾“: „Guatemala“ und „Quetzal“ finden GTQ.
 - [ ] App-Einstellungen → Darstellung: Hell, Dunkel und Automatisch wirken sofort und bleiben nach dem Neustart.
