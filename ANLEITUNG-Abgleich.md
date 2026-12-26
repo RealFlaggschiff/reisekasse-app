@@ -34,7 +34,14 @@ Das Token ist ein Schlüssel, mit dem die App nur in dieses eine Repository darf
 | **Repository access** | **Only select repositories** → `reisekasse-daten` |
 | **Permissions** | bei den Rechten für Repositorys **Contents** auf **Read and write**; sonst nichts |
 
-4. **Generate token** und das Token gleich kopieren, am besten in einen Passwortmanager.
+4. **Generate token**, im zweiten Fenster noch einmal bestätigen. Das Token gleich kopieren, am besten in einen Passwortmanager:
+   GitHub zeigt es nur einmal.
+
+**Direkt am Handy** geht es auch, dann muss das Token nicht erst vom Rechner herüber. Nicht in der GitHub-App, sondern im Browser:
+
+1. In Safari oder Chrome `github.com/settings/personal-access-tokens/new` eingeben und anmelden.
+2. Ausfüllen wie in der Tabelle und das Token kopieren. Ist die Seite schlecht zu bedienen, im Browser „Desktop-Website“ einschalten.
+3. In der Reisekasse bei Schritt 3 einfügen.
 
 ## 3. Erstes Handy
 
