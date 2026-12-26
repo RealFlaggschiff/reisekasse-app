@@ -11,7 +11,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
 - Nächster Schritt: 10f, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
-- Letzter grüner Stand: 26.12.2026, 748 Tests ohne Oberfläche; alle 116 Oberflächentests zuletzt am 25.12.2026, seitdem nur die zu den Kategorien
+- Letzter grüner Stand: 26.12.2026, 759 Tests ohne Oberfläche; alle 116 Oberflächentests zuletzt am 25.12.2026, seitdem nur die zu Kategorien, Reisen, Löschen, Sicherung und Import
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -629,6 +629,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (25.12.2026):* Papierkorb im Kopf der Reisenübersicht (Variante B). Grund: mehrere Testreisen in einem Durchgang.
   - *Festgelegt (25.12.2026):* Eine ältere Sicherung holt eine gelöschte Reise nicht zurück; das steht vor dem Übernehmen da.
   - *Festgelegt (25.12.2026):* Verschwindet die offene Reise durch den Abgleich, zeigt die App die Reisenübersicht mit einer Meldung.
+  - *Festgelegt (26.12.2026):* Entfernt der Abgleich eine Person, die gerade für eine neue Reise gewählt ist, entsteht sie dort neu.
   - *Festgelegt (25.12.2026):* Sind Einträge im Speicher beschädigt, bleiben alle Personen. Grund: Sie könnten dazugehören.
   - Bekannte Grenzen: Alte Fassungen bei GitHub (verschlüsselt) und gespeicherte Sicherungen kann die App nicht löschen. Ein Handy
     mit einer Version vor 1.2.0 blendet die Reise nur aus, bis es aktualisiert ist.

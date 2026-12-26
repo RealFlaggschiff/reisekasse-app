@@ -253,6 +253,76 @@ describe('Löschen und Abgleich', () => {
   });
 });
 
+describe('Personen einer Reise, die gerade gelöscht wird', () => {
+  /** Gerät mit „Rom“ (Anna, Ben) und der Stand eines anderen, das „Rom“ gelöscht hat. */
+  async function romWirdGeloescht() {
+    const a = await geraet();
+    const b = await geraet('2026-12-20T11:00:00.000Z');
+    const rom = await a.kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }, { name: 'Ben' }] });
+    await b.kasse.standUebernehmen(a.kasse.standErstellen().text);
+    await b.kasse.reisenLoeschen([rom.id]);
+    return { a, ben: rom.personenIds[1] ?? '', stand: b.kasse.standErstellen().text };
+  }
+  /** Lässt den Abgleich beginnen, während die Kasse zum ersten Mal schreibt. @param {Geraet} g @param {string} stand */
+  function abgleichBeimSchreiben({ db, kasse }, stand) {
+    const echt = db.schreibeMehrere;
+    const einzeln = db.schreibe;
+    /** @type {Promise<unknown> | null} */
+    let lauf = null;
+    const beginnen = async () => {
+      lauf ??= kasse.standUebernehmen(stand);
+      await new Promise((fertig) => setTimeout(fertig, 5));
+    };
+    db.schreibeMehrere = async (...angaben) => {
+      await echt(...angaben);
+      await beginnen();
+    };
+    db.schreibe = async (...angaben) => {
+      await einzeln(...angaben);
+      await beginnen();
+    };
+    return async () => {
+      assert.ok(lauf, 'der Abgleich lief');
+      await lauf;
+    };
+  }
+
+  test('neue Reise mit einer Person, die inzwischen entfernt ist: Sie wird mit ihrem Namen neu angelegt', async () => {
+    const { a, ben, stand } = await romWirdGeloescht();
+    await a.kasse.standUebernehmen(stand);
+    const wien = await a.kasse.reiseAnlegen({ name: 'Wien', basiswaehrung: 'EUR', personen: [{ id: ben, name: 'Ben' }, { name: 'Carla' }] });
+    assert.deepEqual(a.kasse.personenDerReise(wien).map((p) => p.name), ['Ben', 'Carla']);
+    await assert.rejects(a.kasse.reiseAnlegen({ name: 'Oslo', basiswaehrung: 'EUR', personen: [{ id: 'fremd' }] }), KassenFehler);
+  });
+
+  test('der Abgleich entfernt niemanden aus einer Reise, die gerade gespeichert wird', async () => {
+    const { a, ben, stand } = await romWirdGeloescht();
+    const fertig = abgleichBeimSchreiben(a, stand);
+    const wien = await a.kasse.reiseAnlegen({ name: 'Wien', basiswaehrung: 'EUR', personen: [{ id: ben, name: 'Ben' }, { name: 'Carla' }] });
+    await fertig();
+    const neu = await kasseLaden(a.db, a.umgebung);
+    for (const kasse of [a.kasse, neu]) assert.deepEqual(kasse.personenDerReise(kasse.reise(wien.id)).map((p) => p.name), ['Ben', 'Carla']);
+    assert.deepEqual(neu.reisen().map((r) => r.name), ['Wien']);
+  });
+
+  test('ebenso beim Übernehmen einer Person in eine andere Reise', async () => {
+    const { a, ben, stand } = await romWirdGeloescht();
+    const wien = await a.kasse.reiseAnlegen({ name: 'Wien', basiswaehrung: 'EUR', personen: [{ name: 'Carla' }] });
+    const fertig = abgleichBeimSchreiben(a, stand);
+    await a.kasse.personUebernehmen(wien.id, ben);
+    await fertig();
+    const neu = await kasseLaden(a.db, a.umgebung);
+    for (const kasse of [a.kasse, neu]) assert.deepEqual(kasse.personenDerReise(kasse.reise(wien.id)).map((p) => p.name), ['Carla', 'Ben']);
+  });
+
+  test('ein Fehler beim Speichern hält spätere Änderungen nicht auf', async () => {
+    const { a, ben } = await romWirdGeloescht();
+    await assert.rejects(a.kasse.reiseAnlegen({ name: '', basiswaehrung: 'EUR', personen: [{ id: ben, name: 'Ben' }] }), KassenFehler);
+    const wien = await a.kasse.reiseAnlegen({ name: 'Wien', basiswaehrung: 'EUR', personen: [{ id: ben, name: 'Ben' }] });
+    assert.deepEqual(wien.personenIds, [ben]);
+  });
+});
+
 describe('Löschen und Sicherung', () => {
   test('eine ältere Sicherung holt die Reise nicht zurück, und die Übersicht sagt es vorher', async () => {
     const g = await mitZweiReisen();
@@ -267,6 +337,20 @@ describe('Löschen und Sicherung', () => {
     await g.kasse.sicherungUebernehmen(sicherung);
     assert.deepEqual(g.kasse.reisen().map((r) => r.name), ['Rom']);
     assert.doesNotMatch(gespeichert(g), /Probelauf|Geheimnis|Zacharias/);
+  });
+
+  test('eine Person, die nicht mehr zur Reise gehört, zählt in einer älteren Sicherung nicht als neu', async () => {
+    const { db, umgebung, kasse } = await geraet();
+    const rom = await kasse.reiseAnlegen({ name: 'Rom', basiswaehrung: 'EUR', personen: [{ name: 'Anna' }, { name: 'Ben' }] });
+    const { text } = kasse.sicherungErstellen();
+    umgebung.weiter(1000);
+    await kasse.personEntfernen(rom.id, rom.personenIds[1] ?? '');
+    const neu = await kasseLaden(db, umgebung);
+    const { sicherung, uebersicht } = neu.sicherungPruefen(text);
+    assert.deepEqual([uebersicht.neu, uebersicht.aktualisiert], [0, 0]);
+    const ergebnis = await neu.sicherungUebernehmen(sicherung);
+    assert.deepEqual([ergebnis.neu, ergebnis.aktualisiert], [0, 0]);
+    assert.deepEqual([...neu.personen.values()].map((p) => p.name), ['Anna']);
   });
 
   test('auf einem Gerät, das vom Löschen nichts weiß, kommt alles aus der Sicherung an', async () => {

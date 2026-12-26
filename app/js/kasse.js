@@ -285,13 +285,36 @@ export class Kasse {
     this.mitBeschaedigten = hinweise.length > 0;
     /** Zuletzt gelöschte Buchung für „Rückgängig“; im Speicher steht ihr Inhalt schon nicht mehr. @private @type {Buchung | null} */
     this.zuletztGeloescht = null;
+    /** Ende des letzten Schritts aus `nacheinander`. @private @type {Promise<void>} */
+    this.letzterSchritt = Promise.resolve();
+  }
+
+  /**
+   * Führt Schritte nacheinander aus. Das Aufräumen soll keine Person entfernen, die gerade in eine Reise übernommen wird.
+   * Ein Schritt darf keinen weiteren abwarten, sonst warten beide ewig.
+   * @private
+   * @template T
+   * @param {() => Promise<T>} schritt
+   * @returns {Promise<T>}
+   */
+  nacheinander(schritt) {
+    const ergebnis = this.letzterSchritt.then(schritt);
+    const fertig = () => {};
+    // Einen Fehler bekommt, wer den Schritt gestartet hat; der nächste läuft trotzdem.
+    this.letzterSchritt = ergebnis.then(fertig, fertig);
+    return ergebnis;
   }
 
   /**
    * Entfernt, was zu nichts mehr gehört (R8): den Inhalt gelöschter Einträge, alle Buchungen gelöschter Reisen, Personen ohne Reise
    * und was sich dieses Gerät zu gelöschten Reisen gemerkt hat. Ist nichts zu tun, wird nichts geschrieben.
    */
-  async aufraeumen() {
+  aufraeumen() {
+    return this.nacheinander(() => this.jetztAufraeumen());
+  }
+
+  /** @private */
+  async jetztAufraeumen() {
     const istGeloescht = (/** @type {string} */ reiseId) => this.alleReisen.get(reiseId)?.deleted === true;
     const anders = (/** @type {object} */ a, /** @type {object} */ b) => JSON.stringify(a) !== JSON.stringify(b);
     const alleBuchungen = [...this.alleBuchungen.values()];
@@ -451,11 +474,21 @@ export class Kasse {
   }
 
   /**
-   * Legt eine Reise an. Personen werden neu angelegt (`name`) oder aus früheren Reisen übernommen (`id`).
-   * @param {{ name: string, basiswaehrung: string, personen: ({ name: string } | { id: string })[] }} eingabe
+   * Legt eine Reise an. Personen werden neu angelegt (`name`) oder aus früheren Reisen übernommen (`id`). Steht bei einer
+   * übernommenen auch der Name, entsteht sie neu, falls der Abgleich sie inzwischen entfernt hat.
+   * @param {{ name: string, basiswaehrung: string, personen: ({ name: string } | { id: string, name?: string })[] }} eingabe
    * @returns {Promise<Reise>}
    */
-  async reiseAnlegen(eingabe) {
+  reiseAnlegen(eingabe) {
+    return this.nacheinander(() => this.jetztReiseAnlegen(eingabe));
+  }
+
+  /**
+   * @private
+   * @param {Parameters<Kasse['reiseAnlegen']>[0]} eingabe
+   * @returns {Promise<Reise>}
+   */
+  async jetztReiseAnlegen(eingabe) {
     const name = pruefeName(eingabe.name, 'Die Reise', 60);
     pruefeWaehrung(eingabe.basiswaehrung);
     if (eingabe.personen.length === 0) throw new KassenFehler('Die Reise braucht mindestens eine Person.');
@@ -467,12 +500,12 @@ export class Kasse {
     /** @type {string[]} */
     const namen = [];
     for (const angabe of eingabe.personen) {
-      if ('id' in angabe) {
-        const vorhanden = this.personen.get(angabe.id);
-        if (!vorhanden || vorhanden.deleted) throw new KassenFehler('Eine ausgewählte Person gibt es nicht mehr.');
+      const vorhanden = 'id' in angabe ? this.personen.get(angabe.id) : undefined;
+      if (istVorhanden(vorhanden)) {
         personenIds.push(vorhanden.id);
         namen.push(vorhanden.name);
       } else {
+        if (angabe.name === undefined) throw new KassenFehler('Eine ausgewählte Person gibt es nicht mehr.');
         const person = neuerEintrag({ name: pruefeName(angabe.name, 'Jede Person', 40) }, this.umgebung, this.geraetId);
         neuePersonen.push(person);
         personenIds.push(person.id);
@@ -655,7 +688,16 @@ export class Kasse {
    * @param {string} reiseId
    * @param {string} personId
    */
-  async personUebernehmen(reiseId, personId) {
+  personUebernehmen(reiseId, personId) {
+    return this.nacheinander(() => this.jetztPersonUebernehmen(reiseId, personId));
+  }
+
+  /**
+   * @private
+   * @param {string} reiseId
+   * @param {string} personId
+   */
+  async jetztPersonUebernehmen(reiseId, personId) {
     const reise = this.offeneReise(reiseId);
     const person = this.personen.get(personId);
     if (!person || person.deleted) throw new KassenFehler('Die Person gibt es nicht mehr.');
@@ -1286,7 +1328,17 @@ export class Kasse {
       if (!b.deleted) nachReise.set(b.reiseId, [...(nachReise.get(b.reiseId) ?? []), b]);
     }
     const reisen = ergaenzen ? this.reisenErgaenzen(sicherung.reisen, neuere, nachReise, zaehlung) : neuere;
-    return { zaehlung, personen, reisen: this.sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, nachReise, wort), buchungen };
+    const stimmig = this.sicherungStimmigMachen(sicherung, zaehlung, personen, reisen, nachReise, wort);
+    // Wer danach in keiner Reise vorkommt, etwa weil er hier entfernt wurde, ist nicht neu: Das Aufräumen nähme ihn gleich wieder weg.
+    const danach = new Map([...this.alleReisen, ...stimmig.map((r) => /** @type {const} */ ([r.id, r]))]);
+    const gebraucht = gebrauchtePersonen([...danach.values()], [...nachReise.values()].flat());
+    const noetig = personen.filter((p) => gebraucht.has(p.id));
+    for (const p of personen) {
+      if (gebraucht.has(p.id)) continue;
+      if (this.personen.has(p.id)) zaehlung.aktualisiert--;
+      else zaehlung.neu--;
+    }
+    return { zaehlung, personen: noetig, reisen: stimmig, buchungen };
   }
 
   /**
@@ -1424,7 +1476,17 @@ export class Kasse {
    * @param {ImportAngaben} angaben
    * @returns {Promise<{ reise: Reise, anzahl: number }>}
    */
-  async importUebernehmen(datei, angaben) {
+  importUebernehmen(datei, angaben) {
+    return this.nacheinander(() => this.jetztImportieren(datei, angaben));
+  }
+
+  /**
+   * @private
+   * @param {Altdatei} datei
+   * @param {ImportAngaben} angaben
+   * @returns {Promise<{ reise: Reise, anzahl: number }>}
+   */
+  async jetztImportieren(datei, angaben) {
     const name = pruefeName(angaben.name, 'Die Reise', 60);
     const gebaut = this.importBauen(datei, angaben);
     if (gebaut.buchungen.length === 0) throw new KassenFehler('Keine Ausgabe der Datei lässt sich übernehmen.');

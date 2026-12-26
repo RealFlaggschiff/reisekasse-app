@@ -19,7 +19,7 @@ export function reiseNeuAnsicht(kontext) {
   const ersteReise = kasse.reisen().length === 0;
   const vorlage = kasse.aktiveReise();
 
-  /** Ausgewählte Personen: neue mit Namen oder vorhandene mit ID. @type {({ name: string } | { id: string })[]} */
+  /** Ausgewählte Personen: neue mit Namen, vorhandene dazu mit ID. @type {({ name: string } | { id: string, name: string })[]} */
   const auswahl = [];
   const fruehere = [...kasse.personen.values()]
     .filter((p) => !p.deleted && kasse.reisen().some((r) => r.personenIds.includes(p.id)))
@@ -36,9 +36,9 @@ export function reiseNeuAnsicht(kontext) {
   const fruehereListe = h('div', { class: 'chips', id: 'fruehere-personen' });
   const fehler = h('p', { class: 'fehler', role: 'alert' });
 
-  /** @param {{ name: string } | { id: string }} angabe */
+  /** @param {{ name: string } | { id: string, name: string }} angabe */
   function anzeigename(angabe) {
-    return 'id' in angabe ? (kasse.personen.get(angabe.id)?.name ?? '') : angabe.name;
+    return ('id' in angabe ? kasse.personen.get(angabe.id)?.name : undefined) ?? angabe.name;
   }
 
   function zeichnePersonen() {
@@ -70,7 +70,7 @@ export function reiseNeuAnsicht(kontext) {
             class: 'chip',
             'aria-pressed': 'false',
             onclick: () => {
-              auswahl.push({ id: p.id });
+              auswahl.push({ id: p.id, name: p.name });
               zeichnePersonen();
             },
           },
