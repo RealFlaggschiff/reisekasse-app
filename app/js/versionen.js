@@ -13,6 +13,7 @@ export const VERSIONEN = Object.freeze([
     vom: '2026-12-26',
     neu: [
       'Neue Kategorien „Verträge“ und „Kinder“',
+      '„Essen gehen“ heißt jetzt „Restaurant“',
       'Kategorien werden besser erkannt',
       'Symbole aller Kategorien sind farbig',
       '„Was ist neu?“ zeigt die Änderungen jeder Version',

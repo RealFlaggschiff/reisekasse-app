@@ -8,7 +8,7 @@ describe('Liste der Kategorien', () => {
     assert.deepEqual(
       KATEGORIEN.map((k) => `${k.symbol} ${k.name}`),
       [
-        '🏨 Unterkunft', '✈️ Anreise', '🚕 Transport', '⛽ Auto', '🍽️ Essen gehen', '🛒 Lebensmittel', '🍻 Getränke', '🎟️ Aktivitäten',
+        '🏨 Unterkunft', '✈️ Anreise', '🚕 Transport', '⛽ Auto', '🍽️ Restaurant', '🛒 Lebensmittel', '🍻 Getränke', '🎟️ Aktivitäten',
         '🥾 Ausrüstung', '🛍️ Shopping', '🏠 Haushalt', '🛡️ Verträge', '🧸 Kinder', '🎁 Geschenke', '💊 Gesundheit', '💶 Gebühren', '📦 Sonstiges',
       ],
     );

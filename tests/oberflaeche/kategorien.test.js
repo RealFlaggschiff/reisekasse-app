@@ -61,7 +61,7 @@ test('eine früher selbst gewählte Kategorie gilt für dieselbe Beschreibung', 
   await seite.fuelle('#beschreibung', 'pizza');
   assert.equal(await seite.text('#kategorie'), '🍻 Getränke · automatisch');
   await seite.fuelle('#beschreibung', 'Pizza mit Ben');
-  assert.equal(await seite.text('#kategorie'), '🍽️ Essen gehen · automatisch');
+  assert.equal(await seite.text('#kategorie'), '🍽️ Restaurant · automatisch');
   await seite.tippe('#zurueck');
   await seite.warteAufElement('#ausgaben');
 });

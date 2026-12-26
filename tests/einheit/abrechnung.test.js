@@ -136,5 +136,5 @@ test('„Nach Kategorien“ nur in der ausführlichen Abrechnung; ältere Ausgab
 
   assert.doesNotMatch(abrechnungsText(kasse, reise.id, 'kurz'), /Nach Kategorien/);
   const text = normal(abrechnungsText(kasse, reise.id, 'ausfuehrlich'));
-  assert.match(text, /\n\nNach Kategorien\n📦 Sonstiges: 30,00 € \(75 %\)\n🍽️ Essen gehen: 10,00 € \(25 %\)\n\n/);
+  assert.match(text, /\n\nNach Kategorien\n📦 Sonstiges: 30,00 € \(75 %\)\n🍽️ Restaurant: 10,00 € \(25 %\)\n\n/);
 });

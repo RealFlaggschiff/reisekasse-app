@@ -43,7 +43,7 @@ test('Suche: Beschreibung, Betrag, Personen, Kategorie und Währung; Reihenfolge
     ['jurgen', [huette.id, fondue.id, skipass.id]],
     ['ben anna', [zahlung.id, fondue.id, skipass.id]],
     ['ben fondue', [fondue.id]],
-    ['essen', [fondue.id]],
+    ['restaurant', [fondue.id]],
     ['unterkunft', [huette.id]],
     ['zahlung', [zahlung.id]],
     ['bar', [zahlung.id]],

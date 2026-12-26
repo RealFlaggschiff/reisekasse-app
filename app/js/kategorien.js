@@ -15,7 +15,7 @@ export const KATEGORIEN = Object.freeze([
   { id: 'anreise', symbol: '✈️', name: 'Anreise' },
   { id: 'transport', symbol: '🚕', name: 'Transport' },
   { id: 'auto', symbol: '⛽', name: 'Auto' },
-  { id: 'essen', symbol: '🍽️', name: 'Essen gehen' },
+  { id: 'essen', symbol: '🍽️', name: 'Restaurant' },
   { id: 'lebensmittel', symbol: '🛒', name: 'Lebensmittel' },
   { id: 'getraenke', symbol: '🍻', name: 'Getränke' },
   { id: 'aktivitaeten', symbol: '🎟️', name: 'Aktivitäten' },
