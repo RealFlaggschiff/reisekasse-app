@@ -10,7 +10,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10f, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
+- Nächster Schritt: 10f, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
 - Letzter grüner Stand: 26.12.2026, 760 Tests ohne Oberfläche und alle 116 Oberflächentests
 
 ## Technik
@@ -649,12 +649,17 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - ⬜ 10f Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
-### Stufe 11 – Sicherheitsprüfung 🔄
+### Stufe 11 – Sicherheitsprüfung ✅
 **Ziel:** Nachweisen, dass die App nur das tut, was sie soll.
 
-- ⬜ 11a Netzwerk und CSP prüfen
+- ✅ 11a Netzwerk und CSP prüfen (26.12.2026)
   - Alle Netzwerkzugriffe auflisten und mit den Sicherheitsregeln vergleichen
   - CSP gegen die tatsächlichen Zugriffe prüfen
+  - Ergebnis: In allen 116 Oberflächentests ging jede Anfrage der Seite an die eigene Adresse, `api.github.com` oder `api.frankfurter.dev`
+  - Ergebnis: An die Kurs-API gehen nur zwei Währungscodes und das Datum; an GitHub gehen Reisedaten nur verschlüsselt
+  - Ergebnis: Edge sperrt alles andere: Abrufe, Bilder, Skripte, Stile, Rahmen, Formulare, eingefügte Skripte und `eval`
+  - Grenze: Der Service Worker hat keine eigene CSP, weil GitHub Pages keine Kopfzeilen zulässt; er lädt laut Code nur eigene Dateien
+  - Grenze: „Per Mail“ und „Teilen“ geben die Abrechnung an eine andere App weiter, nur auf Knopfdruck
 - ✅ 11b Abhängigkeiten prüfen → R13 (24.12.2026, auf Wunsch des Nutzers vor 11a)
   - Prüfen, dass keine Pakete und keine fremden Dateien dazugekommen sind
   - Ergebnis: Keine Pakete, auch nie im Git-Verlauf; alle Importe der App zeigen auf eigene Dateien, und jede davon wird gebraucht
