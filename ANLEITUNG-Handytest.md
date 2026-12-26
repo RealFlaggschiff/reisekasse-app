@@ -34,6 +34,7 @@ Auf beiden Handys:
       auch auf dem iPhone mit Kamera-Ausschnitt.
 - [ ] Reisenübersicht: unten „Reisen“ und „Einstellungen“.
 - [ ] Einstellungen → „Was ist neu?“ zeigt alle Versionen, die neueste ist als „installiert“ markiert, der Pfeil führt zurück.
+- [ ] „Was ist neu?“ mit Internet: Oben steht nach kurzer Zeit „Du hast die neueste Version“. Im Flugmodus nach „Erneut“: „Keine Verbindung“.
 - [ ] Neue Ausgabe: „Windeln“ wählt Kinder, „SIM-Karte“ wählt Verträge. In der Auswahl sind alle Symbole farbig und die letzte Kategorie ist erreichbar.
 - [ ] Neue Ausgabe → „EUR ▾“: Suchfeld mit Tastatur klappt auf, „Thailand“ findet THB, Antippen übernimmt.
 - [ ] Android: Neue Ausgabe → „EUR ▾“: „Guatemala“ und „Quetzal“ finden GTQ.

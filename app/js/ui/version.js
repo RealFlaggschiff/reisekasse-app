@@ -1,9 +1,12 @@
 // @ts-check
 /**
- * Version in den Einstellungen und der Hinweis, wenn im Hintergrund eine neue geladen wurde (R15).
+ * Version in den Einstellungen, die Suche nach einer neuen und der Hinweis, wenn eine geladen wurde (R15).
  */
 import { VERSION } from '../version.js';
 import { h } from './dom.js';
+
+/** So lange darf die Suche samt Laden dauern. */
+const SUCHE_MS = 30_000;
 
 /**
  * Letzte Zeile der Einstellungen: nennt die Version und öffnet „Was ist neu?“.
@@ -34,8 +37,8 @@ export function versionsZeile(kontext) {
  * @param {HTMLElement} wurzel Element der App; der Hinweis kommt davor.
  */
 export async function neueVersionBeobachten(dienst, wurzel) {
-  dienst.addEventListener('controllerchange', () => versionErfragen(dienst, wurzel));
-  versionErfragen(dienst, wurzel);
+  dienst.addEventListener('controllerchange', () => void versionErfragen(dienst, wurzel));
+  void versionErfragen(dienst, wurzel);
   const anmeldung = await dienst.register('sw.js');
   // Eine App vom Home-Bildschirm startet beim Öffnen oft nicht neu, dann sucht der Browser nicht von selbst.
   document.addEventListener('visibilitychange', () => {
@@ -47,16 +50,109 @@ export async function neueVersionBeobachten(dienst, wurzel) {
 }
 
 /**
- * Fragt den Service Worker nach seiner Version. Beim allerersten Start gibt es noch keinen.
+ * Karte oben auf „Was ist neu?“: sucht sofort nach einer neuen Version und sagt, ob es eine gibt (10g, Variante B).
+ * Neu starten kann man über den Hinweis, der dann über der App erscheint.
+ * @param {ServiceWorkerContainer} dienst
+ * @returns {HTMLElement}
+ */
+export function updateKarte(dienst) {
+  const titel = h('strong');
+  const zusatz = h('div', { class: 'leise' });
+  const erneut = h('button', { type: 'button', class: 'link', id: 'update-erneut', hidden: true, onclick: () => void suchen() }, 'Erneut');
+  let laeuft = false;
+
+  /** @param {string} was @param {string} dazu @param {boolean} nochmal */
+  function zeigen(was, dazu, nochmal) {
+    titel.textContent = was;
+    zusatz.textContent = dazu;
+    erneut.hidden = !nochmal;
+  }
+  async function suchen() {
+    if (laeuft) return;
+    laeuft = true;
+    // „Erneut“ bleibt nach dem Antippen stehen, sonst springt die Zeile.
+    zeigen('Es wird gesucht …', `Version ${VERSION}`, !erneut.hidden);
+    try {
+      const neueste = await neuesteVersionLaden(dienst);
+      if (neueste === VERSION) zeigen('Du hast die neueste Version', `Version ${VERSION} · eben geprüft`, true);
+      else zeigen(`Version ${neueste} ist da`, `Installiert ist ${VERSION}`, false);
+    } catch (fehler) {
+      console.info('Suche nach einer neuen Version:', fehler);
+      zeigen('Keine Verbindung', 'Bitte später noch einmal versuchen.', true);
+    } finally {
+      laeuft = false;
+    }
+  }
+  void suchen();
+  return h('div', { class: 'karte kopf' }, h('div', { id: 'update-stand', role: 'status' }, titel, zusatz), erneut);
+}
+
+/**
+ * Sucht nach einer neuen Version, wartet, bis sie ganz geladen ist, und nennt die, die danach bereitsteht.
+ * Wirft, wenn der Server nicht antwortet oder die neue Version sich nicht vollständig laden lässt.
+ * @param {ServiceWorkerContainer} dienst
+ * @returns {Promise<string>}
+ */
+async function neuesteVersionLaden(dienst) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let uhr;
+  const zuLange = new Promise((_, ablehnen) => {
+    uhr = setTimeout(() => ablehnen(new Error('Die Suche dauert zu lange.')), SUCHE_MS);
+  });
+  const suche = async () => {
+    const anmeldung = await dienst.getRegistration();
+    if (!anmeldung) throw new Error('Der Service Worker ist nicht angemeldet.');
+    await anmeldung.update();
+    const neuer = anmeldung.installing ?? anmeldung.waiting;
+    if (neuer) await bereit(neuer);
+    if (!anmeldung.active) throw new Error('Es ist keine Version geladen.');
+    return versionVon(anmeldung.active);
+  };
+  try {
+    return await Promise.race([suche(), zuLange]);
+  } finally {
+    clearTimeout(uhr);
+  }
+}
+
+/**
+ * Wartet, bis ein neuer Service Worker alle Dateien geladen und übernommen hat.
+ * @param {ServiceWorker} arbeiter
+ * @returns {Promise<void>}
+ */
+function bereit(arbeiter) {
+  return new Promise((fertig, ablehnen) => {
+    const pruefen = () => {
+      if (arbeiter.state === 'activated') fertig();
+      if (arbeiter.state === 'redundant') ablehnen(new Error('Die neue Version ließ sich nicht vollständig laden.'));
+    };
+    arbeiter.addEventListener('statechange', pruefen);
+    pruefen();
+  });
+}
+
+/**
+ * Fragt einen Service Worker nach seiner Version.
+ * @param {ServiceWorker} arbeiter
+ * @returns {Promise<string>}
+ */
+function versionVon(arbeiter) {
+  return new Promise((fertig) => {
+    const kanal = new MessageChannel();
+    kanal.port1.onmessage = ({ data }) => fertig(String(data));
+    arbeiter.postMessage('version', [kanal.port2]);
+  });
+}
+
+/**
+ * Zeigt den Hinweis, wenn der Service Worker eine andere Version hat. Beim allerersten Start gibt es noch keinen.
  * @param {ServiceWorkerContainer} dienst
  * @param {HTMLElement} wurzel
  */
-function versionErfragen(dienst, wurzel) {
-  const kanal = new MessageChannel();
-  kanal.port1.onmessage = ({ data }) => {
-    if (typeof data === 'string' && data !== VERSION) hinweisZeigen(wurzel, data);
-  };
-  dienst.controller?.postMessage('version', [kanal.port2]);
+async function versionErfragen(dienst, wurzel) {
+  if (!dienst.controller) return;
+  const version = await versionVon(dienst.controller);
+  if (version !== VERSION) hinweisZeigen(wurzel, version);
 }
 
 /**

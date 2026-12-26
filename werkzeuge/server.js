@@ -59,11 +59,12 @@ export async function starteServer(port = 0, unterpfad = '/', aendern) {
         datei = join(datei, 'index.html');
       }
       const inhalt = await readFile(datei);
+      const ausgabe = aendern && extname(datei) === '.js' ? aendern(pfad, inhalt.toString('utf8')) : inhalt;
       antwort.writeHead(200, {
         'Content-Type': MEDIENTYPEN[extname(datei)] ?? 'application/octet-stream',
         'Cache-Control': 'no-cache',
       });
-      antwort.end(aendern && extname(datei) === '.js' ? aendern(pfad, inhalt.toString('utf8')) : inhalt);
+      antwort.end(ausgabe);
     } catch (fehler) {
       const code = /** @type {NodeJS.ErrnoException} */ (fehler).code;
       if (code === 'ENOENT' || code === 'EISDIR') {

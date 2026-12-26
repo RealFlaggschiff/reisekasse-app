@@ -15,14 +15,22 @@ let edge;
 let server;
 /** Version, die der Server ausliefert; so lässt sich ein Hochladen nachstellen. */
 let ausgeliefert = VERSION;
+/** Eine Datei der App fehlt auf dem Server, die neue Version lässt sich also nicht vollständig laden. */
+let unvollstaendig = false;
 
 const HINWEIS = '#neue-version';
 const VERSIONSZEILE = `document.querySelector('#version .leise')?.innerText`;
 
+/** Wartet auf die Antwort der Suche oben auf „Was ist neu?“. @param {string} titel @param {string} zusatz */
+const warteAufSuche = (titel, zusatz) =>
+  edge.seite.warte(`document.querySelector('#update-stand')?.innerText === ${JSON.stringify(`${titel}\n${zusatz}`)}`, 10000);
+const ERNEUT = `document.querySelector('#update-erneut')?.offsetParent != null`;
+
 before(async () => {
-  server = await starteServer(0, '/', (pfad, text) =>
-    pfad === '/sw.js' || pfad === '/js/version.js' ? text.replace(`'${VERSION}'`, `'${ausgeliefert}'`) : text,
-  );
+  server = await starteServer(0, '/', (pfad, text) => {
+    if (unvollstaendig && pfad === '/js/kasse.js') throw Object.assign(new Error('fehlt'), { code: 'ENOENT' });
+    return pfad === '/sw.js' || pfad === '/js/version.js' ? text.replace(`'${VERSION}'`, `'${ausgeliefert}'`) : text;
+  });
   edge = await starteEdge();
 });
 after(async () => {
@@ -52,6 +60,9 @@ test('„Was ist neu?“ zeigt alle Versionen, die installierte ist markiert, un
   assert.deepEqual(await seite.texte('.version-karte li'), VERSIONEN.flatMap((v) => v.neu));
   assert.deepEqual(await seite.texte('.version-karte .schild'), ['installiert']);
   assert.equal(await seite.werte(`document.querySelector('.version-karte').querySelector('.schild') !== null`), true, 'die neueste ist installiert');
+  await warteAufSuche('Du hast die neueste Version', `Version ${VERSION} · eben geprüft`);
+  assert.equal(await seite.werte(ERNEUT), true);
+  assert.equal(await seite.werte(`document.querySelector('${HINWEIS}')`), null);
   assert.equal(await seite.werte('document.documentElement.scrollWidth <= innerWidth'), true);
   await seite.tippe('#zurueck');
   await seite.warteAufText('h1', 'Einstellungen');
@@ -109,10 +120,35 @@ test('Die offene App findet eine neue Version auch, wenn man nur zu ihr zurückk
   assert.equal(await seite.werte(`document.querySelectorAll('${HINWEIS}').length`), 1, 'der Hinweis steht nur einmal da');
 });
 
-test('Ohne Netz bleibt die Suche nach einer neuen Version still', async () => {
+test('„Was ist neu?“ sagt beim Öffnen und nach „Erneut“, ob es eine neuere Version gibt', async () => {
+  const { seite } = edge;
+  await seite.werte(`location.hash = 'versionen'`);
+  await warteAufSuche('Version 9.9.1 ist da', 'Installiert ist 9.8.7');
+  assert.equal(await seite.werte(ERNEUT), false, 'jetzt hilft nur „Neu starten“');
+  await seite.tippe(`${HINWEIS} button`);
+  await warteAufSuche('Du hast die neueste Version', 'Version 9.9.1 · eben geprüft');
+
+  ausgeliefert = '9.9.2';
+  unvollstaendig = true;
+  await seite.tippe('#update-erneut');
+  await warteAufSuche('Keine Verbindung', 'Bitte später noch einmal versuchen.');
+  assert.equal(await seite.werte(`document.querySelector('${HINWEIS}')`), null, 'halb geladen gilt nicht');
+
+  unvollstaendig = false;
+  await seite.tippe('#update-erneut');
+  await warteAufSuche('Version 9.9.2 ist da', 'Installiert ist 9.9.1');
+  await seite.warte(`document.querySelector('${HINWEIS}')?.innerText.includes('9.9.2')`);
+  await seite.tippe(`${HINWEIS} button`);
+  await warteAufSuche('Du hast die neueste Version', 'Version 9.9.2 · eben geprüft');
+});
+
+test('Ohne Netz bleibt die Suche im Hintergrund still, „Was ist neu?“ sagt es', async () => {
   const { seite } = edge;
   await server.schliessen();
   await seite.werte(`document.dispatchEvent(new Event('visibilitychange'))`);
   await new Promise((f) => setTimeout(f, 700));
   assert.deepEqual(seite.konsolenfehler, []);
+  await seite.tippe('#update-erneut');
+  await warteAufSuche('Keine Verbindung', 'Bitte später noch einmal versuchen.');
+  assert.equal(await seite.werte(ERNEUT), true);
 });

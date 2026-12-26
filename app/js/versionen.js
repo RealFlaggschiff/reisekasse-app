@@ -16,7 +16,7 @@ export const VERSIONEN = Object.freeze([
       '„Essen gehen“ heißt jetzt „Restaurant“',
       'Kategorien werden besser erkannt',
       'Symbole aller Kategorien sind farbig',
-      '„Was ist neu?“ zeigt die Änderungen jeder Version',
+      '„Was ist neu?“ zeigt die Änderungen jeder Version und ob es eine neuere gibt',
       'Behoben: Personen einer neuen Reise gehen beim Abgleich nicht mehr verloren',
     ],
   },

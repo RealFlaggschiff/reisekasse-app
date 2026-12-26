@@ -6,12 +6,12 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.3.0, das Bundle vom 26.12.2026 enthält sie vollständig, noch nicht hochgeladen. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien) und 10f (Versionshistorie) fertig.
+- Aktuell: Version 1.3.0, noch nicht hochgeladen; das Bundle ist älter und enthält 10g noch nicht. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien), 10f (Versionshistorie) und 10g (Suche nach einer neuen Version) fertig.
   Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10g, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
-- Letzter grüner Stand: 26.12.2026, 765 Tests ohne Oberfläche; alle 117 Oberflächentests am selben Tag vor den letzten Korrekturen der Worterkennung, seitdem nur die zu Kategorien
+- Nächster Schritt: 10h, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
+- Letzter grüner Stand: 26.12.2026, 765 Tests ohne Oberfläche und alle 118 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -655,7 +655,14 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Je Version Nummer, Tag und Änderungen in einfachen Worten; die installierte ist markiert
   - *Entschieden (26.12.2026):* Eigene Seite statt Aufklappen (Variante A). Grund: Die Einstellungen bleiben kurz.
   - *Festgelegt (26.12.2026):* Die Liste beginnt bei 1.0.0. Grund: Davor gab es keine Nummern.
-- ⬜ 10g Feinschliff
+- ✅ 10g Suche nach einer neuen Version (Wunsch des Nutzers) → R15
+  - „Was ist neu?“ sucht beim Öffnen selbst und sagt oben, ob es eine neuere Version gibt; „Erneut“ sucht noch einmal
+  - Neu starten geht über den Hinweis aus 10b
+  - *Entschieden (26.12.2026):* Suche von selbst statt Knopf (Variante B). Grund: Die Antwort steht ohne Antippen da.
+  - *Festgelegt (26.12.2026):* „Ist da“ steht erst da, wenn die neue Version ganz geladen ist. Bricht das Laden ab oder dauert die
+    Suche länger als 30 Sekunden, steht dort „Keine Verbindung“.
+  - Bekannte Grenze: Ändert sich die App, ohne dass die Nummer steigt, findet die Suche nichts
+- ⬜ 10h Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
 ### Stufe 11 – Sicherheitsprüfung ✅
