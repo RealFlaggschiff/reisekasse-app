@@ -6,12 +6,12 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.3.0; das Bundle ist älter und enthält die farbigen Symbole noch nicht. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen) und 10e (neue Kategorien) fertig.
+- Aktuell: Version 1.3.0; das Bundle ist älter und enthält die farbigen Symbole und 10f noch nicht. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien) und 10f (Versionshistorie) fertig.
   Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10f, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
-- Letzter grüner Stand: 26.12.2026, 760 Tests ohne Oberfläche und alle 116 Oberflächentests
+- Nächster Schritt: 10g, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
+- Letzter grüner Stand: 26.12.2026, 762 Tests ohne Oberfläche; alle 116 Oberflächentests zuletzt vor 10f, seitdem nur die zu Version, Kopf und Einrichten
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -32,7 +32,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - App im Browser ansehen: `npm start`, dann http://127.0.0.1:8080
   - Der Service Worker hält alte Dateien fest; in den Entwicklertools unter „Anwendung“ „Beim Neuladen aktualisieren“ einschalten
 - Neue Dateien in `app` in die Liste im Service Worker eintragen
-- Version und Bundle nur nach Rückfrage (R15): `VERSION` in `app/js/version.js` (mit Datum) und in `app/sw.js` erhöhen, dann das Bundle
+- Version und Bundle nur nach Rückfrage (R15): `VERSION` in `app/js/version.js` (mit Datum) und in `app/sw.js` erhöhen, Eintrag in `app/js/versionen.js`, dann das Bundle
 - Symbole neu erzeugen: `node werkzeuge/symbole.js` (aus `app/bilder/symbol.svg`)
 - Bildschirmfotos aller Ansichten mit Beispieldaten: `node werkzeuge/bildschirmfotos.js [hell|dunkel]`, Bilder in `.testlauf/bilder`
 - Tests und Bildschirmfotos gehen nie ins Internet: Anfragen an die Kurs-API beantwortet `seite.kurseErsetzen` im Edge
@@ -102,6 +102,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Y: sichtbar neu; Z beginnt wieder bei 0
   - Z: Fehler behoben oder intern geändert
   - Am Ende einer Änderung an der App fragt Claude, ob eine neue Version und das Bundle erstellt werden sollen (26.12.2026, vom Nutzer)
+  - Jede Version bekommt einen Eintrag in „Was ist neu?“, ein Test prüft das (26.12.2026)
   - Hochgeladen wird nur mit neuer Nummer, sonst bemerken installierte Apps die Änderung nicht
 
 ## Stufen
@@ -646,7 +647,12 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Entschieden (26.12.2026):* „Kinder“ ist eine eigene Kategorie. Zoo bleibt bei „Aktivitäten“, der Kinderarzt bei „Gesundheit“.
   - *Festgelegt (26.12.2026):* Schon erfasste Ausgaben behalten ihre Kategorie.
   - Bekannte Grenze: Eine ältere Version der App zeigt die beiden neuen Kategorien als „Sonstiges“
-- ⬜ 10f Feinschliff
+- ✅ 10f Versionshistorie (Wunsch des Nutzers) → R15
+  - Letzte Zeile in den Einstellungen der App: „Was ist neu?“ mit der Version, dahinter eine Seite mit allen Versionen
+  - Je Version Nummer, Tag und Änderungen in einfachen Worten; die installierte ist markiert
+  - *Entschieden (26.12.2026):* Eigene Seite statt Aufklappen (Variante A). Grund: Die Einstellungen bleiben kurz.
+  - *Festgelegt (26.12.2026):* Die Liste beginnt bei 1.0.0. Grund: Davor gab es keine Nummern.
+- ⬜ 10g Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
 ### Stufe 11 – Sicherheitsprüfung ✅

@@ -30,7 +30,7 @@ export function appEinstellungenAnsicht(kontext) {
       h('h2', {}, 'Sicherung'),
       sicherungsBereich(kontext, { speichern: true }),
       altimportBereich(kontext),
-      versionsZeile(),
+      versionsZeile(kontext),
     ),
   };
 }

@@ -118,7 +118,12 @@ body {
 .neue-version > button.link { color: var(--umkehr-akzent); font-weight: 600; flex: 0 0 auto; padding: 0 10px; }
 .neue-version + #app { --rand-oben: 0px; }
 .neue-version + #app .kopfleiste { top: calc(env(safe-area-inset-top) + var(--hinweis-hoehe)); }
-.version { text-align: center; margin: 28px 0 0; }
+.liste.version { margin-top: 28px; border-top: 1px solid var(--linie); }
+.version-kopf { display: flex; align-items: baseline; }
+.version-kopf > h2 { margin: 0; font-size: 1rem; }
+.version-kopf > .version-tag { margin-left: auto; }
+.version-karte > ul { margin: 6px 0 0; padding-left: 20px; }
+.version-karte > ul > li { margin: 3px 0; }
 
 .laden { color: var(--text-leise); text-align: center; margin-top: 40vh; }
 

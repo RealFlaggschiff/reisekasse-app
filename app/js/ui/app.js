@@ -16,6 +16,7 @@ import { reisenLoeschenAnsicht } from './reisen-loeschen.js';
 import { personAnsicht } from './person.js';
 import { altimportAnsicht } from './altimport.js';
 import { kategorienPruefenAnsicht } from './kategorien-pruefen.js';
+import { versionenAnsicht } from './versionen.js';
 
 /**
  * Was jede Ansicht zum Arbeiten bekommt.
@@ -57,6 +58,7 @@ const ANSICHTEN = {
   reisen: { ansicht: reisenAnsicht, leiste: 'reisen' },
   'reisen-loeschen': { ansicht: reisenLoeschenAnsicht, leiste: null },
   'app-einstellungen': { ansicht: appEinstellungenAnsicht, leiste: 'app-einstellungen' },
+  versionen: { ansicht: versionenAnsicht, leiste: 'app-einstellungen' },
   import: { ansicht: altimportAnsicht, leiste: null },
   abgleich: { ansicht: abgleichAnsicht, leiste: null },
 };
@@ -65,7 +67,7 @@ const ANSICHTEN = {
 const ERSTE_REISE = { ansicht: reiseNeuAnsicht, leiste: 'reisen' };
 
 /** Was auch ohne Reise geht: Ein zweites Handy bekommt seine Reisen erst über Abgleich, Sicherung oder Import. */
-const OHNE_REISE = ['abgleich', 'app-einstellungen', 'import'];
+const OHNE_REISE = ['abgleich', 'app-einstellungen', 'versionen', 'import'];
 
 /** Seiten, die zu keiner Reise gehören. */
 const AUSSERHALB = [...OHNE_REISE, 'reisen', 'reisen-loeschen', 'reise-neu'];

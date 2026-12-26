@@ -1,0 +1,29 @@
+// @ts-check
+/**
+ * Versionshistorie für „Was ist neu?“ (10f): was sich für den Nutzer ändert, die neueste Version zuerst.
+ * Zu jeder neuen Version gehört ein Eintrag; ein Test vergleicht den ersten mit `version.js`.
+ */
+
+/** @typedef {{ version: string, vom: string, neu: readonly string[] }} Versionseintrag */
+
+/** @type {readonly Versionseintrag[]} */
+export const VERSIONEN = Object.freeze([
+  {
+    version: '1.3.0',
+    vom: '2026-12-26',
+    neu: [
+      'Neue Kategorien „Verträge“ und „Kinder“',
+      'Kategorien werden besser erkannt',
+      'Symbole aller Kategorien sind farbig',
+      '„Was ist neu?“ zeigt die Änderungen jeder Version',
+      'Behoben: Personen einer neuen Reise gehen beim Abgleich nicht mehr verloren',
+    ],
+  },
+  { version: '1.2.0', vom: '2026-12-25', neu: ['Reisen löschen über den Papierkorb'] },
+  { version: '1.1.0', vom: '2026-12-25', neu: ['Alle Seiten haben denselben Kopf und unten eine Leiste'] },
+  {
+    version: '1.0.0',
+    vom: '2026-12-25',
+    neu: ['Version steht in den Einstellungen', 'Hinweis, wenn eine neue Version geladen ist'],
+  },
+]);

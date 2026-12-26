@@ -2,13 +2,29 @@
 /**
  * Version in den Einstellungen und der Hinweis, wenn im Hintergrund eine neue geladen wurde (R15).
  */
-import { tagKurz } from '../datum.js';
-import { VERSION, VERSION_VOM } from '../version.js';
+import { VERSION } from '../version.js';
 import { h } from './dom.js';
 
-/** @returns {HTMLElement} */
-export function versionsZeile() {
-  return h('p', { class: 'leise version', id: 'version' }, `Version ${VERSION} vom ${tagKurz(VERSION_VOM)}`);
+/**
+ * Letzte Zeile der Einstellungen: nennt die Version und öffnet „Was ist neu?“.
+ * @param {import('./app.js').Kontext} kontext
+ * @returns {HTMLElement}
+ */
+export function versionsZeile(kontext) {
+  return h(
+    'ul',
+    { class: 'liste version' },
+    h(
+      'li',
+      {},
+      h(
+        'button',
+        { type: 'button', class: 'zeilenknopf', id: 'version', onclick: () => kontext.gehe('versionen') },
+        h('span', {}, 'Was ist neu?'),
+        h('span', { class: 'leise' }, `Version ${VERSION} `, h('span', { 'aria-hidden': 'true' }, '›')),
+      ),
+    ),
+  );
 }
 
 /**

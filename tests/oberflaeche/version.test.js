@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { starteEdge } from './edge.js';
 import { reiseAnlegen } from './hilfen.js';
 import { tagKurz } from '../../app/js/datum.js';
-import { VERSION, VERSION_VOM } from '../../app/js/version.js';
+import { VERSION } from '../../app/js/version.js';
+import { VERSIONEN } from '../../app/js/versionen.js';
 import { starteServer } from '../../werkzeuge/server.js';
 
 /** @type {Awaited<ReturnType<typeof starteEdge>>} */
@@ -16,7 +17,7 @@ let server;
 let ausgeliefert = VERSION;
 
 const HINWEIS = '#neue-version';
-const VERSIONSZEILE = `document.querySelector('#version')?.innerText`;
+const VERSIONSZEILE = `document.querySelector('#version .leise')?.innerText`;
 
 before(async () => {
   server = await starteServer(0, '/', (pfad, text) =>
@@ -29,16 +30,31 @@ after(async () => {
   await server?.schliessen();
 });
 
-test('Ganz unten in den Einstellungen der App steht die Version mit Datum, beim ersten Start ohne Hinweis', async () => {
+test('Ganz unten in den Einstellungen der App steht die Version, beim ersten Start ohne Hinweis', async () => {
   const { seite } = edge;
   await seite.oeffne(server.url);
   await seite.warte('navigator.serviceWorker.controller !== null', 10000);
   await reiseAnlegen(seite, 'Rom', ['Anna', 'Ben']);
   await seite.werte(`location.hash = 'app-einstellungen'`);
   await seite.warteAufElement('#version');
-  assert.equal(await seite.werte(VERSIONSZEILE), `Version ${VERSION} vom ${tagKurz(VERSION_VOM)}`);
-  assert.equal(await seite.werte(`document.querySelector('.inhalt').lastElementChild.id`), 'version');
+  assert.equal(await seite.werte(VERSIONSZEILE), `Version ${VERSION} ›`);
+  assert.equal(await seite.werte(`document.querySelector('.inhalt').lastElementChild.contains(document.querySelector('#version'))`), true);
   assert.equal(await seite.werte(`document.querySelector('${HINWEIS}')`), null);
+});
+
+test('„Was ist neu?“ zeigt alle Versionen, die installierte ist markiert, und führt zurück', async () => {
+  const { seite } = edge;
+  await seite.tippe('#version');
+  await seite.warteAufText('h1', 'Was ist neu?');
+  assert.equal(await seite.text('nav.leiste [aria-current="page"]'), 'Einstellungen');
+  assert.deepEqual(await seite.texte('.version-karte h2'), VERSIONEN.map((v) => `Version ${v.version}`));
+  assert.deepEqual(await seite.texte('.version-karte .version-tag'), VERSIONEN.map((v) => tagKurz(v.vom)));
+  assert.deepEqual(await seite.texte('.version-karte li'), VERSIONEN.flatMap((v) => v.neu));
+  assert.deepEqual(await seite.texte('.version-karte .schild'), ['installiert']);
+  assert.equal(await seite.werte(`document.querySelector('.version-karte').querySelector('.schild') !== null`), true, 'die neueste ist installiert');
+  assert.equal(await seite.werte('document.documentElement.scrollWidth <= innerWidth'), true);
+  await seite.tippe('#zurueck');
+  await seite.warteAufText('h1', 'Einstellungen');
 });
 
 test('Beim Neustart ohne neue Version kommt kein Hinweis', async () => {

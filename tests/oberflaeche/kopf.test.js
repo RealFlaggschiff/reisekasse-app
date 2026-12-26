@@ -48,6 +48,10 @@ test('ohne Reise: Die Einstellungen der App und ihre Seiten sind schon erreichba
   await gehe('import', 'Reise importieren');
   await seite.tippe('#zurueck');
   await seite.warteAufText('h1', 'Einstellungen');
+  await seite.tippe('#version');
+  await seite.warteAufText('h1', 'Was ist neu?');
+  await seite.tippe('#zurueck');
+  await seite.warteAufText('h1', 'Einstellungen');
   await seite.tippe('nav.leiste button:first-child');
   await seite.warteAufText('h1', 'Erste Reise anlegen');
 });
