@@ -664,7 +664,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - CSP gegen die tatsächlichen Zugriffe prüfen
   - Ergebnis: In allen 116 Oberflächentests ging jede Anfrage der Seite an die eigene Adresse, `api.github.com` oder `api.frankfurter.dev`
   - Ergebnis: An die Kurs-API gehen nur zwei Währungscodes und das Datum; an GitHub gehen Reisedaten nur verschlüsselt
-  - Ergebnis: Edge sperrt alles andere: Abrufe, Bilder, Skripte, Stile, Rahmen, Formulare, eingefügte Skripte und `eval`
+  - Ergebnis: Edge sperrt fremde Ziele bei allen geprüften Arten: Abrufe, Bilder, Skripte, Stile, Rahmen, Formulare, eingefügte Skripte und `eval`
+  - Grenze: Eine CSP verhindert nicht, dass die Seite selbst zu einer fremden Adresse wechselt (Verweis, `location.href`). Die App enthält
+    keinen solchen Verweis außer „Per Mail“; ein neuer wäre eigens zu prüfen
   - Grenze: Der Service Worker hat keine eigene CSP, weil GitHub Pages keine Kopfzeilen zulässt; er lädt laut Code nur eigene Dateien
   - Grenze: „Per Mail“ und „Teilen“ geben die Abrechnung an eine andere App weiter, nur auf Knopfdruck
 - ✅ 11b Abhängigkeiten prüfen → R13 (24.12.2026, auf Wunsch des Nutzers vor 11a)
