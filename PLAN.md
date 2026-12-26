@@ -6,7 +6,7 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.3.0, noch nicht hochgeladen; dem Bundle fehlen die letzten Korrekturen an der Worterkennung und an 10g. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien), 10f (Versionshistorie) und 10g (Suche nach einer neuen Version) fertig.
+- Aktuell: Version 1.3.0, das Bundle vom 26.12.2026 enthält sie vollständig, noch nicht hochgeladen. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien), 10f (Versionshistorie) und 10g (Suche nach einer neuen Version) fertig.
   Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
