@@ -33,7 +33,7 @@ test('die Kategorie folgt der Beschreibung, bis man selbst eine wählt', async (
 
   await seite.tippe('#kategorie');
   assert.equal(await seite.werte(LISTE_ZU), false);
-  assert.equal(await seite.werte('document.querySelectorAll("#kategorien .chip").length'), 15);
+  assert.equal(await seite.werte('document.querySelectorAll("#kategorien .chip").length'), 17);
   assert.deepEqual(await gewaehlt(seite, '#kategorien'), ['🏨 Unterkunft']);
   await chipTippen(seite, '#kategorien', '🍻 Getränke');
   assert.equal(await seite.werte(LISTE_ZU), true);

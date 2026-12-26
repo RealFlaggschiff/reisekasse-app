@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { istKategorie, KATEGORIEN, kategorie, kategorieAusWoertern, beschreibungVergleichbar } from '../../app/js/kategorien.js';
 
 describe('Liste der Kategorien', () => {
-  test('fünfzehn Kategorien in fester Reihenfolge, Sonstiges zuletzt', () => {
+  test('siebzehn Kategorien in fester Reihenfolge, Sonstiges zuletzt', () => {
     assert.deepEqual(
       KATEGORIEN.map((k) => `${k.symbol} ${k.name}`),
       [
         '🏨 Unterkunft', '✈️ Anreise', '🚕 Transport', '⛽ Auto', '🍽 Essen gehen', '🛒 Lebensmittel', '🍻 Getränke', '🎟 Aktivitäten',
-        '🥾 Ausrüstung', '🛍 Shopping', '🏠 Haushalt', '🎁 Geschenke', '💊 Gesundheit', '💶 Gebühren', '📦 Sonstiges',
+        '🥾 Ausrüstung', '🛍 Shopping', '🏠 Haushalt', '🛡️ Verträge', '🧸 Kinder', '🎁 Geschenke', '💊 Gesundheit', '💶 Gebühren', '📦 Sonstiges',
       ],
     );
   });
@@ -105,6 +105,34 @@ describe('Kategorie aus der Beschreibung', () => {
   for (const [beschreibung, erwartet] of faelle) {
     test(`„${beschreibung}“ → ${erwartet}`, () => {
       assert.equal(kategorieAusWoertern(beschreibung), erwartet);
+    });
+  }
+
+  /** Typische Ausgaben auf Reisen mit Rucksack, Mietauto und Kind, im Alltag, bei Festen und beim Wandern. @type {Record<string, string>} */
+  const typisch = {
+    unterkunft: 'Homestay, Gästehaus, Schlafsaal, Dorm, Couchsurfing, Matratzenlager, Biwak, Hüttenübernachtung, Berghütte',
+    anreise: 'Nachtzug, Nachtbus, Busreise, Interrail, Speedboat, Überfahrt, Autofähre',
+    transport: 'Uber, Moped, Motorroller, Skytrain, Tagesticket, Monatskarte, Deutschlandticket, Carsharing, Wanderbus, Gepäcktransport',
+    auto: 'Vollkasko, Wohnmobil, Camper, Motorrad, Parkschein, Parkuhr, Ladesäule, Strom laden, Super E10, Pannenhilfe, Schneeketten, TÜV, Mautgebühr, Tunnelgebühr, KFZ-Steuer, Mietwagen Versicherung',
+    essen: 'Garküche, Nachtmarkt, Curry, Pad Thai, Nudelsuppe, Food Court, Raststätte, Lieferdienst, Catering, Buffet, Torte, Geburtstagstorte, Kaiserschmarrn, Käsespätzle, Hüttenessen, Kindermenü, Trinkgeld',
+    lebensmittel: 'Netto, Norma, Nudeln, Reis, Eier, Müsliriegel, Kekse, Chips, Würstchen, Grillkohle, Grillfleisch, Studentenfutter',
+    getraenke: 'Radler, Apfelschorle, Limo, Smoothie, Bowle, Champagner, Gin, Glühwein, Feierabendbier',
+    aktivitaeten: 'Kochkurs, Tauchkurs, Trekking, Nationalpark, Yoga, Klettersteig, Hochseilgarten, Tierpark, Club, Party, Silvesterparty, Weihnachtsfeier, Geburtstagsfeier, Karaoke, Casino, Billard, Bowling, Escape Room, Kirmes, Oper, DJ, Band, Feuerwerk, Hüpfburg, Saalmiete, Kino, Konzert',
+    ausruestung: 'Gaskocher, Steigeisen, Klettergurt, Moskitonetz, Packsack, Trinkflasche, Pavillon, Bierzeltgarnitur, Schneeschuhe, Regenhose, Skibrille',
+    shopping: 'Friseur, Amazon, Zalando, H&M, Postkarten, Sonnenbrille, Unterwäsche, Armband',
+    haushalt: 'Miete, Heizung, Rundfunkbeitrag, Müllgebühr, Putzfrau, Handwerker, Werkzeug, Tierfutter, Shampoo, Zahnpasta, Servietten, Partydeko, Wäsche',
+    vertraege: 'Versicherung, Reiseversicherung, Haftpflicht, Reiserücktritt, SIM-Karte, SIM Karte, eSIM, Roaming, WLAN, Datenpaket, Handyvertrag, Handytarif, Strom, Internet, Netflix, Spotify, Disney Plus, Amazon Prime, Abo, Fitnessstudio, ADAC, Alpenverein',
+    kinder: 'Windeln, Feuchttücher, Babynahrung, Babybrei, Milchpulver, Schnuller, Kinderwagen, Kindersitz, Babybett, Babysitter, Kinderbetreuung, Kinderkleidung, Kindergeburtstag, Spielzeug, Indoorspielplatz, Malbuch, Kita, Schulausflug, Taschengeld',
+    geschenke: 'Gastgeschenke, Hochzeitsgeschenk, Wichteln, Glückwunschkarte, Geburtstagsgeschenk',
+    gesundheit: 'Rezept, Brille, Zeckenzange, Magnesium, Elektrolyte, Fiebersaft, Zahnreinigung, Kinderarzt, Verband, Blasenpflaster',
+    gebuehren: 'Schließfach, Gepäckaufbewahrung, Gästekarte, Hüttentaxe, Reisepass, Passfoto, Blitzer, Visum',
+    // Fangen nur so an oder hören so auf wie ein kurzes Wort aus der Liste.
+    sonstiges: 'Reisekosten, Normal, Nettobetrag, Überweisung, Rezeption, Operation, Klammern, Leier',
+  };
+  for (const [erwartet, liste] of Object.entries(typisch)) {
+    test(`typische Ausgaben → ${erwartet}`, () => {
+      const falsch = liste.split(', ').filter((b) => kategorieAusWoertern(b) !== erwartet).map((b) => `${b} → ${kategorieAusWoertern(b)}`);
+      assert.deepEqual(falsch, []);
     });
   }
 

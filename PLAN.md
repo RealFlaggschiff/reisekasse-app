@@ -6,11 +6,12 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.2.0. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design) und 10d (Reisen löschen) fertig. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
+- Aktuell: Version 1.2.0. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen) und 10e (neue Kategorien) fertig.
+  10e ist noch in keiner Version und keinem Bundle. Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10e, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
-- Letzter grüner Stand: 25.12.2026, 731 Tests ohne Oberfläche und alle 116 Oberflächentests
+- Nächster Schritt: 10f, sobald Rückmeldungen aus dem Nachtest da sind; sonst 11a, wenn der Nutzer es startet (11b ist schon geprüft)
+- Letzter grüner Stand: 26.12.2026, 748 Tests ohne Oberfläche; alle 116 Oberflächentests zuletzt am 25.12.2026, seitdem nur die zu den Kategorien
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -30,8 +31,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Typprüfung: `npm run typen` (TypeScript aus VS Code, streng nach `jsconfig.json`)
 - App im Browser ansehen: `npm start`, dann http://127.0.0.1:8080
   - Der Service Worker hält alte Dateien fest; in den Entwicklertools unter „Anwendung“ „Beim Neuladen aktualisieren“ einschalten
-- Nach jeder Änderung an einer Datei in `app`: `VERSION` nach R15 in `app/js/version.js` (mit Datum) und in `app/sw.js` erhöhen und neue
-  Dateien in die Liste im Service Worker eintragen
+- Neue Dateien in `app` in die Liste im Service Worker eintragen
+- Version und Bundle nur nach Rückfrage (R15): `VERSION` in `app/js/version.js` (mit Datum) und in `app/sw.js` erhöhen, dann das Bundle
 - Symbole neu erzeugen: `node werkzeuge/symbole.js` (aus `app/bilder/symbol.svg`)
 - Bildschirmfotos aller Ansichten mit Beispieldaten: `node werkzeuge/bildschirmfotos.js [hell|dunkel]`, Bilder in `.testlauf/bilder`
 - Tests und Bildschirmfotos gehen nie ins Internet: Anfragen an die Kurs-API beantwortet `seite.kurseErsetzen` im Edge
@@ -100,7 +101,8 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - X: grundlegende Änderung, oder alte und neue Version vertragen sich nicht mehr; Y und Z beginnen wieder bei 0
   - Y: sichtbar neu; Z beginnt wieder bei 0
   - Z: Fehler behoben oder intern geändert
-  - Nach jeder Änderung an der App nennt Claude dem Nutzer die neue Nummer
+  - Am Ende einer Änderung an der App fragt Claude, ob eine neue Version und das Bundle erstellt werden sollen (26.12.2026, vom Nutzer)
+  - Hochgeladen wird nur mit neuer Nummer, sonst bemerken installierte Apps die Änderung nicht
 
 ## Stufen
 
@@ -630,7 +632,17 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (25.12.2026):* Sind Einträge im Speicher beschädigt, bleiben alle Personen. Grund: Sie könnten dazugehören.
   - Bekannte Grenzen: Alte Fassungen bei GitHub (verschlüsselt) und gespeicherte Sicherungen kann die App nicht löschen. Ein Handy
     mit einer Version vor 1.2.0 blendet die Reise nur aus, bis es aktualisiert ist.
-- ⬜ 10e Feinschliff
+- ✅ 10e Neue Kategorien und mehr Wörter (Wunsch des Nutzers, ergänzt 5a und 5b)
+  - 🛡️ Verträge: Versicherungen, SIM-Karte, Handy, Strom, Internet und Abos
+  - 🧸 Kinder: Windeln, Kindersitz, Babysitter, Spielzeug
+  - Rund 300 neue Wörter für Reisen mit Rucksack, Mietauto und Kind, für Alltag, Feste und Wandern
+  - Zwei Wörter nebeneinander zählen auch zusammen, z. B. „Strom laden“ → Auto
+  - Kurze Wörter lassen sich auf das ganze Wort beschränken: „Reis“ trifft nicht „Reisekosten“
+  - *Entschieden (26.12.2026):* Unterhaltung und Feste gehören zu „Aktivitäten“. Grund: Eine eigene Kategorie wäre doppelt.
+  - *Entschieden (26.12.2026):* „Kinder“ ist eine eigene Kategorie. Zoo bleibt bei „Aktivitäten“, der Kinderarzt bei „Gesundheit“.
+  - *Festgelegt (26.12.2026):* Schon erfasste Ausgaben behalten ihre Kategorie.
+  - Bekannte Grenze: Eine ältere Version der App zeigt die beiden neuen Kategorien als „Sonstiges“
+- ⬜ 10f Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
 ### Stufe 11 – Sicherheitsprüfung 🔄
