@@ -136,6 +136,56 @@ describe('Kategorie aus der Beschreibung', () => {
     });
   }
 
+  /** Was leicht in die falsche Kategorie rutscht, je Grund. @type {Record<string, Record<string, string>>} */
+  const verwechselbar = {
+    '„über“ ist nicht der Fahrdienst': {
+      unterkunft: 'Über Airbnb gebucht, Ueber Airbnb gebucht, U\u0308ber Airbnb gebucht, Rechnung über Hotel',
+      auto: 'Über Nacht Parken',
+      transport: 'Uber, UBER zum Strand, Abends Uber',
+      sonstiges: 'Über, Überweisung',
+    },
+    'ein Freizeitpark ist kein Abo': {
+      aktivitaeten: 'Disneyland, Disneyland Paris, Disneyland Tickets, Disney World',
+      vertraege: 'Disney Plus, Disney+, Disney',
+    },
+    'im zusammengesetzten Wort zählt, was hinten steht': {
+      unterkunft: 'Alpenvereinshütte, Kinderhotel',
+      shopping: 'Fußballschuhe, Telefonkabel',
+      essen: 'Kinderessen, Geburtstagsessen',
+      vertraege: 'Mietwagenversicherung, Alpenverein',
+      kinder: 'Kinderticket, Kinderwagen',
+      aktivitaeten: 'Seilbahn, Eisenbahnmuseum, Fußball',
+    },
+    'allgemeine Wörter zählen nur, wenn sonst nichts passt': {
+      transport: 'Trinkgeld Taxi',
+      unterkunft: 'Trinkgeld Hotel, Feier Hotel',
+      getraenke: 'Party Getränke',
+      essen: 'Feierabend Essen, Kinder Eis, Weihnachtsfeier Essen, Trinkgeld, Trinkgeld für Anna',
+      aktivitaeten: 'Kinder Eintritt, Party, Feier bei Anna, Party Kinder',
+      kinder: 'Kinder, Kinder Party, Etwas für das Kind',
+    },
+    'Gebühr und Verleih gehören zu dem, wofür man zahlt': {
+      auto: 'Parkhausgebühr, Parkplatzgebühr, Autoverleih',
+      unterkunft: 'Campinggebühr, Stellplatzgebühr',
+      aktivitaeten: 'Eintrittsgebühr',
+      transport: 'Fahrradverleih, Rollerverleih',
+      ausruestung: 'Skiverleih, Verleih',
+      gebuehren: 'Gebühr, Visagebühr',
+    },
+    'ein Discounter ist keine Disco': {
+      lebensmittel: 'Discounter, Diskonter',
+      aktivitaeten: 'Disco, Disko, Diskothek, Discothek, Eintritt Disco',
+    },
+  };
+  for (const [grund, erwartungen] of Object.entries(verwechselbar)) {
+    test(grund, () => {
+      const falsch = Object.entries(erwartungen).flatMap(([erwartet, liste]) =>
+        liste.split(', ').filter((b) => kategorieAusWoertern(b) !== erwartet).map((b) => `${b} → ${kategorieAusWoertern(b)} statt ${erwartet}`),
+      );
+      assert.deepEqual(falsch, []);
+    });
+  }
+
   test('sehr lange Beschreibung geht schnell und findet das erste Treffer-Wort', () => {
     const lang = `${'blabla '.repeat(1000)}Hotel`;
     const start = performance.now();

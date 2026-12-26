@@ -350,7 +350,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Alles auf dem Gerät, ohne Internet und ohne KI-Dienst; die CSP bleibt unverändert
   - Groß- und Kleinschreibung, Umlaute, Tippfehler am Wortende und mehrere Treffer testen
   - *Festgelegt (21.12.2026):* Bei mehreren Treffern zählt das erste Wort mit Treffer, in einem Wort das längste Suchwort
-    („Taxi zum Flughafen“ → Transport, „Seilbahn“ → Aktivitäten statt Anreise).
+    (seit 10e zuerst das am Wortende; „Taxi zum Flughafen“ → Transport, „Seilbahn“ → Aktivitäten statt Anreise).
   - *Festgelegt (21.12.2026):* Suchwörter bis drei Buchstaben zählen nur als ganzes Wort; ab fünf Buchstaben darf der letzte
     Buchstabe fehlen oder falsch sein. Umlaute gelten in jeder Schreibweise („Hütte“, „Huette“, „Hutte“).
   - *Festgelegt (21.12.2026):* Frühere Ausgaben zählen nur, wenn die Kategorie selbst gewählt wurde, bei gleicher Beschreibung
@@ -638,6 +638,9 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - Rund 300 neue Wörter für Reisen mit Rucksack, Mietauto und Kind, für Alltag, Feste und Wandern
   - Zwei Wörter nebeneinander zählen auch zusammen, z. B. „Strom laden“ → Auto
   - Kurze Wörter lassen sich auf das ganze Wort beschränken: „Reis“ trifft nicht „Reisekosten“
+  - In einem zusammengesetzten Wort geht vor, was hinten steht: „Kinderhotel“ → Unterkunft
+  - Allgemeine Wörter zählen nur, wenn sonst nichts passt: „Trinkgeld Taxi“ → Transport, „Trinkgeld“ → Essen gehen
+  - „über“ fällt vor dem Vergleichen weg, sonst wäre es der Fahrdienst Uber
   - *Entschieden (26.12.2026):* Unterhaltung und Feste gehören zu „Aktivitäten“. Grund: Eine eigene Kategorie wäre doppelt.
   - *Entschieden (26.12.2026):* „Kinder“ ist eine eigene Kategorie. Zoo bleibt bei „Aktivitäten“, der Kinderarzt bei „Gesundheit“.
   - *Festgelegt (26.12.2026):* Schon erfasste Ausgaben behalten ihre Kategorie.
