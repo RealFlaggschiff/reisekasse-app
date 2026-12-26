@@ -192,11 +192,28 @@ describe('Kategorie aus der Beschreibung', () => {
       getraenke: 'Kneipenparty',
       aktivitaeten: 'Geburtstagsparty, Geburtstagsfeier, Hochzeitsfeier, Strandparty',
     },
-    'Zusammensetzungen mit Kinder und Baby sind eindeutig': {
-      kinder: 'Babysitter Restaurant, Kinderbetreuung im Hotel, Kinderbett Hotel, Babynahrung Tankstelle, Kinderbuch Museum, Kinderparty, Baby, Babys',
+    'Feste sind Aktivitäten, auch in der Mehrzahl, außer man zahlt etwas anderes': {
+      aktivitaeten: 'Hochzeitsparty, Hochzeitsfeiern, Geburtstagspartys, Geburtstagsfeiern, Überraschungsparty, Kinderparty',
+      essen: 'Geburtstagsfeier Restaurant, Hochzeitsparty Catering',
+      geschenke: 'Hochzeit, Geburtstag Anna, Geburtstagsgeschenk',
+    },
+    'Ausgaben für Kinder sind eindeutig': {
+      kinder: 'Babysitter Restaurant, Kinderbetreuung im Hotel, Kinderbett Hotel, Babynahrung Tankstelle, Kinderbuch Museum, Kindersitz Mietwagen, Kinderwagen Hotel, Baby, Babys, Kinder, Kinderkram',
       essen: 'Baby Brunch, Kindern Eis',
       unterkunft: 'Kinder Hotel, Kinderhotel',
       aktivitaeten: 'Kinderkarussell, Kindereintritt',
+    },
+    'Kinderpreise gehören zu dem, wofür man zahlt': {
+      essen: 'Kinderteller Restaurant, Kinderportion Pizzeria',
+      aktivitaeten: 'Kinderticket Zoo, Kinderkarte Museum',
+      anreise: 'Kinderticket Bahn, Kinderticket Flug',
+      transport: 'Kinderticket Bus',
+      lebensmittel: 'Kinderschokolade Rewe, Babybel Rewe',
+    },
+    'Bankgebühren und Abgaben bleiben Gebühren, egal was sonst dasteht': {
+      gebuehren: 'Automatengebühr, Autorisierungsgebühr, Touristengebühr, Tourismusgebühr, Transfergebühr, Automatengebühren, Kreditkartengebühr Restaurant, Kreditkartengebühr Hotel, Wechselgebühr Flughafen, Abhebegebühr Supermarkt, Auslandsgebühr Tankstelle',
+      haushalt: 'Wassergebühr, Müllgebühr',
+      unterkunft: 'Stornogebühr Hotel, Gebühr Hotel',
     },
     'ein Discounter ist keine Disco': {
       lebensmittel: 'Discounter, Diskonter',

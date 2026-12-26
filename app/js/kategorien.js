@@ -51,7 +51,7 @@ export function istKategorie(id) {
  * Ein längeres Wort geht einem kürzeren im selben Wort vor, z. B. „Seilbahn“ vor „Bahn“.
  * Mit `=` davor zählt ein Wort nur allein: „=reis“ trifft „Reis“, aber nicht „Reisekosten“.
  * Mit `~` davor ist es allgemein und zählt nur, wenn sonst nichts passt: „Trinkgeld Taxi“ ist Transport, „Pizzaparty“ Restaurant.
- * Beides zusammen: `~=kinder` ist nur allein allgemein; „Kinderbett“ trifft das eindeutige `kinder` dahinter.
+ * Beides zusammen: `~=kind` trifft nur „Kind“ und ist allgemein.
  * @type {Record<string, string[]>}
  */
 const WOERTER = {
@@ -113,7 +113,8 @@ const WOERTER = {
     'märchenpark', 'ponyreiten', 'karussell', 'musical', '=oper', 'comedy', 'kabarett', '=club', 'nachtclub', '=disco', '=disko', 'discothek', 'diskothek',
     'karaoke', 'casino', 'kasino', '=lotto', 'billard', '=dart', 'escaperoom', 'spielhalle', 'lasertag', 'shisha', 'kirmes',
     'jahrmarkt', 'volksfest', 'oktoberfest', 'fußball', 'brettspiel', 'kartenspiel', '~party', '~geburtstagsparty', '~feier',
-    '~geburtstagsfeier', '~hochzeitsfeier', 'polterabend', 'junggesellenabschied', '=dj', '=band', 'liveband', 'musiker',
+    '~geburtstagsfeier', '~geburtstagsfeiern', '~geburtstagspartys', '~hochzeitsfeier', '~hochzeitsfeiern', '~hochzeitsparty',
+    '~hochzeitspartys', '~überraschungsparty', '~überraschungsfeier', 'polterabend', 'junggesellenabschied', '=dj', '=band', 'liveband', 'musiker',
     'zauberer', 'feuerwerk', 'hüpfburg', 'fotobox', 'fotograf', 'saalmiete', 'raummiete', 'freizeitparkticket', 'nationalparkticket',
     'tierparkticket', 'wildparkticket', 'wasserparkticket', 'bowlingbahn', 'minigolfbahn', 'kegelbahn', 'kartbahn',
   ],
@@ -134,7 +135,7 @@ const WOERTER = {
   haushalt: [
     'haushalt', 'drogerie', 'dm', 'rossmann', 'putzmittel', 'reinigungsmittel', 'spülmittel', 'waschmittel', 'klopapier',
     'toilettenpapier', 'küchenrolle', 'müllbeutel', 'batterie', 'glühbirne', 'miete', 'nebenkosten', 'reinigung', 'wäscherei',
-    'waschsalon', 'laundry', 'ikea', 'baumarkt', 'möbel', 'deko', 'heizung', 'rundfunkbeitrag', 'gez', 'müllgebühr', 'putzfrau',
+    'waschsalon', 'laundry', 'ikea', 'baumarkt', 'möbel', 'deko', 'heizung', 'rundfunkbeitrag', 'gez', 'müllgebühr', 'wassergebühr', 'putzfrau',
     'putzhilfe', 'handwerker', 'schlüsseldienst', 'werkzeug', 'waschmaschine', 'spülmaschine', 'staubsauger', 'wäsche', 'shampoo',
     'duschgel', 'zahnpasta', 'zahnbürste', 'serviette', 'pappteller', 'kerze', 'partydeko', 'pflanze', 'tierfutter',
     'katzenfutter', 'hundefutter',
@@ -146,7 +147,9 @@ const WOERTER = {
     'fitnessstudio', 'mitgliedschaft', 'mitgliedsbeitrag', 'jahresbeitrag', 'adac', 'alpenverein',
   ],
   kinder: [
-    '~=kinder', '~=kindern', '~=kind', 'kinder', '~=baby', '~=babys', 'baby', 'windeln', 'feuchttücher', 'schnuller', 'fläschchen',
+    '~kinder', '~=kind', '~baby', 'babysitter', 'kinderbetreuung', 'kindergarten', 'kinderkrippe', 'kinderclub', 'kinderbett', 'babybett',
+    'kindersitz', 'babyschale', 'kinderwagen', 'kindertrage', 'babytrage', 'babyphone', 'babynahrung', 'babybrei', 'babymilch', 'babykleidung',
+    'kinderbuch', 'kinderspielzeug', 'windeln', 'feuchttücher', 'schnuller', 'fläschchen',
     'milchpulver', 'buggy', 'spielzeug', 'spielplatz', 'malbuch', 'schwimmflügel', '=lego', '=kita', '=hort', 'tagesmutter', 'schulausflug', 'klassenfahrt',
     'taschengeld', 'kindergeburtstag', 'kinderkleidung',
   ],
@@ -161,7 +164,10 @@ const WOERTER = {
     'fiebersaft', 'hustensaft', 'zahnreinigung', 'kinderarzt',
   ],
   gebuehren: [
-    '~gebühr', 'fee', 'fees', 'kurtaxe', 'ortstaxe', 'touristensteuer', 'citytax', 'steuer', 'visum', 'visa', 'bank', 'abhebung',
+    '~gebühr', 'automatengebühr', 'autorisierungsgebühr', 'kreditkartengebühr', 'kartengebühr', 'kartenzahlungsgebühr', 'wechselgebühr', 'umtauschgebühr',
+    'fremdwährungsgebühr', 'auslandsgebühr', 'auslandseinsatzgebühr', 'abhebegebühr', 'abhebungsgebühr', 'überweisungsgebühr',
+    'transfergebühr', 'transaktionsgebühr', 'kontogebühr', 'touristengebühr', 'tourismusgebühr',
+    'fee', 'fees', 'kurtaxe', 'ortstaxe', 'touristensteuer', 'citytax', 'steuer', 'visum', 'visa', 'bank', 'abhebung',
     'geldautomat', 'atm', 'provision', 'porto', 'briefmarken', 'toilette', 'wc', 'bußgeld', 'strafzettel', 'strafe',
     'schließfach', 'gepäckaufbewahrung', 'gästekarte', 'hüttentaxe', 'reisepass', 'passfoto', 'personalausweis', 'blitzer',
   ],
