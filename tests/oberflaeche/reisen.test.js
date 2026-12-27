@@ -56,7 +56,7 @@ test('Einstellungen: Person hinzufügen, umbenennen, „ich bin“ und entfernen
   await seite.fuelle('#personen li:nth-child(2) input', 'Benjamin');
   await seite.warte('[...document.querySelectorAll("#personen input")].map((e) => e.value).join() === "Anna,Benjamin,Carla"');
 
-  await seite.werte(`location.hash = 'einstellungen/ich-bin'`);
+  await seite.werte(`location.hash = 'einstellungen'`);
   await seite.warteAufElement('#ich-bin');
   await seite.werte('(() => { const s = document.querySelector("#ich-bin"); s.selectedIndex = 1; s.dispatchEvent(new Event("change")); })()');
   await seite.warte('document.querySelector("#ich-bin").selectedOptions[0].textContent === "Anna"');

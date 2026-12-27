@@ -144,7 +144,7 @@ test('Einstellungen: Währungen der Reise; benutzte lassen sich nicht entfernen,
   const { seite } = edge;
   await seite.tippe('nav.leiste button:last-child');
   await seite.warteAufText('h1', 'Einstellungen');
-  assert.match(await seite.text('#einstellungen-liste'), /Weitere Währungen\s+THB, USD, CHF/);
+  assert.match(await seite.text('#einstellungen-liste'), /Währungen\s+EUR, THB, USD, CHF/);
   await seite.werte(`location.hash = 'einstellungen/waehrungen'`);
   await seite.warteAufElement('#reise-waehrungen');
   assert.deepEqual(await seite.texte('#reise-waehrungen .waehrung-code'), ['THB', 'USD', 'CHF']);

@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * Ansicht „Einstellungen“ einer Reise (10i, Variante C): oben die Karte zum Abschließen und Wieder öffnen, darunter eine kurze Liste
- * mit den aktuellen Werten. Jede Zeile öffnet eine eigene Seite, z. B. `#einstellungen/personen`.
+ * Ansicht „Einstellungen“ einer Reise (10i): oben die Karte zum Abschließen und Wieder öffnen, dann der Name und „Ich bin“ direkt zum
+ * Ändern. Was mehr als ein Feld braucht, steht darunter als Zeile mit eigener Seite, z. B. `#einstellungen/personen`.
  * Was für alle Reisen gilt, steht in `app-einstellungen.js`.
  */
 import { GeldFehler, kursAnzeigen, kursLesen, waehrungsName } from '../geld.js';
@@ -21,20 +21,14 @@ import { waehrungsWahl } from './waehrungswahl.js';
  * @property {string} titel
  * @property {(kasse: import('../kasse.js').Kasse, reise: import('../eintraege.js').Reise) => string} wert Aktueller Wert für die Liste.
  * @property {(kontext: import('./app.js').Kontext, reise: import('../eintraege.js').Reise, aendern: Aendern) => (HTMLElement | null)[]} bauen
- * @property {boolean} [amGeraet] Gehört zum Handy statt zur Reise und bleibt deshalb auch nach dem Abschließen änderbar.
  * @property {number} [abPersonen] Erst ab so vielen Personen sinnvoll.
  */
 
-const NICHT_FESTGELEGT = 'Nicht festgelegt';
-
 /** @type {readonly Thema[]} In der Reihenfolge der Liste. */
 const THEMEN = [
-  { ziel: 'ich-bin', titel: 'Ich bin', amGeraet: true, wert: (kasse, reise) => kasse.ichBin(reise.id)?.name ?? NICHT_FESTGELEGT, bauen: ichBinSeite },
   { ziel: 'personen', titel: 'Personen', wert: (kasse, reise) => kasse.personenDerReise(reise).map((p) => p.name).join(', '), bauen: personenSeite },
   { ziel: 'konto', titel: KONTO_NAME, abPersonen: 2, wert: kontoWert, bauen: (kontext, reise, aendern) => [kontoBereich(kontext, reise, aendern)] },
-  { ziel: 'basiswaehrung', titel: 'Basiswährung', wert: (_, reise) => reise.basiswaehrung, bauen: basiswaehrungSeite },
-  { ziel: 'waehrungen', titel: 'Weitere Währungen', wert: (kasse, reise) => kasse.reiseWaehrungen(reise.id).map((w) => w.code).join(', ') || 'Keine', bauen: waehrungenSeite },
-  { ziel: 'name', titel: 'Name der Reise', wert: (_, reise) => reise.name, bauen: nameSeite },
+  { ziel: 'waehrungen', titel: 'Währungen', wert: waehrungenWert, bauen: waehrungenSeite },
 ];
 
 /**
@@ -46,6 +40,15 @@ export function einstellungenAnsicht(kontext, ziel) {
   const { kasse } = kontext;
   const reise = kasse.aktiveReise();
   if (!reise) return { inhalt: h('div') };
+  const fehler = h('p', { class: 'fehler', role: 'alert' });
+
+  /** @param {() => Promise<void>} aktion */
+  const aendern = (aktion) =>
+    ausfuehren(fehler, async () => {
+      await aktion();
+      kontext.neuZeichnen();
+    });
+
   const themen = THEMEN.filter((t) => reise.personenIds.length >= (t.abPersonen ?? 0));
   const thema = themen.find((t) => t.ziel === ziel);
   if (!thema) {
@@ -65,19 +68,11 @@ export function einstellungenAnsicht(kontext, ziel) {
         ),
       ),
     );
-    return { kopf: reiseKopf(kontext, reise), inhalt: h('div', { class: 'inhalt' }, h('h1', {}, 'Einstellungen'), statusKarte(kontext, reise), liste) };
+    const inhalt = h('div', { class: 'inhalt' }, h('h1', {}, 'Einstellungen'), statusKarte(kontext, reise), direkteFelder(kontext, reise, aendern), fehler, liste);
+    return { kopf: reiseKopf(kontext, reise), inhalt };
   }
 
-  const fehler = h('p', { class: 'fehler', role: 'alert' });
-
-  /** @param {() => Promise<void>} aktion */
-  const aendern = (aktion) =>
-    ausfuehren(fehler, async () => {
-      await aktion();
-      kontext.neuZeichnen();
-    });
-
-  const gesperrt = Boolean(reise.abgeschlossen) && !thema.amGeraet;
+  const gesperrt = Boolean(reise.abgeschlossen);
   const inhalt = h(
     'div',
     { class: 'inhalt' },
@@ -100,21 +95,43 @@ function kontoWert(kasse, reise) {
   return aufzaehlung(kasse.personenDerReise(reise).filter((p) => konto.inhaber.includes(p.id)).map((p) => p.name));
 }
 
-/** @type {Thema['bauen']} */
-function nameSeite({ kasse }, reise, aendern) {
+/**
+ * Basiswährung und dahinter die weiteren Währungen.
+ * @param {import('../kasse.js').Kasse} kasse
+ * @param {import('../eintraege.js').Reise} reise
+ */
+function waehrungenWert(kasse, reise) {
+  return [reise.basiswaehrung, ...kasse.reiseWaehrungen(reise.id).map((w) => w.code)].join(', ');
+}
+
+/**
+ * Name der Reise und „Ich bin“. Nach dem Abschließen bleibt „Ich bin“ änderbar, denn es gehört zum Handy statt zur Reise.
+ * @type {Thema['bauen']}
+ */
+function direkteFelder({ kasse }, reise, aendern) {
   const name = h('input', {
     id: 'reise-name',
     type: 'text',
     value: reise.name,
     autocomplete: 'off',
-    'aria-label': 'Name der Reise',
+    disabled: Boolean(reise.abgeschlossen),
     onchange: () => aendern(() => kasse.reiseAendern(reise.id, { name: name.value })),
   });
-  return [name];
+  const ichBin = kasse.ichBin(reise.id);
+  const ichBinWahl = h(
+    'select',
+    {
+      id: 'ich-bin',
+      onchange: () => aendern(() => kasse.ichBinSetzen(reise.id, ichBinWahl.value === '' ? null : ichBinWahl.value)),
+    },
+    h('option', { value: '', selected: !ichBin }, 'Nicht festgelegt'),
+    kasse.personenDerReise(reise).map((p) => h('option', { value: p.id, selected: ichBin?.id === p.id }, p.name)),
+  );
+  return [h('label', { for: 'reise-name' }, 'Name der Reise'), name, h('label', { for: 'ich-bin' }, 'Ich bin'), ichBinWahl];
 }
 
 /** @type {Thema['bauen']} */
-function basiswaehrungSeite({ kasse }, reise, aendern) {
+function waehrungenSeite({ kasse }, reise, aendern) {
   const hatBuchungen = kasse.buchungenDerReise(reise.id).length > 0;
   const waehrung = waehrungsWahl({
     id: 'reise-waehrung',
@@ -123,16 +140,7 @@ function basiswaehrungSeite({ kasse }, reise, aendern) {
     beiWahl: (code) => void aendern(() => kasse.reiseAendern(reise.id, { basiswaehrung: code })),
   });
   waehrung.knopf.disabled = hatBuchungen;
-  return [
-    h('p', { class: 'leise' }, 'Darin wird abgerechnet.'),
-    waehrung.knopf,
-    waehrung.bereich,
-    hatBuchungen ? h('p', { class: 'leise' }, 'Lässt sich nur ändern, solange die Reise keine Ausgaben hat.') : null,
-  ];
-}
 
-/** @type {Thema['bauen']} */
-function waehrungenSeite({ kasse }, reise, aendern) {
   const reiseWaehrungen = kasse.reiseWaehrungen(reise.id);
   const waehrungsListe = h(
     'ul',
@@ -185,6 +193,11 @@ function waehrungenSeite({ kasse }, reise, aendern) {
   });
 
   return [
+    h('h2', {}, 'Basiswährung'),
+    h('p', { class: 'leise' }, `Darin wird abgerechnet.${hatBuchungen ? ' Sie lässt sich nur ändern, solange die Reise keine Ausgaben hat.' : ''}`),
+    waehrung.knopf,
+    waehrung.bereich,
+    h('h2', {}, 'Weitere Währungen'),
     h('p', { class: 'leise' }, 'Ohne festen Kurs gilt der Tageskurs zum Datum der Ausgabe. Ein fester Kurs passt z. B. für Bargeld, das einmal getauscht wurde.'),
     waehrungsListe,
     h('div', { class: 'abstand' }, neueWaehrung.knopf, neueWaehrung.bereich),
@@ -253,26 +266,5 @@ function personenSeite({ kasse }, reise, aendern) {
           ),
         )
       : null,
-  ];
-}
-
-/** @type {Thema['bauen']} */
-function ichBinSeite({ kasse }, reise, aendern) {
-  const ichBin = kasse.ichBin(reise.id);
-  return [
-    h(
-      'select',
-      {
-        id: 'ich-bin',
-        'aria-label': 'Ich bin',
-        onchange: (/** @type {Event} */ e) => {
-          const wert = /** @type {HTMLSelectElement} */ (e.target).value;
-          void aendern(() => kasse.ichBinSetzen(reise.id, wert === '' ? null : wert));
-        },
-      },
-      h('option', { value: '', selected: !ichBin }, NICHT_FESTGELEGT),
-      kasse.personenDerReise(reise).map((p) => h('option', { value: p.id, selected: ichBin?.id === p.id }, p.name)),
-    ),
-    h('p', { class: 'leise' }, 'Dann zeigt die Ausgabenliste deinen eigenen Saldo.'),
   ];
 }

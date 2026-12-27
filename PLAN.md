@@ -11,7 +11,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
 - Nächster Schritt: 10j, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
-- Letzter grüner Stand: 27.12.2026, 775 Tests ohne Oberfläche und alle 125 Oberflächentests
+- Letzter grüner Stand: 27.12.2026, 775 Tests ohne Oberfläche und alle 126 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -676,10 +676,12 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     bis sie aktualisiert sind. Daten gehen dabei nicht verloren.
 - ✅ 10i Einstellungen der Reise neu geordnet (Wunsch des Nutzers)
   - Oben eine Karte mit dem Status; „Reise abschließen“ und „Wieder öffnen“ stehen darin an derselben Stelle
-  - Darunter eine kurze Liste mit den aktuellen Werten: Ich bin, Personen, Gemeinsames Konto, Basiswährung, Weitere Währungen, Name der Reise
-  - Jede Zeile öffnet eine eigene Seite, der Pfeil führt zurück zur Liste
-  - *Entschieden (27.12.2026):* Kurze Liste statt einer langen Seite (Variante C), Basiswährung vor den weiteren Währungen.
-    Grund: Alles steht auf einen Blick da, fast ohne Scrollen.
+  - Darunter „Name der Reise“ und „Ich bin“ direkt zum Ändern, die Überschrift steht über dem Feld
+  - Danach drei Zeilen mit den aktuellen Werten: Personen, Gemeinsames Konto, Währungen. Jede öffnet eine eigene Seite
+  - Auf der Seite „Währungen“ steht die Basiswährung vor den weiteren Währungen
+  - *Entschieden (27.12.2026):* Kurze Seite statt einer langen. Grund: Alles steht auf einen Blick da, fast ohne Scrollen.
+  - *Entschieden (27.12.2026):* Eine eigene Seite gibt es nur, wo mehr als ein Feld dahinter steckt.
+  - *Entschieden (27.12.2026):* Keine selbst angelegten Währungen. Grund: Die Liste und der frei wählbare Kurs reichen.
   - *Festgelegt (27.12.2026):* In einer abgeschlossenen Reise lassen sich die Seiten weiter ansehen; änderbar bleibt nur „Ich bin“,
     weil es zum Handy gehört. Im Saldo bleibt „Reise abschließen“ nach den Überweisungen.
 - ⬜ 10j Feinschliff

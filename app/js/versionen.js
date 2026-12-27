@@ -15,7 +15,7 @@ export const VERSIONEN = Object.freeze([
       'Ausgaben mit 0 € sind erlaubt, wenn der Betrag noch nicht bekannt ist',
       'Ein Hinweis zeigt, bei welchen Ausgaben der Betrag noch fehlt',
       'Der Import aus der alten App übernimmt auch Ausgaben mit 0 €',
-      'Einstellungen der Reise: kurze Liste, „Reise abschließen“ und „Wieder öffnen“ stehen oben an derselben Stelle',
+      'Einstellungen der Reise sind kürzer, „Reise abschließen“ und „Wieder öffnen“ stehen oben an derselben Stelle',
       'Wichtig: Erst alle Handys aktualisieren, dann 0 € eintragen',
     ],
   },

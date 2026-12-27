@@ -33,7 +33,7 @@ Auf beiden Handys:
 - [ ] Ausgaben, Saldo, Auswertung und Einstellungen: Oben stehen „‹“ und der Name der Reise und bleiben beim Scrollen stehen,
       auch auf dem iPhone mit Kamera-Ausschnitt.
 - [ ] Reisenübersicht: unten „Reisen“ und „Einstellungen“.
-- [ ] Reise → Einstellungen: Jede Zeile öffnet ihre Seite, der Pfeil führt zurück. „Reise abschließen“ und danach „Wieder öffnen“
+- [ ] Reise → Einstellungen: Name der Reise und „Ich bin“ lassen sich direkt ändern. Jede Zeile öffnet ihre Seite, der Pfeil führt zurück. „Reise abschließen“ und danach „Wieder öffnen“
       stehen oben an derselben Stelle.
 - [ ] Einstellungen → „Was ist neu?“ zeigt alle Versionen, die neueste ist als „installiert“ markiert, der Pfeil führt zurück.
 - [ ] „Was ist neu?“ mit Internet: Oben steht nach kurzer Zeit „Du hast die neueste Version“. Im Flugmodus nach „Erneut“: „Keine Verbindung“.
@@ -103,7 +103,7 @@ Jeden Punkt auf beiden Handys abhaken.
 - [ ] Uhrzeit ändern über den Zeitwähler des Handys; die Ausgabe rückt am selben Tag an die richtige Stelle.
 - [ ] Ausgabe in Fremdwährung (z. B. THB) über „EUR ▾“: Kurszeile „1 EUR = … THB · EZB, …“ erscheint, umgerechneter Betrag stimmt ungefähr.
 - [ ] In der Liste steht der Betrag in THB groß, der in EUR klein darunter.
-- [ ] Einstellungen → Weitere Währungen: THB steht dort; festen Kurs eintragen, danach zeigt das Erfassen „fester Kurs der Reise“.
+- [ ] Einstellungen → Währungen: THB steht dort; festen Kurs eintragen, danach zeigt das Erfassen „fester Kurs der Reise“.
 - [ ] „Kurs ändern“: eigener Kurs wird übernommen.
 - [ ] Datum einer Ausgabe ändern über den Datumswähler des Handys.
 - [ ] Ausgabe bearbeiten und löschen (zweimal tippen); unten erscheint „… gelöscht · Rückgängig“, Antippen holt sie zurück.
