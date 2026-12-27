@@ -6,12 +6,12 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.4.0 (27.12.2026), noch nicht im Bundle; hochgeladen ist 1.3.0. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien), 10f (Versionshistorie), 10g (Suche nach einer neuen Version) und 10h (Ausgaben ohne Betrag) fertig.
+- Aktuell: Version 1.4.0 (27.12.2026), noch nicht im Bundle; hochgeladen ist 1.3.0. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien), 10f (Versionshistorie), 10g (Suche nach einer neuen Version), 10h (Ausgaben ohne Betrag) und 10i (Einstellungen der Reise neu geordnet) fertig.
   Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10i, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
-- Letzter grüner Stand: 27.12.2026, 775 Tests ohne Oberfläche und alle 120 Oberflächentests
+- Nächster Schritt: 10j, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
+- Letzter grüner Stand: 27.12.2026, 775 Tests ohne Oberfläche und alle 125 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -674,7 +674,15 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (27.12.2026):* Fehlt ein Betrag, ist die Reise nie „Ausgeglichen“, und „Reise abschließen“ fragt nach.
   - Bekannte Grenze: Handys bis Version 1.3.0 halten eine Reise mit so einer Ausgabe für beschädigt und gleichen sie nicht ab,
     bis sie aktualisiert sind. Daten gehen dabei nicht verloren.
-- ⬜ 10i Feinschliff
+- ✅ 10i Einstellungen der Reise neu geordnet (Wunsch des Nutzers)
+  - Oben eine Karte mit dem Status; „Reise abschließen“ und „Wieder öffnen“ stehen darin an derselben Stelle
+  - Darunter eine kurze Liste mit den aktuellen Werten: Ich bin, Personen, Gemeinsames Konto, Name und Basiswährung, Weitere Währungen
+  - Jede Zeile öffnet eine eigene Seite, der Pfeil führt zurück zur Liste
+  - *Entschieden (27.12.2026):* Kurze Liste statt einer langen Seite (Variante C), Basiswährung vor den weiteren Währungen.
+    Grund: Alles steht auf einen Blick da, fast ohne Scrollen.
+  - *Festgelegt (27.12.2026):* In einer abgeschlossenen Reise lassen sich die Seiten weiter ansehen; änderbar bleibt nur „Ich bin“,
+    weil es zum Handy gehört. Im Saldo bleibt „Reise abschließen“ nach den Überweisungen.
+- ⬜ 10j Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
 ### Stufe 11 – Sicherheitsprüfung ✅

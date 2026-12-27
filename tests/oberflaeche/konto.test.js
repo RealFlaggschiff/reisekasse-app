@@ -49,7 +49,7 @@ test('Einrichten: mindestens zwei Inhaber, danach Ein und Aus', async () => {
   await seite.warteAufElement('#bezahlt-von');
   assert.deepEqual(await chips('#bezahlt-von'), ['Mia', 'Jonas', 'Lena'], 'ohne Konto wie bisher');
 
-  await gehe('einstellungen', '#konto');
+  await gehe('einstellungen/konto', '#konto');
   assert.deepEqual(await gewaehlt(seite, '#konto-inhaber'), []);
   await chipTippen(seite, '#konto-inhaber', 'Mia');
   assert.equal(await seite.werte('document.querySelector("#konto-einschalten").disabled'), true);
@@ -128,7 +128,7 @@ test('Saldo einer Person: ihr Teil und die Zahlungen vom Konto', async () => {
 
 test('Ausgabe bearbeiten: Nach dem Ausschalten bleibt das Konto bei früheren Ausgaben', async () => {
   const { seite } = edge;
-  await gehe('einstellungen', '#konto-ein');
+  await gehe('einstellungen/konto', '#konto-ein');
   await chipTippen(seite, '#konto-ein', 'Aus');
   await seite.warte('document.querySelector("#konto-ein [aria-pressed=true]")?.textContent === "Aus"');
   await gehe('saldo', '#salden');
@@ -162,7 +162,7 @@ test('neue Reise mit denselben: aus, Inhaber bekannt, mit einem Tipp an und änd
   await seite.tippe('#neue-reise');
   for (const name of ['Mia', 'Jonas', 'Lena']) await chipTippen(seite, '#fruehere-personen', `+ ${name}`);
   await reiseAnlegen(seite, 'Rom', []);
-  await gehe('einstellungen', '#konto-ein');
+  await gehe('einstellungen/konto', '#konto-ein');
   assert.deepEqual(await gewaehlt(seite, '#konto-ein'), ['Aus']);
   await chipTippen(seite, '#konto-ein', 'Ein');
   await seite.warte('document.querySelector("#konto-ein [aria-pressed=true]")?.textContent === "Ein"');
@@ -175,7 +175,9 @@ test('neue Reise mit denselben: aus, Inhaber bekannt, mit einem Tipp an und änd
   await gehe('reisen', '#neue-reise');
   await seite.tippe('#neue-reise');
   await reiseAnlegen(seite, 'Allein', ['Nora']);
-  await gehe('einstellungen', '#personen');
+  await gehe('einstellungen', '#einstellungen-liste');
+  assert.ok(!(await seite.text('#einstellungen-liste')).includes('Gemeinsames Konto'));
+  await gehe('einstellungen/konto', '#einstellungen-liste');
   assert.equal(await seite.werte('document.querySelector("#konto")'), null);
   assert.deepEqual(seite.konsolenfehler, []);
 });

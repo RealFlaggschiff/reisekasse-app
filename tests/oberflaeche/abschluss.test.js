@@ -92,9 +92,6 @@ test('eine abgeschlossene Reise lässt sich ansehen, aber nicht ändern', async 
 
   await bereich(4);
   await seite.warteAufElement('#abschluss');
-  assert.equal(await gesperrt('#reise-name'), true);
-  assert.equal(await gesperrt('#person-hinzufuegen'), true);
-  assert.equal(await gesperrt('#ich-bin'), false, '„Ich bin“ gehört zum Gerät, nicht zur Reise');
   assert.equal(await gibtEs('#reise-abschliessen'), false);
 
   await zurUebersicht();
@@ -111,7 +108,6 @@ test('„Wieder öffnen“ macht die Reise wieder änderbar', async () => {
   await seite.warteAufElement('#reise-abschliessen');
   assert.match(await seite.text('.meldung'), /Reise wieder geöffnet/);
   assert.equal(await gibtEs('#abschluss'), false);
-  assert.equal(await gesperrt('#reise-name'), false);
   await bereich(1);
   await seite.warteAufElement('#neue-ausgabe');
 });

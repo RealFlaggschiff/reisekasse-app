@@ -22,7 +22,7 @@ const BEISPIELDATEN = `(async () => {
   return true;
 })()`;
 
-const ANSICHTEN = ['reisen', 'ausgaben', 'neu', 'saldo', 'auswertung', 'einstellungen', 'reise-neu', 'app-einstellungen', 'import', 'abgleich', 'abgleich/passphrase'];
+const ANSICHTEN = ['reisen', 'ausgaben', 'neu', 'saldo', 'auswertung', 'einstellungen', 'einstellungen/personen', 'einstellungen/waehrungen', 'reise-neu', 'app-einstellungen', 'import', 'abgleich', 'abgleich/passphrase'];
 const HOEHE = 740;
 
 before(async () => {

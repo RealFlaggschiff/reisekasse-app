@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Abschnitt „Gemeinsames Konto“ in den Einstellungen der Reise (9b): erst die Inhaber wählen, danach nur noch „Ein“ und „Aus“.
+ * Seite „Gemeinsames Konto“ in den Einstellungen der Reise (9b): erst die Inhaber wählen, danach nur noch „Ein“ und „Aus“.
  */
 import { KONTO_NAME } from '../kasse.js';
 import { aufzaehlung } from './bausteine.js';
@@ -67,5 +67,5 @@ export function kontoBereich(kontext, reise, aendern) {
       h('p', { class: 'leise' }, konto.ein ? 'Steht beim Erfassen unter „Bezahlt von“ und beim Ausgleich zur Wahl.' : 'Beim Erfassen und beim Ausgleich taucht es nicht auf.'),
     );
   }
-  return h('div', { id: 'konto' }, h('h2', {}, KONTO_NAME), inhalt);
+  return h('div', { id: 'konto' }, inhalt);
 }

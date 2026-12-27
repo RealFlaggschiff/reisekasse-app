@@ -47,6 +47,7 @@ test('Einstellungen: Person hinzufügen, umbenennen, „ich bin“ und entfernen
   const { seite } = edge;
   await seite.tippe('nav.leiste button:last-child');
   await seite.warteAufText('h1', 'Einstellungen');
+  await seite.werte(`location.hash = 'einstellungen/personen'`);
 
   await seite.fuelle('#person-name', 'Carla');
   await seite.tippe('#person-hinzufuegen');
@@ -55,9 +56,12 @@ test('Einstellungen: Person hinzufügen, umbenennen, „ich bin“ und entfernen
   await seite.fuelle('#personen li:nth-child(2) input', 'Benjamin');
   await seite.warte('[...document.querySelectorAll("#personen input")].map((e) => e.value).join() === "Anna,Benjamin,Carla"');
 
+  await seite.werte(`location.hash = 'einstellungen/ich-bin'`);
+  await seite.warteAufElement('#ich-bin');
   await seite.werte('(() => { const s = document.querySelector("#ich-bin"); s.selectedIndex = 1; s.dispatchEvent(new Event("change")); })()');
   await seite.warte('document.querySelector("#ich-bin").selectedOptions[0].textContent === "Anna"');
 
+  await seite.werte(`location.hash = 'einstellungen/personen'`);
   await seite.tippe('[aria-label="Carla entfernen"]');
   await seite.warte('document.querySelectorAll("#personen li").length === 2');
   assert.ok(await seite.werte(PASST_IN_DIE_BREITE));
@@ -79,7 +83,7 @@ test('zweite Reise über die Reisenübersicht, mit Person aus früherer Reise', 
   await seite.warteAufText('#reise-titel', 'Wien <img src=x onerror=alert(1)>');
   assert.equal(await seite.werte('document.querySelectorAll("img").length'), 0);
   await seite.tippe('nav.leiste button:last-child');
-  await seite.warte('[...document.querySelectorAll("#personen input")].map((e) => e.value).join() === "Anna,Dora"');
+  await seite.warte(`document.querySelector('#einstellungen-liste')?.textContent.includes('Anna, Dora')`);
   assert.equal(await seite.werte('document.querySelector("#reisen")'), null, 'Reisenliste gehört nicht mehr in die Einstellungen');
 });
 

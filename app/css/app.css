@@ -430,7 +430,12 @@ button.kategorie-zeile[aria-expanded="true"] .kategorie-kopf > span:first-child:
 .schild.fehlt { margin-left: 0; font-size: 0.85rem; background: var(--warnung-flaeche); color: var(--warnung-text); }
 .abschluss .schild { margin-left: 0; }
 .abschluss button.link { padding: 0; }
-#reise-abschliessen { width: 100%; }
+#abschliessen-bereich #reise-abschliessen { width: 100%; }
+
+/* Einstellungen der Reise (10i): Der Wert rechts bleibt einzeilig und wird bei vielen Namen gekürzt. */
+#einstellungen-liste { margin-top: 14px; }
+#einstellungen-liste .betrag-spalte { flex: 1 1 0; min-width: 4rem; display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
+#einstellungen-liste .betrag-spalte > span { overflow: hidden; text-overflow: ellipsis; }
 .abschluss p { margin: 4px 0 0; }
 .liste > li.zu .titel, .liste > li.zu .unterzeile, .liste > li.zu .betrag-spalte { color: var(--text-leise); }
 fieldset.bereich { border: 0; margin: 0; padding: 0; min-width: 0; }

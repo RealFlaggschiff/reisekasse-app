@@ -126,11 +126,47 @@ function wiederOeffnenKnopf(kontext, reise, fehler) {
 }
 
 /**
- * Bereich „Reise abschließen“ für eine laufende Reise. Sind noch Salden offen oder fehlen Beträge, fragt der Knopf erst nach.
+ * Karte oben in den Einstellungen der Reise: der Status und an immer derselben Stelle „Reise abschließen“ oder „Wieder öffnen“ (10i).
+ * @param {import('./app.js').Kontext} kontext
+ * @param {import('../eintraege.js').Reise} reise
+ */
+export function statusKarte(kontext, reise) {
+  if (reise.abgeschlossen) return abschlussKarte(kontext, reise);
+  const { warnung, knopf, fehler } = abschliessenKnopf(kontext, reise, 'link');
+  return h(
+    'div',
+    { class: 'karte abschluss' },
+    h('p', {}, statusSchild(kontext.kasse.reiseStatus(reise.id))),
+    h('p', { class: 'leise' }, `${warnung}Abgeschlossen lässt sich die Reise nur noch ansehen und teilen.`),
+    knopf,
+    fehler,
+  );
+}
+
+/**
+ * Bereich „Reise abschließen“ im Saldo einer laufenden Reise.
  * @param {import('./app.js').Kontext} kontext
  * @param {import('../eintraege.js').Reise} reise
  */
 export function abschliessenBereich(kontext, reise) {
+  const { warnung, knopf, fehler } = abschliessenKnopf(kontext, reise, '');
+  return h(
+    'div',
+    { id: 'abschliessen-bereich' },
+    h('h2', {}, 'Reise abschließen'),
+    h('p', { class: 'leise' }, `${warnung}Danach lässt sich die Reise ansehen und teilen, aber nicht mehr ändern. Wieder öffnen geht jederzeit.`),
+    knopf,
+    fehler,
+  );
+}
+
+/**
+ * Knopf „Reise abschließen“. Sind noch Salden offen oder fehlen Beträge, fragt er erst nach; `warnung` nennt den Grund.
+ * @param {import('./app.js').Kontext} kontext
+ * @param {import('../eintraege.js').Reise} reise
+ * @param {string} klasse
+ */
+function abschliessenKnopf(kontext, reise, klasse) {
   const fehler = h('p', { class: 'fehler', role: 'alert' });
   const saldenOffen = kontext.kasse.abrechnung(reise.id).ueberweisungen.length > 0;
   const betraegeFehlen = kontext.kasse.ausgabenOhneBetrag(reise.id) > 0;
@@ -140,6 +176,7 @@ export function abschliessenBereich(kontext, reise) {
     'button',
     {
       type: 'button',
+      class: klasse,
       id: 'reise-abschliessen',
       onclick: () => {
         if (warnung !== '' && !bestaetigen) {
@@ -157,18 +194,7 @@ export function abschliessenBereich(kontext, reise) {
     },
     'Reise abschließen',
   );
-  return h(
-    'div',
-    { id: 'abschliessen-bereich' },
-    h('h2', {}, 'Reise abschließen'),
-    h(
-      'p',
-      { class: 'leise' },
-      `${warnung}Danach lässt sich die Reise ansehen und teilen, aber nicht mehr ändern. Wieder öffnen geht jederzeit.`,
-    ),
-    knopf,
-    fehler,
-  );
+  return { warnung, knopf, fehler };
 }
 
 /**

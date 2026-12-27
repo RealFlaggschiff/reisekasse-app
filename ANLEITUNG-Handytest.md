@@ -33,6 +33,8 @@ Auf beiden Handys:
 - [ ] Ausgaben, Saldo, Auswertung und Einstellungen: Oben stehen „‹“ und der Name der Reise und bleiben beim Scrollen stehen,
       auch auf dem iPhone mit Kamera-Ausschnitt.
 - [ ] Reisenübersicht: unten „Reisen“ und „Einstellungen“.
+- [ ] Reise → Einstellungen: Jede Zeile öffnet ihre Seite, der Pfeil führt zurück. „Reise abschließen“ und danach „Wieder öffnen“
+      stehen oben an derselben Stelle.
 - [ ] Einstellungen → „Was ist neu?“ zeigt alle Versionen, die neueste ist als „installiert“ markiert, der Pfeil führt zurück.
 - [ ] „Was ist neu?“ mit Internet: Oben steht nach kurzer Zeit „Du hast die neueste Version“. Im Flugmodus nach „Erneut“: „Keine Verbindung“.
 - [ ] Neue Ausgabe: „Windeln“ wählt Kinder, „SIM-Karte“ wählt Verträge. In der Auswahl sind alle Symbole farbig und die letzte Kategorie ist erreichbar.

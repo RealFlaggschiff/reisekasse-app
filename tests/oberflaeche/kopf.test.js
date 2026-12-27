@@ -100,8 +100,8 @@ test('Seiten einer Reise: Der Kopf mit Pfeil und Namen bleibt beim Scrollen steh
 test('Einstellungen der Reise und der App sind getrennt', async () => {
   const { seite } = edge;
   await gehe('einstellungen', 'Einstellungen');
-  const reise = await ueberschriften();
-  assert.deepEqual(reise, ['Reise', 'Weitere Währungen', 'Personen', 'Gemeinsames Konto', 'Reise abschließen', 'Ich bin']);
+  assert.equal(await seite.werte(`document.querySelector('#einstellungen-liste') !== null`), true);
+  assert.deepEqual(await ueberschriften(), []);
   assert.equal(await seite.werte(`document.querySelector('#version')`), null);
   await seite.tippe('#zurueck');
   await seite.warteAufText('h1', 'Reisen');
