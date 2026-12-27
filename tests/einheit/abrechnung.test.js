@@ -77,6 +77,17 @@ test('ohne Buchungen: alle sind quitt, keine leeren Abschnitte', async () => {
   );
 });
 
+test('fehlt bei Ausgaben der Betrag, steht das in der Abrechnung, kurz und ausführlich', async () => {
+  const { kasse, reise, anna } = await beispiel();
+  const platzhalter = { reiseId: reise.id, art: /** @type {const} */ ('ausgabe'), datum: '2026-12-20', beschreibung: 'Tauchkurs', betrag: 0, bezahltVon: anna, fuerPersonen: [anna] };
+  await kasse.buchungSpeichern(platzhalter);
+  for (const umfang of /** @type {const} */ (['kurz', 'ausfuehrlich'])) {
+    assert.match(normal(abrechnungsText(kasse, reise.id, umfang)), /\nGesamt: 0,00 € \(1 Ausgabe\)\nBei 1 Ausgabe fehlt noch der Betrag\.\n\nSaldo\n/);
+  }
+  await kasse.buchungSpeichern(platzhalter);
+  assert.match(abrechnungsText(kasse, reise.id, 'kurz'), /\nBei 2 Ausgaben fehlt noch der Betrag\.\n/);
+});
+
 test('eine Ausgabe ohne Beschreibung und Sonderzeichen bleiben lesbar', async () => {
   const { kasse, reise, anna } = await beispiel();
   await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: '', betrag: 300, bezahltVon: anna, fuerPersonen: [anna] });

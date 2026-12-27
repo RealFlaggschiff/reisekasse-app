@@ -10,6 +10,14 @@ import { KONTO_NAME } from './kasse.js';
 import { kategorie } from './kategorien.js';
 
 /**
+ * Hinweis auf Ausgaben, deren Betrag noch nachgetragen wird.
+ * @param {number} anzahl
+ */
+export function betragFehltText(anzahl) {
+  return `Bei ${anzahl} ${anzahl === 1 ? 'Ausgabe' : 'Ausgaben'} fehlt noch der Betrag.`;
+}
+
+/**
  * Kurz: Summe, Salden und Überweisungen. Ausführlich: zusätzlich die Summen nach Kategorien und je Person,
  * was sie bezahlt und verbraucht hat und welche Zahlungen sie geleistet oder bekommen hat, mit der Rechnung bis zum Saldo.
  * @typedef {'kurz' | 'ausfuehrlich'} Umfang
@@ -33,10 +41,12 @@ export function abrechnungsText(kasse, reiseId, umfang, mitKonto = false) {
   const buchungen = [...kasse.buchungenDerReise(reiseId)].reverse();
   const ausgaben = buchungen.filter((b) => b.art === 'ausgabe');
   const zahlungen = buchungen.filter((b) => b.art === 'zahlung');
+  const ohneBetrag = kasse.ausgabenOhneBetrag(reiseId);
 
   const zeilen = [
     `Reisekasse: ${reise.name}`,
     `Gesamt: ${geld(summe)} (${ausgaben.length} ${ausgaben.length === 1 ? 'Ausgabe' : 'Ausgaben'})`,
+    ...(ohneBetrag > 0 ? [betragFehltText(ohneBetrag)] : []),
     '',
     'Saldo',
     ...[...salden].map(([id, saldo]) => `${name(id)}: ${saldo > 0 ? '+' : ''}${geld(saldo)}`),

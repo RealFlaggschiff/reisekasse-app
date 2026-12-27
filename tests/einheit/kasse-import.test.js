@@ -75,6 +75,15 @@ describe('Import aus der alten App: Vorschau', () => {
     assert.ok(v.uebersprungen.every((u) => u.grund !== '' && !u.grund.endsWith('.')));
   });
 
+  test('Ausgaben mit 0 € kommen als Platzhalter mit, auch in fremder Währung', async () => {
+    const { kasse } = await geraet();
+    const d = datei({ buchungen: [buchung(), buchung({ text: 'Tauchkurs', betrag: '0.0' }), buchung({ text: 'Boot', betrag: '0.0', waehrung: 'Krone' })] });
+    const v = kasse.importVorschau(d, angaben());
+    assert.deepEqual([v.anzahl, v.summe, v.uebersprungen], [3, 3000, []]);
+    const reise = await kasse.importUebernehmen(d, angaben());
+    assert.equal(kasse.ausgabenOhneBetrag(kasse.reisen()[0]?.id ?? ''), 2, String(reise));
+  });
+
   test('bleibt keine Ausgabe übrig, sind die Angaben leer und übernehmen geht nicht', async () => {
     const { db, kasse } = await geraet();
     const d = datei({ buchungen: [buchung({ zeitpunkt: '3.7.2024' })] });

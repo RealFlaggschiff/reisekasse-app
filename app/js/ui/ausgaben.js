@@ -4,8 +4,9 @@
  */
 import { heute, tagAnzeigen } from '../datum.js';
 import { betragAnzeigen } from '../geld.js';
+import { betragFehlt } from '../kasse.js';
 import { kategorie } from '../kategorien.js';
-import { abschlussKarte, markiert } from './bausteine.js';
+import { abschlussKarte, betragFehltHinweis, markiert } from './bausteine.js';
 import { h } from './dom.js';
 import { reiseKopf } from './kopf.js';
 
@@ -76,8 +77,10 @@ export function ausgabenAnsicht(kontext) {
               h(
                 'span',
                 { class: 'betrag-spalte' },
-                h('span', { class: 'titel' }, ...markiert(betragAnzeigen(b.betrag, b.waehrung), woerter)),
-                b.waehrung === code ? null : h('span', { class: 'unterzeile basis' }, betragAnzeigen(b.betragBasis, code)),
+                betragFehlt(b)
+                  ? h('span', { class: 'schild fehlt' }, 'Betrag fehlt')
+                  : h('span', { class: 'titel' }, ...markiert(betragAnzeigen(b.betrag, b.waehrung), woerter)),
+                b.waehrung === code || betragFehlt(b) ? null : h('span', { class: 'unterzeile basis' }, betragAnzeigen(b.betragBasis, code)),
               ),
             ),
           );
@@ -165,7 +168,7 @@ export function ausgabenAnsicht(kontext) {
     h('div', { class: 'kopf' }, h('h1', {}, 'Ausgaben'), lupe),
     reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
     sucht ? suchZeile : kennzahlen,
-    sucht ? treffer : null,
+    sucht ? treffer : betragFehltHinweis(kasse.ausgabenOhneBetrag(reise.id)),
     buchungen.length === 0
       ? h('p', { class: 'leise leer' }, reise.abgeschlossen ? 'Keine Ausgaben.' : 'Noch keine Ausgaben. Mit „+ Ausgabe“ geht es los.')
       : liste,

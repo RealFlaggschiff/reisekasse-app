@@ -270,7 +270,9 @@ describe('Sicherung von einem zweiten Gerät: der Stand bleibt stimmig', () => {
     const kaputt = [
       ['für niemanden', (b) => { b.fuerPersonen = []; }],
       ['Person doppelt', (b) => { b.fuerPersonen = [b.bezahltVon, b.bezahltVon]; }],
-      ['Betrag null', (b) => { b.betragBasis = 0; }],
+      ['nur umgerechnet null', (b) => { b.betragBasis = 0; }],
+      ['null, aber umgerechnet mehr', (b) => { b.betrag = 0; }],
+      ['Zahlung über null', (b) => { b.art = 'zahlung'; b.fuerPersonen = b.fuerPersonen.filter((/** @type {string} */ p) => p !== b.bezahltVon).slice(0, 1); b.betrag = 0; b.betragBasis = 0; }],
       ['negativer Betrag', (b) => { b.betrag = -100; }],
       ['unbekannte Person', (b) => { b.bezahltVon = 'gibt-es-nicht'; }],
     ];

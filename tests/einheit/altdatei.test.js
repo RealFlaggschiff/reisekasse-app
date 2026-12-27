@@ -98,11 +98,18 @@ describe('Datei der alten App prüfen', () => {
     test(`Betrag „${text}“`, () => assert.equal(eine({ betrag: text }).buchungen[0]?.betrag, erwartet));
   }
 
+  for (const text of ['0.0', '0']) {
+    test(`Betrag „${text}“ ist ein Platzhalter und bleibt erhalten`, () => {
+      const d = eine({ betrag: text });
+      assert.equal(d.buchungen[0]?.betrag, '0');
+      assert.deepEqual(d.uebersprungen, []);
+    });
+  }
+
   const unbrauchbar = [
     { name: 'Datum in anderem Format', felder: { zeitpunkt: '3.7.2024 09:07' }, grund: /Datum/ },
     { name: 'Tag, den es nicht gibt', felder: { zeitpunkt: 'Feb 30, 2024 9:07:00 AM' }, grund: /Datum/ },
     { name: 'Stunde 13 mit PM', felder: { zeitpunkt: 'Jul 3, 2024 13:07:00 PM' }, grund: /Datum/ },
-    { name: 'Betrag null', felder: { betrag: '0.0' }, grund: /Betrag/ },
     { name: 'negativer Betrag', felder: { betrag: '-5.0' }, grund: /Betrag/ },
     { name: 'Betrag kein Zahl', felder: { betrag: 'NaN' }, grund: /Betrag/ },
     { name: 'Betrag leer', felder: { betrag: '' }, grund: /Betrag/ },

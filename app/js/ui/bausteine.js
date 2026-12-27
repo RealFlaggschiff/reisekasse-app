@@ -2,6 +2,7 @@
 /**
  * Bausteine, die mehrere Ansichten brauchen.
  */
+import { betragFehltText } from '../abrechnung.js';
 import { AbgleichsFehler } from '../github.js';
 import { VerschluesselungsFehler } from '../verschluesselung.js';
 import { heute, tagKurz } from '../datum.js';
@@ -49,6 +50,15 @@ export function markiert(text, woerter) {
 /** @param {number} anzahl */
 export function ausgabenAnzahl(anzahl) {
   return anzahl === 1 ? '1 Ausgabe' : `${anzahl} Ausgaben`;
+}
+
+/**
+ * Hinweis, solange Ausgaben der Betrag fehlt (10h, Variante C); sonst nichts.
+ * @param {number} anzahl
+ * @param {string} [zusatz]
+ */
+export function betragFehltHinweis(anzahl, zusatz = '') {
+  return anzahl === 0 ? null : h('p', { class: 'hinweis', id: 'betrag-fehlt' }, `${betragFehltText(anzahl)}${zusatz}`);
 }
 
 /**
@@ -116,13 +126,15 @@ function wiederOeffnenKnopf(kontext, reise, fehler) {
 }
 
 /**
- * Bereich „Reise abschließen“ für eine laufende Reise. Sind noch Salden offen, fragt der Knopf erst nach.
+ * Bereich „Reise abschließen“ für eine laufende Reise. Sind noch Salden offen oder fehlen Beträge, fragt der Knopf erst nach.
  * @param {import('./app.js').Kontext} kontext
  * @param {import('../eintraege.js').Reise} reise
  */
 export function abschliessenBereich(kontext, reise) {
   const fehler = h('p', { class: 'fehler', role: 'alert' });
-  const offen = kontext.kasse.abrechnung(reise.id).ueberweisungen.length > 0;
+  const saldenOffen = kontext.kasse.abrechnung(reise.id).ueberweisungen.length > 0;
+  const betraegeFehlen = kontext.kasse.ausgabenOhneBetrag(reise.id) > 0;
+  const warnung = betraegeFehlen ? 'Es fehlen noch Beträge. ' : saldenOffen ? 'Es sind noch Salden offen. ' : '';
   let bestaetigen = false;
   const knopf = h(
     'button',
@@ -130,7 +142,7 @@ export function abschliessenBereich(kontext, reise) {
       type: 'button',
       id: 'reise-abschliessen',
       onclick: () => {
-        if (offen && !bestaetigen) {
+        if (warnung !== '' && !bestaetigen) {
           bestaetigen = true;
           knopf.dataset.bleibt = '';
           knopf.textContent = 'Trotzdem abschließen?';
@@ -152,7 +164,7 @@ export function abschliessenBereich(kontext, reise) {
     h(
       'p',
       { class: 'leise' },
-      `${offen ? 'Es sind noch Salden offen. ' : ''}Danach lässt sich die Reise ansehen und teilen, aber nicht mehr ändern. Wieder öffnen geht jederzeit.`,
+      `${warnung}Danach lässt sich die Reise ansehen und teilen, aber nicht mehr ändern. Wieder öffnen geht jederzeit.`,
     ),
     knopf,
     fehler,

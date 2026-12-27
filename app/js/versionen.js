@@ -9,6 +9,16 @@
 /** @type {readonly Versionseintrag[]} */
 export const VERSIONEN = Object.freeze([
   {
+    version: '1.4.0',
+    vom: '2026-12-27',
+    neu: [
+      'Ausgaben mit 0 € sind erlaubt, wenn der Betrag noch nicht bekannt ist',
+      'Ein Hinweis zeigt, bei welchen Ausgaben der Betrag noch fehlt',
+      'Der Import aus der alten App übernimmt auch Ausgaben mit 0 €',
+      'Wichtig: Erst alle Handys aktualisieren, dann 0 € eintragen',
+    ],
+  },
+  {
     version: '1.3.0',
     vom: '2026-12-26',
     neu: [

@@ -6,12 +6,12 @@ gleichmäßig aufteilt und mit möglichst wenigen Überweisungen ausgleicht. Die
 optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgeglichen. Nur privater Gebrauch, kostenlos im Betrieb.
 
 ## Stand
-- Aktuell: Version 1.3.0, das Bundle vom 26.12.2026 enthält sie vollständig, noch nicht hochgeladen. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien), 10f (Versionshistorie) und 10g (Suche nach einer neuen Version) fertig.
+- Aktuell: Version 1.4.0 (27.12.2026), noch nicht im Bundle; hochgeladen ist 1.3.0. Von Stufe 10 sind 10a (Backup und Export), 10b (Versionsnummer), 10c (durchgängiges Design), 10d (Reisen löschen), 10e (neue Kategorien), 10f (Versionshistorie), 10g (Suche nach einer neuen Version) und 10h (Ausgaben ohne Betrag) fertig.
   Stufe 8 ist gebaut; offen ist dort nur die Prüfung mit echtem GitHub und auf den Handys
 - Beim Nutzer (4k): lädt nach `ANLEITUNG-Hochladen.md` hoch und prüft den Abschnitt „Nachtest“ in `ANLEITUNG-Handytest.md`
 - Danach beim Nutzer: Abgleich nach `ANLEITUNG-Abgleich.md` einrichten und den Abschnitt „Abgleich“ in `ANLEITUNG-Handytest.md` prüfen
-- Nächster Schritt: 10h, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
-- Letzter grüner Stand: 26.12.2026, 768 Tests ohne Oberfläche und alle 119 Oberflächentests
+- Nächster Schritt: 10i, sobald Rückmeldungen aus dem Nachtest da sind; Stufe 11 ist fertig
+- Letzter grüner Stand: 27.12.2026, 775 Tests ohne Oberfläche und alle 120 Oberflächentests
 
 ## Technik
 - HTML, CSS und JavaScript-Module ohne Pakete und ohne Build, als PWA offline nutzbar und installierbar
@@ -665,7 +665,16 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
   - *Festgelegt (26.12.2026):* „Ist da“ steht erst da, wenn die neue Version ganz geladen ist. Bricht das Laden ab oder dauert die
     Suche länger als 30 Sekunden, steht dort „Keine Verbindung“.
   - Bekannte Grenze: Ändert sich die App, ohne dass die Nummer steigt, findet die Suche nichts
-- ⬜ 10h Feinschliff
+- ✅ 10h Ausgaben ohne Betrag (Wunsch des Nutzers)
+  - Eine Ausgabe mit 0 € ist ein Platzhalter, bis der Betrag bekannt ist; der Import aus der alten App übernimmt sie auch
+  - Orange „Betrag fehlt“ an der Ausgabe und oben „Bei 2 Ausgaben fehlt noch der Betrag.“, auch im Saldo und in der geteilten Abrechnung
+  - *Entschieden (27.12.2026):* Hinweis oben und Schild an der Ausgabe (Variante C). Grund: Weiter unten in der Liste übersieht man ein Schild allein.
+  - *Festgelegt (27.12.2026):* Ein leeres Feld bleibt ein Fehler, eine Zahlung über 0 € auch. Beträge, die erst beim Runden 0 werden,
+    sind keine Platzhalter und werden wie bisher abgelehnt.
+  - *Festgelegt (27.12.2026):* Fehlt ein Betrag, ist die Reise nie „Ausgeglichen“, und „Reise abschließen“ fragt nach.
+  - Bekannte Grenze: Handys bis Version 1.3.0 halten eine Reise mit so einer Ausgabe für beschädigt und gleichen sie nicht ab,
+    bis sie aktualisiert sind. Daten gehen dabei nicht verloren.
+- ⬜ 10i Feinschliff
   - Offene Rückmeldungen aus den Handytests umsetzen
 
 ### Stufe 11 – Sicherheitsprüfung ✅

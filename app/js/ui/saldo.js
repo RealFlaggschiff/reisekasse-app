@@ -4,7 +4,7 @@
  */
 import { abrechnungsText } from '../abrechnung.js';
 import { betragAnzeigen } from '../geld.js';
-import { abschliessenBereich, abschlussKarte, aufzaehlung, ausfuehren } from './bausteine.js';
+import { abschliessenBereich, abschlussKarte, aufzaehlung, ausfuehren, betragFehltHinweis } from './bausteine.js';
 import { KONTO_NAME } from '../kasse.js';
 import { h } from './dom.js';
 import { reiseKopf } from './kopf.js';
@@ -226,6 +226,7 @@ export function saldoAnsicht(kontext) {
     { class: 'inhalt' },
     h('h1', {}, 'Saldo'),
     reise.abgeschlossen ? abschlussKarte(kontext, reise) : null,
+    betragFehltHinweis(kasse.ausgabenOhneBetrag(reise.id), ' Die Salden ändern sich, sobald er nachgetragen ist.'),
     h('p', { class: 'leise' }, 'Plus: bekommt Geld zurück. Minus: muss noch zahlen. Antippen zeigt, wie der Saldo zustande kommt.'),
     saldenListe,
     h('h2', {}, 'So wird ausgeglichen', anzahlText),

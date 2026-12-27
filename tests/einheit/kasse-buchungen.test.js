@@ -152,8 +152,9 @@ describe('Ausgaben speichern', () => {
   });
 
   const ungueltig = [
-    { name: 'Betrag null', aenderung: { betrag: 0 }, meldung: /größer als 0/ },
-    { name: 'negativer Betrag', aenderung: { betrag: -5 }, meldung: /größer als 0/ },
+    { name: 'negativer Betrag', aenderung: { betrag: -5 }, meldung: /kleiner als 0/ },
+    { name: 'Zahlung über 0 €', aenderung: { art: 'zahlung', betrag: 0 }, meldung: /größer als 0/ },
+    { name: 'umgerechnet weniger als ein Cent', aenderung: { betrag: 1, waehrung: 'VND', kurs: '27000' }, meldung: /weniger als/ },
     { name: 'Kommabetrag', aenderung: { betrag: 1.5 }, meldung: /Betrag/ },
     { name: 'ungültiges Datum', aenderung: { datum: '2026-02-30' }, meldung: /Datum/ },
     { name: 'niemand ausgewählt', aenderung: { fuerPersonen: [] }, meldung: /für wen/ },
@@ -169,6 +170,51 @@ describe('Ausgaben speichern', () => {
       assert.equal(db.daten.buchungen.size, 0);
     });
   }
+});
+
+describe('Ausgabe ohne Betrag als Platzhalter (10h)', () => {
+  test('0 € lässt sich speichern, zählt als fehlender Betrag und verschiebt keinen Saldo', async () => {
+    const { kasse, reise, anna, ben, carla } = await kasseMitReise();
+    const entwurf = { reiseId: reise.id, art: /** @type {const} */ ('ausgabe'), datum: '2026-12-20', beschreibung: 'Tauchkurs', betrag: 0, bezahltVon: ben, fuerPersonen: [anna, ben, carla] };
+    assert.equal(kasse.ausgabenOhneBetrag(reise.id), 0);
+    const platzhalter = await kasse.buchungSpeichern(entwurf);
+    const fremd = await kasse.buchungSpeichern({ ...entwurf, beschreibung: 'Boot', waehrung: 'THB', kurs: '36.608' });
+    assert.deepEqual([platzhalter.betrag, platzhalter.betragBasis, fremd.betrag, fremd.betragBasis], [0, 0, 0, 0]);
+    assert.equal(kasse.ausgabenOhneBetrag(reise.id), 2);
+    const { summe, salden, ueberweisungen } = kasse.abrechnung(reise.id);
+    assert.deepEqual([summe, [...salden.values()], ueberweisungen], [0, [0, 0, 0], []]);
+    assert.equal(kasse.reiseStatus(reise.id), 'laeuft', 'mit fehlendem Betrag ist nichts ausgeglichen');
+
+    await kasse.buchungSpeichern({ ...entwurf, betrag: 9000 }, platzhalter.id);
+    assert.equal(kasse.ausgabenOhneBetrag(reise.id), 1);
+    assert.equal(kasse.abrechnung(reise.id).salden.get(ben), 6000);
+    await kasse.buchungLoeschen(fremd.id);
+    assert.equal(kasse.ausgabenOhneBetrag(reise.id), 0);
+  });
+
+  test('Auswertung, Suche und Kategorien prüfen kommen mit einer Reise nur aus Platzhaltern zurecht', async () => {
+    const { kasse, reise, anna } = await kasseMitReise();
+    await kasse.buchungSpeichern({ reiseId: reise.id, art: 'ausgabe', datum: '2026-12-20', beschreibung: 'Hotel', betrag: 0, bezahltVon: anna, fuerPersonen: [anna] });
+    const { anzahl, summe, proTag, kategorien } = kasse.auswertung(reise.id);
+    assert.deepEqual([anzahl, summe, proTag], [1, 0, 0]);
+    assert.deepEqual(kategorien.map((k) => [k.id, k.summe, k.prozent]), [['unterkunft', 0, 0]]);
+    assert.equal(kasse.buchungenSuchen(reise.id, 'hotel').length, 1);
+    assert.equal(kasse.kategorienOffen(reise.id).length, 1);
+  });
+
+  test('ein anderes Gerät übernimmt Platzhalter und den nachgetragenen Betrag', async () => {
+    const { kasse, umgebung, reise, anna, ben } = await kasseMitReise();
+    const entwurf = { reiseId: reise.id, art: /** @type {const} */ ('ausgabe'), datum: '2026-12-20', beschreibung: 'Tauchkurs', betrag: 0, bezahltVon: ben, fuerPersonen: [anna, ben] };
+    const platzhalter = await kasse.buchungSpeichern(entwurf);
+    const anderes = await kasseLaden(speicherImArbeitsspeicher(), testUmgebung('2026-12-20T10:00:00.000Z', 'anderes'));
+    assert.deepEqual((await anderes.standUebernehmen(kasse.standErstellen().text)).hinweise, []);
+    assert.equal(anderes.ausgabenOhneBetrag(reise.id), 1);
+    umgebung.weiter(1000);
+    await kasse.buchungSpeichern({ ...entwurf, betrag: 500 }, platzhalter.id);
+    await anderes.standUebernehmen(kasse.standErstellen().text);
+    assert.equal(anderes.ausgabenOhneBetrag(reise.id), 0);
+    assert.equal(anderes.abrechnung(reise.id).summe, 500);
+  });
 });
 
 describe('Zahlungen', () => {

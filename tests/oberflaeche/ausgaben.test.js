@@ -80,6 +80,45 @@ test('falsche Eingaben werden verständlich gemeldet und nichts wird gespeichert
   await seite.warte(`${BUCHUNGEN}.length === 2`);
 });
 
+test('0 € ist ein Platzhalter: Hinweis oben, Schild an der Ausgabe und im Saldo, bis der Betrag nachgetragen ist', async () => {
+  const { seite } = edge;
+  assert.equal(await seite.werte('document.querySelector("#betrag-fehlt")'), null);
+  await seite.tippe('#neue-ausgabe');
+  await seite.fuelle('#betrag', '0');
+  await seite.fuelle('#beschreibung', 'Tauchkurs');
+  await seite.tippe('#speichern');
+  await seite.warte(`${BUCHUNGEN}.length === 3`);
+  assert.equal(await seite.werte(`${BUCHUNGEN}.find((b) => b.includes('Tauchkurs'))`), '🎟️ Tauchkurs Ben · für alle Betrag fehlt');
+  assert.equal(await seite.text('#betrag-fehlt'), 'Bei 1 Ausgabe fehlt noch der Betrag.');
+
+  await seite.werte(`location.hash = 'saldo'`);
+  await seite.warteAufElement('#salden');
+  assert.equal(await seite.text('#betrag-fehlt'), 'Bei 1 Ausgabe fehlt noch der Betrag. Die Salden ändern sich, sobald er nachgetragen ist.');
+  await seite.tippe('#reise-abschliessen');
+  assert.equal(await seite.text('#reise-abschliessen'), 'Trotzdem abschließen?');
+  await seite.werte(`location.hash = 'auswertung'`);
+  await seite.warteAufElement('#auswertung-kategorien');
+  await seite.werte(`location.hash = 'ausgaben'`);
+  await seite.warteAufElement('#ausgaben .buchung');
+
+  // Antippen markiert die 0,00, der Betrag lässt sich also direkt eintippen.
+  await seite.werte(`[...document.querySelectorAll('#ausgaben .buchung')].find((b) => b.innerText.includes('Tauchkurs')).click()`);
+  await seite.warteAufText('h1', 'Ausgabe bearbeiten');
+  await seite.tippe('#betrag');
+  await seite.sende('Input.insertText', { text: '90' });
+  assert.equal(await seite.werte('document.querySelector("#betrag").value'), '90');
+  await seite.tippe('#speichern');
+  await seite.warteAufElement('#ausgaben .buchung');
+  assert.equal(await seite.werte(`${BUCHUNGEN}.find((b) => b.includes('Tauchkurs'))`), '🎟️ Tauchkurs Ben · für alle 90,00 €');
+  assert.equal(await seite.werte('document.querySelector("#betrag-fehlt")'), null);
+
+  await seite.werte(`[...document.querySelectorAll('#ausgaben .buchung')].find((b) => b.innerText.includes('Tauchkurs')).click()`);
+  await seite.warteAufText('h1', 'Ausgabe bearbeiten');
+  await seite.tippe('#loeschen');
+  await seite.tippe('#loeschen');
+  await seite.warte(`${BUCHUNGEN}.length === 2`);
+});
+
 test('bearbeiten und löschen mit Rückfrage', async () => {
   const { seite } = edge;
   await seite.tippe('#ausgaben .buchung');

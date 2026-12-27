@@ -65,6 +65,10 @@ export function erfassenAnsicht(kontext, parameter) {
     value: vorhanden ? betragAlsEingabe(vorhanden.betrag, vorhanden.waehrung) : '',
     'aria-label': 'Betrag',
     oninput: () => vorschauZeichnen(),
+    // Beim Nachtragen ersetzt die erste Ziffer die 0,00, statt daneben zu landen.
+    onclick: () => {
+      if (betrag.value === betragAlsEingabe(0, waehrung)) betrag.select();
+    },
   });
   // Oben die Währungen der Reise, alle anderen über die Suche; eine davon kommt beim Speichern zur Reise dazu.
   const reiseWaehrungen = kasse.reiseWaehrungen(reise.id);

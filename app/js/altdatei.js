@@ -223,12 +223,12 @@ function kurseZurBasis(roh, basis) {
  * Dezimalzahl ohne Exponent. Die alte App schreibt große Beträge als „1.25E7“. Die kürzeste Schreibweise der Zahl
  * ist genau der eingetippte Betrag, gerechnet wird damit hier nicht.
  * @param {string} text
- * @returns {string | null} null, wenn keine positive Zahl dasteht
+ * @returns {string | null} null, wenn keine Zahl ab 0 dasteht; „0“ ist ein Platzhalter ohne Betrag
  */
 function dezimalText(text) {
   if (!/^\d+(\.\d+)?(E-?\d+)?$/.test(text)) return null;
   const zahl = String(Number(text));
-  return /^\d+(\.\d+)?$/.test(zahl) && Number(zahl) > 0 ? zahl : null;
+  return /^\d+(\.\d+)?$/.test(zahl) ? zahl : null;
 }
 
 /**

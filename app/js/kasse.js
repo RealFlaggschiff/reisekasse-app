@@ -427,16 +427,24 @@ export class Kasse {
   }
 
   /**
-   * Status für das Schild in der Reisenübersicht: abgeschlossen geht vor; ausgeglichen heißt, es gibt Ausgaben
-   * und alle Salden sind 0; sonst läuft die Reise.
+   * Status für das Schild in der Reisenübersicht: abgeschlossen geht vor; ausgeglichen heißt, es gibt Ausgaben,
+   * keiner fehlt der Betrag und alle Salden sind 0; sonst läuft die Reise.
    * @param {string} reiseId
    * @returns {ReiseStatus}
    */
   reiseStatus(reiseId) {
     const reise = this.reise(reiseId);
     if (reise.abgeschlossen) return 'abgeschlossen';
-    if (!this.buchungenDerReise(reiseId).some((b) => b.art === 'ausgabe')) return 'laeuft';
+    if (!this.buchungenDerReise(reiseId).some((b) => b.art === 'ausgabe') || this.ausgabenOhneBetrag(reiseId) > 0) return 'laeuft';
     return [...this.abrechnung(reiseId).salden.values()].every((s) => s === 0) ? 'ausgeglichen' : 'laeuft';
+  }
+
+  /**
+   * Zahl der Ausgaben mit Betrag 0. Sie sind Platzhalter, deren Betrag noch nachgetragen wird (10h).
+   * @param {string} reiseId
+   */
+  ausgabenOhneBetrag(reiseId) {
+    return this.buchungenDerReise(reiseId).filter(betragFehlt).length;
   }
 
   /**
@@ -1423,7 +1431,7 @@ export class Kasse {
         }
       }
 
-      if (liste.some((b) => !(b.betrag > 0) || !(b.betragBasis > 0))) throw beschaedigt(reise, 'hat eine Ausgabe keinen gültigen Betrag');
+      if (liste.some((b) => !(b.betrag > 0 && b.betragBasis > 0) && !(betragFehlt(b) && b.betragBasis === 0))) throw beschaedigt(reise, 'hat eine Ausgabe keinen gültigen Betrag');
       try {
         saldenBerechnen(reise, liste);
       } catch (fehler) {
@@ -1581,6 +1589,9 @@ export class Kasse {
     sortiert.forEach((b, i) => {
       const waehrung = codeVon(b.waehrung);
       try {
+        const betrag = betragAusDezimal(b.betrag, waehrung);
+        // Nur eine echte 0 ist ein Platzhalter; ein weggerundeter Betrag wäre still verloren.
+        if (betrag === 0 && b.betrag !== '0') throw new KassenFehler(`Der Betrag ist weniger als ${betragAnzeigen(1, waehrung)}.`);
         const felder = pruefeEntwurf(
           {
             reiseId: reise.id,
@@ -1588,7 +1599,7 @@ export class Kasse {
             datum: b.datum,
             zeit: b.zeit,
             beschreibung: b.beschreibung,
-            betrag: betragAusDezimal(b.betrag, waehrung),
+            betrag,
             waehrung,
             kurs: b.kurs,
             bezahltVon: idVon(b.von),
@@ -1754,6 +1765,14 @@ function pruefeEindeutig(namen) {
 }
 
 /**
+ * Ob einer Ausgabe der Betrag noch fehlt. Eine Zahlung über 0 gibt es nicht.
+ * @param {Pick<Buchung, 'art' | 'betrag'>} b
+ */
+export function betragFehlt(b) {
+  return b.art === 'ausgabe' && b.betrag === 0;
+}
+
+/**
  * Prüft einen Entwurf und gibt die zu speichernden Felder zurück.
  * @param {Entwurf & { konto?: string[] }} e
  * @param {Reise} reise
@@ -1761,7 +1780,8 @@ function pruefeEindeutig(namen) {
  */
 function pruefeEntwurf(e, reise) {
   if (!Number.isSafeInteger(e.betrag)) throw new KassenFehler('Der Betrag ist ungültig.');
-  if (e.betrag <= 0) throw new KassenFehler('Der Betrag muss größer als 0 sein.');
+  if (e.art === 'zahlung' && e.betrag <= 0) throw new KassenFehler('Der Betrag muss größer als 0 sein.');
+  if (e.betrag < 0) throw new KassenFehler('Der Betrag darf nicht kleiner als 0 sein.');
   if (!istKalendertag(e.datum)) throw new KassenFehler('Das Datum ist ungültig.');
   const zeit = e.zeit ?? '';
   if (zeit !== '' && !istUhrzeit(zeit)) throw new KassenFehler('Die Uhrzeit ist ungültig.');
@@ -1809,7 +1829,7 @@ function inBasis(betrag, waehrung, kurs, basis) {
     if (fehler instanceof GeldFehler) throw new KassenFehler(fehler.message);
     throw fehler;
   }
-  if (ergebnis === 0) throw new KassenFehler(`Der Betrag ist umgerechnet weniger als ${betragAnzeigen(1, basis)}.`);
+  if (ergebnis === 0 && betrag !== 0) throw new KassenFehler(`Der Betrag ist umgerechnet weniger als ${betragAnzeigen(1, basis)}.`);
   return ergebnis;
 }
 
