@@ -676,7 +676,7 @@ optional über ein privates GitHub-Repository Ende-zu-Ende-verschlüsselt abgegl
     bis sie aktualisiert sind. Daten gehen dabei nicht verloren.
 - ✅ 10i Einstellungen der Reise neu geordnet (Wunsch des Nutzers)
   - Oben eine Karte mit dem Status; „Reise abschließen“ und „Wieder öffnen“ stehen darin an derselben Stelle
-  - Darunter eine kurze Liste mit den aktuellen Werten: Ich bin, Personen, Gemeinsames Konto, Name und Basiswährung, Weitere Währungen
+  - Darunter eine kurze Liste mit den aktuellen Werten: Ich bin, Personen, Gemeinsames Konto, Basiswährung, Weitere Währungen, Name der Reise
   - Jede Zeile öffnet eine eigene Seite, der Pfeil führt zurück zur Liste
   - *Entschieden (27.12.2026):* Kurze Liste statt einer langen Seite (Variante C), Basiswährung vor den weiteren Währungen.
     Grund: Alles steht auf einen Blick da, fast ohne Scrollen.

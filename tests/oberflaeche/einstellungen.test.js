@@ -3,7 +3,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { starteEdge } from './edge.js';
-import { chipTippen, reiseAnlegen } from './hilfen.js';
+import { chipTippen, reiseAnlegen, waehrungWaehlen } from './hilfen.js';
 import { starteServer } from '../../werkzeuge/server.js';
 
 /** @type {Awaited<ReturnType<typeof starteEdge>>} */
@@ -42,7 +42,7 @@ test('kurze Liste mit den aktuellen Werten, die Basiswährung vor den weiteren W
   const { seite } = edge;
   await seite.tippe('nav.leiste button:last-child');
   await seite.warteAufText('h1', 'Einstellungen');
-  assert.deepEqual(await zeilen(), ['Ich bin: Nicht festgelegt', 'Personen: Anna, Ben, Carla', 'Gemeinsames Konto: Aus', 'Name und Basiswährung: EUR', 'Weitere Währungen: Keine']);
+  assert.deepEqual(await zeilen(), ['Ich bin: Nicht festgelegt', 'Personen: Anna, Ben, Carla', 'Gemeinsames Konto: Aus', 'Basiswährung: EUR', 'Weitere Währungen: Keine', 'Name der Reise: Rom']);
   assert.equal(await seite.werte(`document.querySelector('.inhalt').querySelectorAll('input, select').length`), 0);
 });
 
@@ -68,8 +68,13 @@ test('jede Zeile öffnet ihre Seite, der Pfeil führt zurück, und die Liste zei
   await seite.warteAufElement('#konto-ein');
   await zurueck();
 
-  await oeffne('Name und Basiswährung');
-  assert.equal(await seite.werte(`document.querySelector('#reise-waehrung') !== null`), true);
+  await oeffne('Basiswährung');
+  assert.equal(await seite.werte(`document.querySelector('#reise-name')`), null);
+  await waehrungWaehlen(seite, '#reise-waehrung', 'CHF');
+  await seite.warte(`document.querySelector('#reise-waehrung').textContent.startsWith('CHF')`);
+  await zurueck();
+
+  await oeffne('Name der Reise');
   await seite.fuelle('#reise-name', 'Rom 2027');
   await seite.warteAufText('#reise-titel', 'Rom 2027');
   await zurueck();
@@ -77,7 +82,7 @@ test('jede Zeile öffnet ihre Seite, der Pfeil führt zurück, und die Liste zei
   await oeffne('Weitere Währungen');
   await seite.warteAufElement('#waehrung-neu');
   await zurueck();
-  assert.deepEqual(await zeilen(), ['Ich bin: Ben', 'Personen: Anna, Ben, Carla, Dora', 'Gemeinsames Konto: Anna und Ben', 'Name und Basiswährung: EUR', 'Weitere Währungen: Keine']);
+  assert.deepEqual(await zeilen(), ['Ich bin: Ben', 'Personen: Anna, Ben, Carla, Dora', 'Gemeinsames Konto: Anna und Ben', 'Basiswährung: CHF', 'Weitere Währungen: Keine', 'Name der Reise: Rom 2027']);
 });
 
 test('Abschließen und Wieder öffnen stehen an derselben Stelle über der Liste', async () => {
@@ -106,8 +111,9 @@ test('abgeschlossen: Die Seiten zeigen alles, sind aber gesperrt; nur „Ich bin
     ['Ich bin', '#ich-bin', false],
     ['Personen', '#person-hinzufuegen', true],
     ['Gemeinsames Konto', '#konto-ein button', true],
-    ['Name und Basiswährung', '#reise-name', true],
+    ['Basiswährung', '#reise-waehrung', true],
     ['Weitere Währungen', '#waehrung-neu', true],
+    ['Name der Reise', '#reise-name', true],
   ])) {
     await oeffne(titel);
     assert.equal(await gesperrt(feld), zu, titel);
@@ -132,7 +138,7 @@ test('viele lange Namen passen in die Breite, eine unbekannte Seite zeigt die Li
   }
   await seite.werte(`location.hash = 'einstellungen/gibt-es-nicht'`);
   await seite.warteAufText('h1', 'Einstellungen');
-  assert.equal((await zeilen()).length, 5);
+  assert.equal((await zeilen()).length, 6);
   assert.ok(await seite.werte('document.documentElement.scrollWidth <= innerWidth'));
   assert.ok(await seite.werte(`[...document.querySelectorAll('#einstellungen-liste li')].every((e) => e.offsetHeight < 70)`), 'jede Zeile bleibt einzeilig');
   assert.deepEqual(seite.konsolenfehler, []);

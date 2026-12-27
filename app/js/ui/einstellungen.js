@@ -32,8 +32,9 @@ const THEMEN = [
   { ziel: 'ich-bin', titel: 'Ich bin', amGeraet: true, wert: (kasse, reise) => kasse.ichBin(reise.id)?.name ?? NICHT_FESTGELEGT, bauen: ichBinSeite },
   { ziel: 'personen', titel: 'Personen', wert: (kasse, reise) => kasse.personenDerReise(reise).map((p) => p.name).join(', '), bauen: personenSeite },
   { ziel: 'konto', titel: KONTO_NAME, abPersonen: 2, wert: kontoWert, bauen: (kontext, reise, aendern) => [kontoBereich(kontext, reise, aendern)] },
-  { ziel: 'reise', titel: 'Name und Basiswährung', wert: (_, reise) => reise.basiswaehrung, bauen: reiseSeite },
+  { ziel: 'basiswaehrung', titel: 'Basiswährung', wert: (_, reise) => reise.basiswaehrung, bauen: basiswaehrungSeite },
   { ziel: 'waehrungen', titel: 'Weitere Währungen', wert: (kasse, reise) => kasse.reiseWaehrungen(reise.id).map((w) => w.code).join(', ') || 'Keine', bauen: waehrungenSeite },
+  { ziel: 'name', titel: 'Name der Reise', wert: (_, reise) => reise.name, bauen: nameSeite },
 ];
 
 /**
@@ -100,15 +101,21 @@ function kontoWert(kasse, reise) {
 }
 
 /** @type {Thema['bauen']} */
-function reiseSeite({ kasse }, reise, aendern) {
-  const hatBuchungen = kasse.buchungenDerReise(reise.id).length > 0;
+function nameSeite({ kasse }, reise, aendern) {
   const name = h('input', {
     id: 'reise-name',
     type: 'text',
     value: reise.name,
     autocomplete: 'off',
+    'aria-label': 'Name der Reise',
     onchange: () => aendern(() => kasse.reiseAendern(reise.id, { name: name.value })),
   });
+  return [name];
+}
+
+/** @type {Thema['bauen']} */
+function basiswaehrungSeite({ kasse }, reise, aendern) {
+  const hatBuchungen = kasse.buchungenDerReise(reise.id).length > 0;
   const waehrung = waehrungsWahl({
     id: 'reise-waehrung',
     gewaehlt: reise.basiswaehrung,
@@ -117,9 +124,7 @@ function reiseSeite({ kasse }, reise, aendern) {
   });
   waehrung.knopf.disabled = hatBuchungen;
   return [
-    h('label', { for: 'reise-name' }, 'Name der Reise'),
-    name,
-    h('label', { for: 'reise-waehrung' }, 'Basiswährung'),
+    h('p', { class: 'leise' }, 'Darin wird abgerechnet.'),
     waehrung.knopf,
     waehrung.bereich,
     hatBuchungen ? h('p', { class: 'leise' }, 'Lässt sich nur ändern, solange die Reise keine Ausgaben hat.') : null,
